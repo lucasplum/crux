@@ -26,7 +26,7 @@
       <div class="raven">🐦‍⬛</div>
     </div>
     <h1>CRUX Toolkit</h1>
-    <p class="subtitle"><span class="highlight">ASYSTENT DLA BIEDNEJ DRUŻYNY V30 Q</span></p>
+    <p class="subtitle"><span class="highlight">ASYSTENT DLA BIEDNEJ DRUŻYNY V31 Bestiary Q</span></p>
     <div class="hex-deco"><span></span><span></span><span></span></div>
   </header>
 
@@ -231,26 +231,87 @@
     </div>
   </section>
 
-<!-- ===== TAB: POTWORY ===== -->
+<!-- ===== TAB: BESTIARIUSZ ===== -->
 <section class="tab-section" data-tab="monsters">
-  <div class="card">
-    <div class="card-header-row">
-      <div class="card-title">🐉 Bestiariusz</div>
+  <div class="grimoire-container">
+
+    <!-- NAGŁÓWEK -->
+    <div class="grimoire-masthead">
+      <h2>🐉 Bestiariusz</h2>
+      <span class="grimoire-count" id="monsterCount">— potworów</span>
     </div>
-    
+
+    <!-- FILTRY -->
     <div class="monster-filters">
-        <button class="monster-filter-btn active" data-cr="all" onclick="filterMonsters('all')">🌐 Wszystkie</button>
-        <button class="monster-filter-btn" data-cr="0-4" onclick="filterMonsters('0-4')">🟢 CR 0-4</button>
-        <button class="monster-filter-btn" data-cr="5-8" onclick="filterMonsters('5-8')">🟡 CR 5-8</button>
-        <button class="monster-filter-btn" data-cr="9-12" onclick="filterMonsters('9-12')">🟠 CR 9-12</button>
-        <button class="monster-filter-btn" data-cr="13-16" onclick="filterMonsters('13-16')">🔴 CR 13-16</button>
-        <button class="monster-filter-btn" data-cr="17-30" onclick="filterMonsters('17-30')">💀 CR 17+</button>
+
+      <!-- Szukaj -->
+      <div class="filter-group">
+        <label>🔍 Szukaj</label>
+        <input type="text" id="monsterSearch" class="grimoire-search" placeholder="Nazwa potwora..." autocomplete="off">
+      </div>
+
+      <!-- CR -->
+      <div class="filter-group">
+        <label>CR</label>
+        <div class="grimoire-select" id="monsterCR" data-value="all">
+          <div class="select-trigger">
+            <div class="trigger-content"><span class="text">Wszystkie</span></div>
+            <span class="arrow">▼</span>
+          </div>
+          <div class="select-options" id="monsterCROptions">
+            <!-- Wypełniane przez JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Typ -->
+      <div class="filter-group">
+        <label>Typ</label>
+        <div class="grimoire-select" id="monsterType" data-value="all">
+          <div class="select-trigger">
+            <div class="trigger-content"><span class="text">Wszystkie</span></div>
+            <span class="arrow">▼</span>
+          </div>
+          <div class="select-options" id="monsterTypeOptions">
+            <!-- Wypełniane przez JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Źródło -->
+      <div class="filter-group">
+        <label>Źródło</label>
+        <div class="grimoire-select" id="monsterSource" data-value="all">
+          <div class="select-trigger">
+            <div class="trigger-content"><span class="text">Wszystkie</span></div>
+            <span class="arrow">▼</span>
+          </div>
+          <div class="select-options" id="monsterSourceOptions">
+            <!-- Wypełniane przez JS -->
+          </div>
+        </div>
+      </div>
+
     </div>
-    
-    <input type="text" class="spell-search" id="monsterSearch" placeholder="🔍 Szukaj potwora...">
-    <div class="monster-grid" id="monsterGrid"></div>
+
+    <!-- SIATKA -->
+    <div id="monsterGrid" class="monster-grid"></div>
+
   </div>
 </section>
+
+<!-- MODAL SZCZEGÓŁÓW POTWORA -->
+<div class="popup-overlay" id="monsterDetailPopup" style="display:none;">
+  <div class="popup-content monster-detail-content">
+    <div class="popup-title" id="monsterDetailName">🐉 Potwór</div>
+    <div id="monsterDetailBody"></div>
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+      <button class="btn" onclick="addMonsterDetailToCombat()">⚔️ Dodaj do potyczki</button>
+      <button class="btn outline" onclick="addMonsterDetailAsCompanion()">🐾 Dodaj jako kompana</button>
+      <button class="btn outline" onclick="closeMonsterDetail()">✕ Zamknij</button>
+    </div>
+  </div>
+</div>
 
 <!-- ===== TAB: INFO ===== -->
 <section class="tab-section" data-tab="info">
