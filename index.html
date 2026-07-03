@@ -26,7 +26,7 @@
       <div class="raven">🐦‍⬛</div>
     </div>
     <h1>CRUX Toolkit</h1>
-    <p class="subtitle"><span class="highlight">ASYSTENT DLA BIEDNEJ DRUŻYNY V31 Bestiary Q</span></p>
+    <p class="subtitle"><span class="highlight">ASYSTENT DLA BIEDNEJ DRUŻYNY V33 Bestiary Q</span></p>
     <div class="hex-deco"><span></span><span></span><span></span></div>
   </header>
 
@@ -308,29 +308,8 @@
 </section>
 
 <!-- MODAL SZCZEGÓŁÓW POTWORA -->
-<div class="popup-overlay" id="monsterDetailPopup" style="display:none;" onclick="if(event.target===this)closeMonsterDetail()">
-  <div class="popup-content monster-detail-content">
-    <div class="popup-title" id="monsterDetailName">🐉 Potwór</div>
-    <div id="monsterDetailBody"></div>
-    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
-      <button class="btn" onclick="addMonsterDetailToCombat()">⚔️ Dodaj do potyczki</button>
-      <button class="btn outline" onclick="addMonsterDetailAsCompanion()">🐾 Dodaj jako kompana</button>
-      <button class="btn outline" onclick="closeMonsterDetail()">✕ Zamknij</button>
-    </div>
-  </div>
-</div>
-
-<!-- MODAL SZCZEGÓŁÓW POTWORA -->
-<div class="popup-overlay" id="monsterDetailPopup" style="display:none;">
-  <div class="popup-content monster-detail-content">
-    <div class="popup-title" id="monsterDetailName">🐉 Potwór</div>
-    <div id="monsterDetailBody"></div>
-    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
-      <button class="btn" onclick="addMonsterDetailToCombat()">⚔️ Dodaj do potyczki</button>
-      <button class="btn outline" onclick="addMonsterDetailAsCompanion()">🐾 Dodaj jako kompana</button>
-      <button class="btn outline" onclick="closeMonsterDetail()">✕ Zamknij</button>
-    </div>
-  </div>
+<div class="monster-detail-overlay" id="monsterDetailOverlay">
+  <div class="monster-detail-container" id="monsterDetailContainer"></div>
 </div>
 
 <!-- ===== TAB: INFO ===== -->

@@ -365,146 +365,263 @@
   border-color: var(--blood-bright);
 }
 
-/* ---------- SZCZEGÓŁY POTWORA (modal) ---------- */
-.monster-detail-content {
-  max-width: 700px !important;
-  max-height: 95vh !important;
-  padding: 28px !important;
+/* ============================================================
+   MODAL - SZCZEGÓŁY POTWORA (styl jak karta postaci)
+   ============================================================ */
+
+.monster-detail-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.92);
+  z-index: 1500;
   overflow-y: auto;
+  padding: 20px;
+  display: none;
 }
-.monster-detail-content .popup-title {
-  font-family: var(--font-cinzel);
-  font-size: var(--font-xl);
-  color: var(--gold-bright);
+.monster-detail-overlay.active {
+  display: block;
+}
+
+.monster-detail-container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 20px 20px 60px;
+}
+
+/* ---------- PRZYCISK ZAMKNIĘCIA ---------- */
+.monster-detail-close {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  background: none;
+  border: none;
+  color: var(--ink-dim);
+  cursor: pointer;
   display: flex;
   align-items: center;
+  gap: 8px;
+  margin-bottom: 22px;
+  transition: color 0.2s ease, gap 0.2s ease;
+  padding: 8px 0;
+}
+.monster-detail-close:hover {
+  color: var(--gold-bright);
   gap: 12px;
 }
-.monster-detail-cr {
-  padding: 3px 14px;
-  border: 2px solid var(--gold);
-  color: var(--gold-bright);
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-  font-weight: 700;
-  clip-path: polygon(3px 0, 100% 0, 100% calc(100% - 3px), calc(100% - 3px) 100%, 0 100%, 0 3px);
-}
-.monster-detail-type {
-  font-size: 0.9rem;
-  color: var(--ink-dim);
-  font-style: italic;
-  margin-bottom: 8px;
-}
-.monster-detail-image {
-  width: 100%;
-  height: auto;
-  max-height: 260px;
-  overflow: hidden;
-  margin: 12px 0 18px;
+
+/* ---------- HEADER MODALA (jak w postaciach) ---------- */
+.monster-detail-head {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 28px;
+  margin-bottom: 22px;
+  background: linear-gradient(120deg, var(--type-color, var(--blood)) 0%, transparent 65%), var(--panel);
   border: 1px solid var(--hairline);
-  background: rgba(0, 0, 0, 0.3);
-  clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+  position: relative;
+}
+.monster-detail-head::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.055) 0 1px, transparent 1px 11px);
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+
+.monster-detail-medal {
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: radial-gradient(circle at 32% 28%, var(--type-color, var(--gold)), var(--type-color, var(--gold-dim)) 75%);
   display: flex;
   align-items: center;
   justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  font-size: 2.2rem;
+  font-weight: 700;
+  font-family: var(--font-cinzel);
+  color: var(--parchment);
+  text-transform: uppercase;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+  position: relative;
+  z-index: 1;
 }
-.monster-detail-image img {
+
+.monster-detail-head-info {
+  flex: 1;
+  min-width: 200px;
+  position: relative;
+  z-index: 1;
+}
+.monster-detail-head-info .name {
+  font-family: var(--font-cinzel);
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 700;
+  color: var(--gold-bright);
+}
+.monster-detail-head-info .type {
+  margin-top: 4px;
+  color: var(--ink-dim);
+  font-style: italic;
+  font-size: 14.5px;
+}
+.monster-detail-head-info .source {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--ink-faint);
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+
+.monster-detail-head .cr-badge {
+  padding: 4px 18px;
+  border: 2px solid var(--gold);
+  background: rgba(0, 0, 0, 0.3);
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--gold-bright);
+  clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------- STATYSTYKI (seals) ---------- */
+.monster-detail-seals {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 26px;
+}
+.monster-detail-seal {
+  flex: 1 1 110px;
+  min-width: 104px;
+  background: var(--panel);
+  border: 1px solid var(--hairline);
+  padding: 16px 12px;
+  text-align: center;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+.monster-detail-seal .val {
+  font-family: var(--font-cinzel);
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--gold-bright);
+  line-height: 1;
+}
+.monster-detail-seal .lbl {
+  margin-top: 8px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+/* ---------- OBRAZ ---------- */
+.monster-detail-image-wrap {
+  margin-bottom: 26px;
+  background: var(--panel);
+  border: 1px solid var(--hairline);
+  padding: 16px;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+.monster-detail-image-wrap img {
   width: 100%;
-  height: auto;
-  max-height: 260px;
+  max-height: 300px;
   object-fit: contain;
   display: block;
 }
-.monster-detail-image-placeholder {
-  width: 100%;
-  height: 200px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 4.5rem;
-  color: var(--ink-faint);
-  border: 1px solid var(--hairline);
-  background: rgba(0, 0, 0, 0.2);
-  clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
-}
 
-.monster-detail-stats-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-  margin: 14px 0;
+/* ---------- SEKCJE ---------- */
+.monster-detail-section {
+  margin-bottom: 26px;
 }
-.monster-detail-stat {
-  background: var(--panel-raised);
-  border: 1px solid var(--hairline);
-  padding: 14px;
-  text-align: center;
-  clip-path: polygon(3px 0, 100% 0, 100% calc(100% - 3px), calc(100% - 3px) 100%, 0 100%, 0 3px);
-}
-.monster-detail-stat-label {
-  font-family: var(--font-mono);
-  font-size: 0.6rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink-faint);
-}
-.monster-detail-stat-value {
+.monster-detail-section-title {
   font-family: var(--font-cinzel);
-  font-size: 1.4rem;
-  font-weight: 700;
-  color: var(--gold-bright);
-}
-
-.monster-detail-attributes {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 8px;
-  margin: 12px 0;
-}
-.monster-detail-attr {
-  background: var(--panel-raised);
-  border: 1px solid var(--hairline);
-  padding: 10px 4px;
-  text-align: center;
-  clip-path: polygon(3px 0, 100% 0, 100% calc(100% - 3px), calc(100% - 3px) 100%, 0 100%, 0 3px);
-}
-.monster-detail-attr-label {
-  font-family: var(--font-mono);
-  font-size: 0.6rem;
+  font-size: 14px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--ink-faint);
+  color: var(--gold);
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
-.monster-detail-attr-value {
-  font-family: var(--font-cinzel);
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: var(--gold-bright);
+.monster-detail-section-title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--hairline);
 }
 
+/* ---------- ATRYBUTY ---------- */
+.monster-detail-abilities {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 12px;
+}
+.monster-detail-ability {
+  background: var(--panel);
+  border: 1px solid var(--hairline);
+  padding: 12px 8px 14px;
+  text-align: center;
+  clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+}
+.monster-detail-ability .ab-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+.monster-detail-ability .ab-mod {
+  font-family: var(--font-cinzel);
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--gold-bright);
+  margin: 4px 0 2px;
+}
+.monster-detail-ability .ab-score {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-dim);
+  border-top: 1px solid var(--hairline-soft);
+  padding-top: 6px;
+  margin-top: 2px;
+}
+
+/* ---------- TAGI (odporności, immunitety, języki, umiejętności) ---------- */
 .monster-detail-tags {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 10px 0;
 }
 .monster-detail-tag {
-  padding: 10px 16px;
-  font-size: 0.9rem;
+  padding: 6px 14px;
+  font-size: 0.8rem;
   font-weight: 600;
   border: 1px solid var(--hairline);
   color: var(--ink-dim);
-  clip-path: polygon(3px 0, 100% 0, 100% calc(100% - 3px), calc(100% - 3px) 100%, 0 100%, 0 3px);
+  clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  background: var(--panel);
 }
-.monster-detail-tag .dmg-icon {
+.monster-detail-tag .tag-icon {
   width: 16px;
   height: 16px;
   flex-shrink: 0;
 }
-.monster-detail-tag .dmg-icon svg {
+.monster-detail-tag .tag-icon svg {
   width: 100%;
   height: 100%;
   fill: currentColor;
@@ -526,53 +643,165 @@
   color: var(--purple);
 }
 
-.monster-detail-actions {
-  margin: 14px 0;
+/* ---------- AKCJE ---------- */
+.monster-detail-actions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 .monster-detail-action {
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--panel);
+  border: 1px solid var(--hairline);
+  padding: 14px 18px;
+  clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
   border-left: 3px solid var(--blood);
-  padding: 12px 16px;
-  margin-bottom: 8px;
-  clip-path: polygon(3px 0, 100% 0, 100% calc(100% - 3px), calc(100% - 3px) 100%, 0 100%, 0 3px);
 }
-.monster-detail-action-name {
+.monster-detail-action .action-name {
   font-family: var(--font-cinzel);
   font-size: 0.9rem;
   font-weight: 600;
   color: var(--gold-bright);
 }
-.monster-detail-action-desc {
+.monster-detail-action .action-desc {
   font-size: 0.85rem;
   color: var(--ink-dim);
   margin-top: 4px;
   line-height: 1.6;
 }
+.monster-detail-action .action-desc .dmg-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border: 1px solid;
+  font-weight: 600;
+  font-size: 0.7rem;
+  clip-path: polygon(3px 0, 100% 0, 100% calc(100% - 3px), calc(100% - 3px) 100%, 0 100%, 0 3px);
+  margin: 0 2px;
+}
+.monster-detail-action .action-desc .dmg-tag .dmg-icon {
+  width: 14px;
+  height: 14px;
+}
+.monster-detail-action .action-desc .dmg-tag .dmg-icon svg {
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
 
+/* ---------- OPIS ---------- */
 .monster-detail-desc {
-  font-size: 0.9rem;
-  color: var(--ink-dim);
-  line-height: 1.7;
-  padding: 16px 18px;
-  background: rgba(0, 0, 0, 0.15);
+  background: var(--panel);
   border: 1px solid var(--hairline);
-  margin-top: 14px;
-  clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+  padding: 20px 22px;
+  font-size: 15px;
+  line-height: 1.75;
+  color: var(--ink-dim);
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
 }
 .monster-detail-desc::first-letter {
   font-family: var(--font-cinzel);
-  font-size: 2.4em;
-  color: var(--gold-bright);
+  font-size: 2.6em;
+  color: var(--type-color, var(--gold-bright));
   float: left;
   line-height: 0.8;
   margin: 4px 8px 0 0;
 }
 
+/* ---------- PRZYCISKI (jak w postaciach) ---------- */
 .monster-detail-actions-bar {
   display: flex;
-  gap: 8px;
-  margin-top: 16px;
+  gap: 12px;
   flex-wrap: wrap;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--hairline);
+}
+.monster-detail-actions-bar .action-btn {
+  flex: 1;
+  min-width: 120px;
+  padding: 12px 18px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: transparent;
+  border: 1px solid var(--hairline);
+  color: var(--ink-dim);
+  cursor: pointer;
+  transition: all 0.25s ease;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+.monster-detail-actions-bar .action-btn:hover {
+  border-color: var(--gold);
+  color: var(--gold-bright);
+  background: rgba(185, 146, 74, 0.06);
+}
+.monster-detail-actions-bar .action-btn.primary {
+  background: var(--blood);
+  border-color: rgba(138, 42, 34, 0.4);
+  color: #f3e7d6;
+}
+.monster-detail-actions-bar .action-btn.primary:hover {
+  background: var(--blood-bright);
+  border-color: var(--blood-bright);
+}
+
+/* ---------- RESPONSYWNOŚĆ ---------- */
+@media (max-width: 768px) {
+  .monster-detail-head {
+    flex-direction: column;
+    text-align: center;
+    padding: 20px;
+  }
+  .monster-detail-medal {
+    width: 60px;
+    height: 60px;
+    font-size: 1.6rem;
+  }
+  .monster-detail-head .cr-badge {
+    align-self: center;
+  }
+  .monster-detail-seals {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .monster-detail-seal {
+    min-width: auto;
+    padding: 14px 10px;
+  }
+  .monster-detail-abilities {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .monster-detail-actions-bar {
+    flex-direction: column;
+  }
+  .monster-detail-actions-bar .action-btn {
+    flex: none;
+    width: 100%;
+  }
+  .monster-detail-image-wrap img {
+    max-height: 200px;
+  }
+}
+
+@media (max-width: 480px) {
+  .monster-detail-seals {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .monster-detail-abilities {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .monster-detail-head-info .name {
+    font-size: 1.2rem;
+  }
+  .monster-detail-container {
+    padding: 12px 12px 40px;
+  }
+  .monster-detail-overlay {
+    padding: 12px;
+  }
 }
 
 /* ---------- OBRAZ ---------- */

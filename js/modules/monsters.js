@@ -464,26 +464,34 @@ function openMonsterDetail(name) {
     }
     selectedMonster = monster;
     
-    var popup = document.getElementById('monsterDetailPopup');
-    if (!popup) return;
+    var overlay = document.getElementById('monsterDetailOverlay');
+    var container = document.getElementById('monsterDetailContainer');
+    if (!overlay || !container) return;
+    
+    // Kolor typu
+    var typeKey = extractType(monster.type);
+    var typeColor = TYPE_COLORS[typeKey] || '#7f8c8d';
     
     var imgUrl = getMonsterImageUrl(monster.name);
-    var attrLabels = { str: 'SIŁ', dex: 'ZRE', con: 'KON', int: 'INT', wis: 'MDR', cha: 'CHA' };
+    var attrLabels = { str: 'Siła', dex: 'Zr.', con: 'Kon.', int: 'Int.', wis: 'Mądr.', cha: 'Cha.' };
+    var abShort = { str: 'SIŁ', dex: 'ZRE', con: 'KON', int: 'INT', wis: 'MDR', cha: 'CHA' };
     var crDisplay = Number.isInteger(monster.cr) ? monster.cr : monster.cr.toFixed(1);
     var speedDisplay = convertSpeed(monster.speed);
-    
-    // Inicjatywa
     var initBonus = monster.stats && monster.stats.dex ? Math.floor((monster.stats.dex - 10) / 2) : 0;
     
+    // Avatar – pierwsza litera
+    var initial = monster.name ? monster.name.charAt(0).toUpperCase() : '?';
+    
     // Atrybuty
-    var attrHtml = '';
+    var abilitiesHtml = '';
     if (monster.stats) {
-      attrHtml = Object.keys(monster.stats).map(function(k) {
+      abilitiesHtml = Object.keys(monster.stats).map(function(k) {
         var mod = Math.floor((monster.stats[k] - 10) / 2);
         var modStr = mod >= 0 ? '+' + mod : '' + mod;
-        return `<div class="monster-detail-attr">
-          <div class="monster-detail-attr-label">${attrLabels[k] || k}</div>
-          <div class="monster-detail-attr-value">${monster.stats[k]} (${modStr})</div>
+        return `<div class="monster-detail-ability">
+          <div class="ab-label">${abShort[k] || k}</div>
+          <div class="ab-mod">${modStr}</div>
+          <div class="ab-score">${monster.stats[k]}</div>
         </div>`;
       }).join('');
     }
@@ -491,7 +499,7 @@ function openMonsterDetail(name) {
     // Rzuty obronne
     var savesHtml = '';
     if (monster.saves && Object.keys(monster.saves).length > 0) {
-      var saveLabels = { str: 'SIŁ', dex: 'ZRE', con: 'KON', int: 'INT', wis: 'MDR', cha: 'CHA' };
+      var saveLabels = { str: 'Siła', dex: 'Zr.', con: 'Kon.', int: 'Int.', wis: 'Mądr.', cha: 'Cha.' };
       savesHtml = Object.keys(monster.saves).map(function(k) {
         var val = monster.saves[k];
         var mod = val >= 0 ? '+' + val : '' + val;
@@ -499,17 +507,17 @@ function openMonsterDetail(name) {
       }).join('');
     }
     
-    // Umiejętności
+    // Umiejętności (bez ikon)
     var skillsHtml = '';
     if (monster.skills && Object.keys(monster.skills).length > 0) {
       skillsHtml = Object.keys(monster.skills).map(function(k) {
         var val = monster.skills[k];
         var mod = val >= 0 ? '+' + val : '' + val;
-        return `<span class="monster-detail-tag skill">🎯 ${k}: ${mod}</span>`;
+        return `<span class="monster-detail-tag skill">${k}: ${mod}</span>`;
       }).join('');
     }
     
-    // Odporności z ikonami i kolorami
+    // Odporności z ikonami SVG i kolorami
     var resistancesHtml = '';
     if (monster.resistances && monster.resistances.length > 0) {
       resistancesHtml = monster.resistances.map(function(r) {
@@ -517,12 +525,12 @@ function openMonsterDetail(name) {
         var icon = DAMAGE_ICONS[key] || '';
         var color = DAMAGE_COLORS[key] || 'var(--ink-dim)';
         return `<span class="monster-detail-tag resistance" style="color:${color};border-color:${color}44;">
-          ${icon ? `<span class="dmg-icon">${icon}</span>` : '🛡️'} ${r}
+          ${icon ? `<span class="tag-icon">${icon}</span>` : ''} ${r}
         </span>`;
       }).join('');
     }
     
-    // Immunitety z ikonami i kolorami
+    // Immunitety z ikonami SVG i kolorami
     var immunitiesHtml = '';
     if (monster.immunities && monster.immunities.length > 0) {
       immunitiesHtml = monster.immunities.map(function(i) {
@@ -530,88 +538,148 @@ function openMonsterDetail(name) {
         var icon = DAMAGE_ICONS[key] || '';
         var color = DAMAGE_COLORS[key] || 'var(--ink-dim)';
         return `<span class="monster-detail-tag immunity" style="color:${color};border-color:${color}44;">
-          ${icon ? `<span class="dmg-icon">${icon}</span>` : '⛔'} ${i}
+          ${icon ? `<span class="tag-icon">${icon}</span>` : ''} ${i}
         </span>`;
       }).join('');
     }
-      
+    
     // Języki
     var languagesHtml = monster.languages && monster.languages.length > 0
-      ? monster.languages.map(function(l) { return `<span class="monster-detail-tag language">🗣️ ${l}</span>`; }).join('')
-      : '';
-      
-    // Akcje
-    var actionsHtml = monster.actions && monster.actions.length > 0
-      ? monster.actions.map(function(a) {
-          return `<div class="monster-detail-action">
-            <div class="monster-detail-action-name">⚔️ ${a.name}</div>
-            <div class="monster-detail-action-desc">${a.desc}</div>
-          </div>`;
+      ? monster.languages.map(function(l) { 
+          return `<span class="monster-detail-tag language">🗣️ ${l}</span>`;
         }).join('')
-      : '<p style="color:var(--ink-faint);font-style:italic;">Brak akcji</p>';
+      : '';
     
-    var sourceHtml = monster.source ? `<div style="margin-top:8px;font-size:0.7rem;color:var(--ink-faint);font-family:var(--font-mono);">📚 ${monster.source}</div>` : '';
+    // Akcje z kolorowymi tagami obrażeń
+    var actionsHtml = '';
+    if (monster.actions && monster.actions.length > 0) {
+      actionsHtml = monster.actions.map(function(a) {
+        // Szukamy typów obrażeń w opisie akcji
+        var desc = a.desc || '';
+        var damageTypes = [];
+        for (var key in DAMAGE_COLORS) {
+          if (desc.toLowerCase().includes(key)) {
+            damageTypes.push(key);
+          }
+        }
+        // Dodaj tagi obrażeń do opisu
+        var descWithTags = desc;
+        damageTypes.forEach(function(type) {
+          var color = DAMAGE_COLORS[type] || 'var(--ink-dim)';
+          var icon = DAMAGE_ICONS[type] || '';
+          var tagHtml = `<span class="dmg-tag" style="border-color:${color}44;color:${color};">
+            ${icon ? `<span class="dmg-icon">${icon}</span>` : ''} ${type}
+          </span>`;
+          // Zastąp wystąpienia typu w opisie (proste, ale działa)
+          var regex = new RegExp('\\b' + type + '\\b', 'gi');
+          descWithTags = descWithTags.replace(regex, tagHtml);
+        });
+        
+        return `<div class="monster-detail-action">
+          <div class="action-name">⚔️ ${a.name}</div>
+          <div class="action-desc">${descWithTags}</div>
+        </div>`;
+      }).join('');
+    } else {
+      actionsHtml = '<p style="color:var(--ink-faint);font-style:italic;">Brak akcji</p>';
+    }
     
-    popup.innerHTML = `
-      <div class="popup-content monster-detail-content">
-        <div class="popup-title">
-          <span>🐉 ${monster.name}</span>
-          <span style="margin-left:auto;">
-            <span class="monster-detail-cr">CR ${crDisplay}</span>
-          </span>
+    var sourceHtml = monster.source ? `<div class="source">📚 ${monster.source}</div>` : '';
+    
+    container.innerHTML = `
+      <!-- Przycisk zamknięcia -->
+      <button class="monster-detail-close" onclick="closeMonsterDetail()">← Powrót do bestiariusza</button>
+      
+      <!-- HEADER -->
+      <div class="monster-detail-head" style="--type-color: ${typeColor};">
+        <div class="monster-detail-medal">${initial}</div>
+        <div class="monster-detail-head-info">
+          <div class="name">${monster.name}</div>
+          <div class="type">${monster.type || 'Nieznany'} ${sourceHtml}</div>
         </div>
-        <div class="monster-detail-type">${monster.type || 'Nieznany'} ${sourceHtml}</div>
-        
-        <div class="monster-detail-image">
-          <img src="${imgUrl}" onerror="handleImageError(this)" alt="${monster.name}">
-        </div>
-        
-        <div class="monster-detail-stats-grid">
-          <div class="monster-detail-stat">
-            <div class="monster-detail-stat-label">❤️ PW</div>
-            <div class="monster-detail-stat-value">${monster.hp || '?'}</div>
-          </div>
-          <div class="monster-detail-stat">
-            <div class="monster-detail-stat-label">🛡️ KP</div>
-            <div class="monster-detail-stat-value">${monster.ac || '?'}</div>
-          </div>
-          <div class="monster-detail-stat">
-            <div class="monster-detail-stat-label">💨 Prędkość</div>
-            <div class="monster-detail-stat-value" style="font-size:0.9rem;">${speedDisplay}</div>
-          </div>
-          <div class="monster-detail-stat">
-            <div class="monster-detail-stat-label">🎯 Inicjatywa</div>
-            <div class="monster-detail-stat-value" style="font-size:1rem;">+${initBonus}</div>
-          </div>
-        </div>
-        
-        ${attrHtml ? `<div style="font-size:0.65rem;color:var(--ink-faint);margin:6px 0 4px;font-family:var(--font-mono);letter-spacing:0.06em;">ATRYBUTY</div>
-        <div class="monster-detail-attributes">${attrHtml}</div>` : ''}
-        
-        ${savesHtml ? `<div style="font-size:0.65rem;color:var(--ink-faint);margin:6px 0 4px;font-family:var(--font-mono);letter-spacing:0.06em;">RZUTY OBRONNE</div><div class="monster-detail-tags">${savesHtml}</div>` : ''}
-        ${skillsHtml ? `<div style="font-size:0.65rem;color:var(--ink-faint);margin:6px 0 4px;font-family:var(--font-mono);letter-spacing:0.06em;">UMIEJĘTNOŚCI</div><div class="monster-detail-tags">${skillsHtml}</div>` : ''}
-        ${resistancesHtml ? `<div style="font-size:0.65rem;color:var(--ink-faint);margin:6px 0 4px;font-family:var(--font-mono);letter-spacing:0.06em;">ODPORNOŚCI</div><div class="monster-detail-tags">${resistancesHtml}</div>` : ''}
-        ${immunitiesHtml ? `<div style="font-size:0.65rem;color:var(--ink-faint);margin:6px 0 4px;font-family:var(--font-mono);letter-spacing:0.06em;">IMMUNITETY</div><div class="monster-detail-tags">${immunitiesHtml}</div>` : ''}
-        ${languagesHtml ? `<div style="font-size:0.65rem;color:var(--ink-faint);margin:6px 0 4px;font-family:var(--font-mono);letter-spacing:0.06em;">JĘZYKI</div><div class="monster-detail-tags">${languagesHtml}</div>` : ''}
-        
-        <div style="font-size:0.65rem;color:var(--ink-faint);margin:8px 0 4px;font-family:var(--font-mono);letter-spacing:0.06em;">AKCJE</div>
-        <div class="monster-detail-actions">${actionsHtml}</div>
-        
-        ${monster.desc ? `<div class="monster-detail-desc">${monster.desc}</div>` : ''}
-        
-        <div class="monster-detail-actions-bar">
-          <button class="btn" onclick="addMonsterDetailToCombat()">⚔️ Dodaj do walki</button>
-          <button class="btn outline" onclick="closeMonsterDetail()">✕ Zamknij</button>
-        </div>
+        <div class="cr-badge">CR ${crDisplay}</div>
+      </div>
+      
+      <!-- SEALS (statystyki) -->
+      <div class="monster-detail-seals">
+        <div class="monster-detail-seal"><div class="val">${monster.hp || '?'}</div><div class="lbl">Punkty Wytrzymałości</div></div>
+        <div class="monster-detail-seal"><div class="val">${monster.ac || '?'}</div><div class="lbl">Klasa Pancerza</div></div>
+        <div class="monster-detail-seal"><div class="val">${speedDisplay}</div><div class="lbl">Prędkość</div></div>
+        <div class="monster-detail-seal"><div class="val">+${initBonus}</div><div class="lbl">Inicjatywa</div></div>
+      </div>
+      
+      <!-- OBRAZ -->
+      <div class="monster-detail-image-wrap">
+        <img src="${imgUrl}" onerror="this.parentElement.innerHTML='<div style=\\'padding:40px;text-align:center;font-size:3rem;color:var(--ink-faint);\\'>🐉</div>'" alt="${monster.name}">
+      </div>
+      
+      <!-- ATRYBUTY -->
+      <div class="monster-detail-section">
+        <div class="monster-detail-section-title">💪 Atrybuty</div>
+        <div class="monster-detail-abilities">${abilitiesHtml}</div>
+      </div>
+      
+      <!-- RZUTY OBRONNE -->
+      ${savesHtml ? `<div class="monster-detail-section">
+        <div class="monster-detail-section-title">🛡️ Rzuty obronne</div>
+        <div class="monster-detail-tags">${savesHtml}</div>
+      </div>` : ''}
+      
+      <!-- UMIEJĘTNOŚCI -->
+      ${skillsHtml ? `<div class="monster-detail-section">
+        <div class="monster-detail-section-title">🎯 Umiejętności</div>
+        <div class="monster-detail-tags">${skillsHtml}</div>
+      </div>` : ''}
+      
+      <!-- ODPORNOŚCI -->
+      ${resistancesHtml ? `<div class="monster-detail-section">
+        <div class="monster-detail-section-title">🛡️ Odporności</div>
+        <div class="monster-detail-tags">${resistancesHtml}</div>
+      </div>` : ''}
+      
+      <!-- IMMUNITETY -->
+      ${immunitiesHtml ? `<div class="monster-detail-section">
+        <div class="monster-detail-section-title">⛔ Immunitety</div>
+        <div class="monster-detail-tags">${immunitiesHtml}</div>
+      </div>` : ''}
+      
+      <!-- JĘZYKI -->
+      ${languagesHtml ? `<div class="monster-detail-section">
+        <div class="monster-detail-section-title">🗣️ Języki</div>
+        <div class="monster-detail-tags">${languagesHtml}</div>
+      </div>` : ''}
+      
+      <!-- AKCJE -->
+      <div class="monster-detail-section">
+        <div class="monster-detail-section-title">⚔️ Akcje</div>
+        <div class="monster-detail-actions-list">${actionsHtml}</div>
+      </div>
+      
+      <!-- OPIS -->
+      ${monster.desc ? `<div class="monster-detail-section">
+        <div class="monster-detail-section-title">📖 Opis</div>
+        <div class="monster-detail-desc">${monster.desc}</div>
+      </div>` : ''}
+      
+      <!-- PRZYCISKI -->
+      <div class="monster-detail-actions-bar">
+        <button class="action-btn primary" onclick="addMonsterDetailToCombat()">⚔️ Dodaj do walki</button>
+        <button class="action-btn" onclick="addMonsterDetailAsCompanion()">🐾 Dodaj jako kompana</button>
+        <button class="action-btn" onclick="closeMonsterDetail()">✕ Zamknij</button>
       </div>
     `;
-    popup.style.display = 'flex';
+    
+    overlay.classList.add('active');
+    document.body.style.overflow = 'hidden';
   });
 }
 
 function closeMonsterDetail() {
-  var popup = document.getElementById('monsterDetailPopup');
-  if (popup) popup.style.display = 'none';
+  var overlay = document.getElementById('monsterDetailOverlay');
+  if (overlay) {
+    overlay.classList.remove('active');
+    document.body.style.overflow = '';
+  }
   selectedMonster = null;
 }
 
