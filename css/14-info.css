@@ -85,10 +85,10 @@
   flex-direction: column;
   gap: 12px;
   padding: 4px 0;
-  /* USUNIĘTO max-height i overflow */
+  /* BEZ ograniczeń wysokości – przewija się razem ze stroną */
 }
 
-/* ---------- KARTA INFORMACYJNA ---------- */
+/* ---------- KARTA INFORMACYJNA (klikalna) ---------- */
 .info-item {
   background: var(--panel);
   border: 1px solid var(--hairline);
@@ -97,6 +97,7 @@
   clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
   position: relative;
   border-radius: 0 !important;
+  cursor: pointer;
 }
 .info-item::after {
   content: "";
@@ -108,8 +109,12 @@
 }
 .info-item:hover {
   border-color: var(--gold);
-  background: rgba(185, 146, 74, 0.03);
-  box-shadow: 0 0 30px rgba(185, 146, 74, 0.03);
+  background: rgba(185, 146, 74, 0.06);
+  box-shadow: 0 0 30px rgba(185, 146, 74, 0.06);
+  transform: translateY(-2px);
+}
+.info-item:active {
+  transform: scale(0.98);
 }
 
 .info-item-header {
@@ -213,11 +218,90 @@
   color: var(--red);
 }
 
-/* ============================================================
-   RESPONSYWNOŚĆ
-   ============================================================ */
+/* ---------- MODAL INFO (szczegóły) ---------- */
+#infoModal .modal-box {
+  max-width: 700px;
+}
+#infoModal .modal-body {
+  padding: 24px 32px 32px;
+}
+#infoModal .modal-body .modal-icon {
+  font-size: 3rem;
+  text-align: center;
+  margin-bottom: 8px;
+}
+#infoModal .modal-body .modal-title {
+  font-family: var(--font-cinzel);
+  font-size: 1.6rem;
+  color: var(--gold-bright);
+  text-align: center;
+  margin-bottom: 2px;
+}
+#infoModal .modal-body .modal-en {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--ink-faint);
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 20px;
+  display: block;
+}
+#infoModal .modal-body .modal-desc {
+  font-family: var(--font-garamond);
+  font-size: 1rem;
+  line-height: 1.8;
+  color: var(--parchment);
+}
+#infoModal .modal-body .modal-desc strong {
+  color: var(--gold);
+}
+#infoModal .modal-body .modal-desc .tag {
+  display: inline-block;
+  background: rgba(185, 146, 74, 0.08);
+  border: 1px solid var(--hairline-soft);
+  color: var(--gold);
+  padding: 0 10px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  clip-path: polygon(3px 0, 100% 0, 100% calc(100% - 3px), calc(100% - 3px) 100%, 0 100%, 0 3px);
+}
+#infoModal .modal-body .modal-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+  font-size: 0.9rem;
+  background: var(--panel);
+  border: 1px solid var(--hairline);
+}
+#infoModal .modal-body .modal-table th,
+#infoModal .modal-body .modal-table td {
+  padding: 8px 14px;
+  border: 1px solid var(--hairline-soft);
+  text-align: left;
+}
+#infoModal .modal-body .modal-table th {
+  font-family: var(--font-cinzel);
+  font-size: 0.6rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--gold);
+  background: rgba(0, 0, 0, 0.2);
+}
+#infoModal .modal-body .modal-table td {
+  color: var(--parchment);
+}
+#infoModal .modal-body .modal-table .level {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--gold-bright);
+  text-align: center;
+}
+#infoModal .modal-body .modal-table .level-6 {
+  color: var(--red);
+}
 
-/* Mobile – hamburger + lista rozwijana */
+/* ---------- RESPONSYWNOŚĆ ---------- */
 @media (max-width: 768px) {
   .info-hamburger {
     display: block;
@@ -261,6 +345,16 @@
   .info-table td {
     padding: 4px 8px;
   }
+  
+  #infoModal .modal-body {
+    padding: 18px 20px 24px;
+  }
+  #infoModal .modal-body .modal-title {
+    font-size: 1.3rem;
+  }
+  #infoModal .modal-body .modal-desc {
+    font-size: 0.9rem;
+  }
 }
 
 @media (max-width: 480px) {
@@ -283,5 +377,12 @@
   .info-table th,
   .info-table td {
     padding: 3px 6px;
+  }
+  
+  #infoModal .modal-body .modal-title {
+    font-size: 1.1rem;
+  }
+  #infoModal .modal-body .modal-desc {
+    font-size: 0.8rem;
   }
 }
