@@ -1,5 +1,5 @@
 // ============================================================
-//  MONSTERS - BESTIARIUSZ Z FILTRAMI (CR, TYP, ŹRÓDŁO)
+//  MONSTERS - BESTIARIUSZ Z FILTRAMI
 // ============================================================
 
 var MONSTERS = [];
@@ -7,7 +7,8 @@ var currentFilters = {
   cr: 'all',
   type: 'all',
   source: 'all',
-  search: ''
+  search: '',
+  sort: 'name-asc'
 };
 var monsterCache = {};
 var monsterLoading = false;
@@ -28,9 +29,7 @@ var MONSTER_SOURCES = [
 // ---------- CR (od 1/4 do 30) ----------
 function getCRList() {
   var crs = ['all'];
-  // Ułamki
   crs.push('0.125', '0.25', '0.5');
-  // Pełne liczby
   for (var i = 1; i <= 30; i++) {
     crs.push(String(i));
   }
@@ -129,9 +128,9 @@ function getMonsterImageUrl(monsterName) {
   return 'https://www.dnd5eapi.co/api/images/monsters/' + formattedName + '.png';
 }
 
-// ---------- FILTROWANIE ----------
-function filterMonsters(monsters, filters) {
-  var filtered = monsters;
+// ---------- FILTROWANIE I SORTOWANIE ----------
+function filterAndSortMonsters(monsters, filters) {
+  var filtered = monsters.slice();
   
   // Szukaj po nazwie
   if (filters.search) {
@@ -165,6 +164,18 @@ function filterMonsters(monsters, filters) {
     });
   }
   
+  // Sortowanie
+  switch (filters.sort) {
+    case 'name-asc':
+      filtered.sort(function(a, b) { return a.name.localeCompare(b.name); });
+      break;
+    case 'name-desc':
+      filtered.sort(function(a, b) { return b.name.localeCompare(a.name); });
+      break;
+    default:
+      break;
+  }
+  
   return filtered;
 }
 
@@ -176,9 +187,8 @@ function renderMonsters() {
   container.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--ink-faint);font-family:var(--font-cinzel);">⏳ Ładowanie bestiariusza...</div>';
 
   loadAllMonsters(function(monsters) {
-    var filtered = filterMonsters(monsters, currentFilters);
+    var filtered = filterAndSortMonsters(monsters, currentFilters);
     
-    // Aktualizuj licznik
     var countEl = document.getElementById('monsterCount');
     if (countEl) countEl.textContent = filtered.length + ' potworów';
 
@@ -262,15 +272,19 @@ function initMonsterFilters() {
   }
   
   // Inicjalizacja custom selectów
-  document.querySelectorAll('.grimoire-select').forEach(function(select) {
+  document.querySelectorAll('.monster-filters .grimoire-select').forEach(function(select) {
     var trigger = select.querySelector('.select-trigger');
     var options = select.querySelectorAll('.option');
 
     trigger.addEventListener('click', function(e) {
       e.stopPropagation();
       var isOpen = select.classList.contains('open');
-      document.querySelectorAll('.grimoire-select').forEach(function(s) { s.classList.remove('open'); });
-      if (!isOpen) select.classList.add('open');
+      document.querySelectorAll('.monster-filters .grimoire-select').forEach(function(s) { 
+        s.classList.remove('open'); 
+      });
+      if (!isOpen) {
+        select.classList.add('open');
+      }
     });
 
     options.forEach(function(opt) {
@@ -281,16 +295,15 @@ function initMonsterFilters() {
         var value = this.dataset.value;
         select.dataset.value = value;
         
-        // Aktualizuj trigger
         var content = select.querySelector('.trigger-content');
         content.innerHTML = '<span class="text">' + this.textContent.trim() + '</span>';
         
         select.classList.remove('open');
         
-        // Aktualizuj filtry
         if (select.id === 'monsterCR') currentFilters.cr = value;
         else if (select.id === 'monsterType') currentFilters.type = value;
         else if (select.id === 'monsterSource') currentFilters.source = value;
+        else if (select.id === 'monsterSort') currentFilters.sort = value;
         
         renderMonsters();
       });
@@ -299,11 +312,15 @@ function initMonsterFilters() {
   
   // Zamknij selecty przy kliknięciu w tło
   document.addEventListener('click', function() {
-    document.querySelectorAll('.grimoire-select').forEach(function(s) { s.classList.remove('open'); });
+    document.querySelectorAll('.monster-filters .grimoire-select').forEach(function(s) { 
+      s.classList.remove('open'); 
+    });
   });
 }
 
 // ---------- SZCZEGÓŁY POTWORA ----------
+var selectedMonster = null;
+
 function openMonsterDetail(name) {
   loadAllMonsters(function() {
     var monster = MONSTERS.find(function(m) { return m.name === name; });
@@ -320,7 +337,6 @@ function openMonsterDetail(name) {
     var attrLabels = { str: 'Siła', dex: 'Zr.', con: 'Kon.', int: 'Int.', wis: 'Mądr.', cha: 'Cha.' };
     var crDisplay = Number.isInteger(monster.cr) ? monster.cr : monster.cr.toFixed(1);
     
-    // Atrybuty
     var attrHtml = '';
     if (monster.stats) {
       attrHtml = Object.keys(monster.stats).map(function(k) {
@@ -333,7 +349,6 @@ function openMonsterDetail(name) {
       }).join('');
     }
     
-    // Rzuty obronne
     var savesHtml = '';
     if (monster.saves && Object.keys(monster.saves).length > 0) {
       var saveLabels = { str: 'Siła', dex: 'Zr.', con: 'Kon.', int: 'Int.', wis: 'Mądr.', cha: 'Cha.' };
@@ -344,7 +359,6 @@ function openMonsterDetail(name) {
       }).join('');
     }
     
-    // Umiejętności
     var skillsHtml = '';
     if (monster.skills && Object.keys(monster.skills).length > 0) {
       skillsHtml = Object.keys(monster.skills).map(function(k) {
@@ -354,22 +368,18 @@ function openMonsterDetail(name) {
       }).join('');
     }
     
-    // Odporności
     var resistancesHtml = monster.resistances && monster.resistances.length > 0
       ? monster.resistances.map(function(r) { return `<span class="monster-detail-tag resistance">🛡️ ${r}</span>`; }).join('')
       : '';
       
-    // Immunitety
     var immunitiesHtml = monster.immunities && monster.immunities.length > 0
       ? monster.immunities.map(function(i) { return `<span class="monster-detail-tag immunity">⛔ ${i}</span>`; }).join('')
       : '';
       
-    // Języki
     var languagesHtml = monster.languages && monster.languages.length > 0
       ? monster.languages.map(function(l) { return `<span class="monster-detail-tag language">🗣️ ${l}</span>`; }).join('')
       : '';
       
-    // Akcje
     var actionsHtml = monster.actions && monster.actions.length > 0
       ? monster.actions.map(function(a) {
           return `<div class="monster-detail-action">
@@ -379,7 +389,6 @@ function openMonsterDetail(name) {
         }).join('')
       : '<p style="color:var(--ink-faint);font-style:italic;">Brak akcji</p>';
     
-    // Źródło
     var sourceHtml = monster.source ? `<div style="margin-top:8px;font-size:0.7rem;color:var(--ink-faint);font-family:var(--font-mono);">📚 ${monster.source}</div>` : '';
     
     popup.innerHTML = `
@@ -441,9 +450,6 @@ function closeMonsterDetail() {
   selectedMonster = null;
 }
 
-// ---------- DODAWANIE DO POTYCZKI ----------
-var selectedMonster = null;
-
 function addMonsterDetailToCombat() {
   if (!selectedMonster) return;
   addMonsterToCombat(
@@ -492,9 +498,64 @@ function addMonsterToCombat(name, cr, hp, ac, type) {
   if (combatTab) combatTab.click();
 }
 
+function addMonsterDetailAsCompanion() {
+  if (!selectedMonster) return;
+  if (typeof players === 'undefined') {
+    alert('Moduł postaci nie jest dostępny!');
+    return;
+  }
+  
+  var monster = selectedMonster;
+  var name = prompt('Podaj imię dla kompana:', monster.name);
+  if (!name) return;
+  
+  var newPlayer = {
+    id: 'companion_' + Date.now(),
+    name: name,
+    race: monster.type || 'Potwór',
+    class: 'Companion',
+    level: Math.max(1, Math.floor(monster.cr)),
+    role: 'Companion',
+    str: monster.stats ? monster.stats.str || 10 : 10,
+    dex: monster.stats ? monster.stats.dex || 10 : 10,
+    con: monster.stats ? monster.stats.con || 10 : 10,
+    int: monster.stats ? monster.stats.int || 10 : 10,
+    wis: monster.stats ? monster.stats.wis || 10 : 10,
+    cha: monster.stats ? monster.stats.cha || 10 : 10,
+    hp: monster.hp || 10,
+    maxHp: monster.hp || 10,
+    tempHp: 0,
+    ac: monster.ac || 10,
+    speed: 30,
+    passivePerception: 10,
+    pb: Math.max(2, Math.floor(monster.cr / 4) + 1),
+    avatar: '🐉',
+    weapons: monster.actions && monster.actions.length > 0 ? monster.actions[0].name : '',
+    armor: '',
+    items: '',
+    gold: 0,
+    features: monster.actions ? monster.actions.map(function(a) { return a.name + ': ' + a.desc; }) : [],
+    spells: [],
+    personality: { traits: '', ideals: '', bonds: '', flaws: '' },
+    backstory: 'Kompan: ' + monster.name,
+    conditions: [],
+    exhaustionLevel: 0,
+    savingThrows: [],
+    proficiencies: [],
+    expertise: [],
+    otherProficiencies: []
+  };
+  
+  players.push(newPlayer);
+  if (typeof renderPlayers === 'function') renderPlayers();
+  if (typeof savePlayers === 'function') savePlayers();
+  if (typeof playSound === 'function') playSound('add');
+  alert('🐾 Dodano kompana: ' + name);
+  closeMonsterDetail();
+}
+
 // ---------- INICJALIZACJA ----------
 document.addEventListener('DOMContentLoaded', function() {
-  // Szukanie
   var searchInput = document.getElementById('monsterSearch');
   if (searchInput) {
     searchInput.addEventListener('input', function() {
@@ -513,6 +574,7 @@ window.openMonsterDetail = openMonsterDetail;
 window.closeMonsterDetail = closeMonsterDetail;
 window.addMonsterToCombat = addMonsterToCombat;
 window.addMonsterDetailToCombat = addMonsterDetailToCombat;
+window.addMonsterDetailAsCompanion = addMonsterDetailAsCompanion;
 window.MONSTERS = MONSTERS;
 window.getMonsterImageUrl = getMonsterImageUrl;
 window.handleImageError = handleImageError;

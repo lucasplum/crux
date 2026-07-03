@@ -247,20 +247,18 @@
       <!-- Szukaj -->
       <div class="filter-group">
         <label>🔍 Szukaj</label>
-        <input type="text" id="monsterSearch" class="grimoire-search" placeholder="Nazwa potwora..." autocomplete="off">
+        <input type="text" id="monsterSearch" class="grimoire-search" placeholder="Nazwa potwora..." autocomplete="off" style="height:44px;">
       </div>
 
       <!-- CR -->
       <div class="filter-group">
         <label>CR</label>
         <div class="grimoire-select" id="monsterCR" data-value="all">
-          <div class="select-trigger">
+          <div class="select-trigger" style="height:44px;">
             <div class="trigger-content"><span class="text">Wszystkie</span></div>
             <span class="arrow">▼</span>
           </div>
-          <div class="select-options" id="monsterCROptions">
-            <!-- Wypełniane przez JS -->
-          </div>
+          <div class="select-options" id="monsterCROptions"></div>
         </div>
       </div>
 
@@ -268,13 +266,11 @@
       <div class="filter-group">
         <label>Typ</label>
         <div class="grimoire-select" id="monsterType" data-value="all">
-          <div class="select-trigger">
+          <div class="select-trigger" style="height:44px;">
             <div class="trigger-content"><span class="text">Wszystkie</span></div>
             <span class="arrow">▼</span>
           </div>
-          <div class="select-options" id="monsterTypeOptions">
-            <!-- Wypełniane przez JS -->
-          </div>
+          <div class="select-options" id="monsterTypeOptions"></div>
         </div>
       </div>
 
@@ -282,12 +278,25 @@
       <div class="filter-group">
         <label>Źródło</label>
         <div class="grimoire-select" id="monsterSource" data-value="all">
-          <div class="select-trigger">
+          <div class="select-trigger" style="height:44px;">
             <div class="trigger-content"><span class="text">Wszystkie</span></div>
             <span class="arrow">▼</span>
           </div>
-          <div class="select-options" id="monsterSourceOptions">
-            <!-- Wypełniane przez JS -->
+          <div class="select-options" id="monsterSourceOptions"></div>
+        </div>
+      </div>
+
+      <!-- Sortowanie -->
+      <div class="filter-group">
+        <label>Sortuj</label>
+        <div class="grimoire-select" id="monsterSort" data-value="name-asc">
+          <div class="select-trigger" style="height:44px;">
+            <div class="trigger-content"><span class="text">A → Z</span></div>
+            <span class="arrow">▼</span>
+          </div>
+          <div class="select-options">
+            <div class="option selected" data-value="name-asc">A → Z</div>
+            <div class="option" data-value="name-desc">Z → A</div>
           </div>
         </div>
       </div>
@@ -299,6 +308,19 @@
 
   </div>
 </section>
+
+<!-- MODAL SZCZEGÓŁÓW POTWORA -->
+<div class="popup-overlay" id="monsterDetailPopup" style="display:none;">
+  <div class="popup-content monster-detail-content">
+    <div class="popup-title" id="monsterDetailName">🐉 Potwór</div>
+    <div id="monsterDetailBody"></div>
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+      <button class="btn" onclick="addMonsterDetailToCombat()">⚔️ Dodaj do potyczki</button>
+      <button class="btn outline" onclick="addMonsterDetailAsCompanion()">🐾 Dodaj jako kompana</button>
+      <button class="btn outline" onclick="closeMonsterDetail()">✕ Zamknij</button>
+    </div>
+  </div>
+</div>
 
 <!-- MODAL SZCZEGÓŁÓW POTWORA -->
 <div class="popup-overlay" id="monsterDetailPopup" style="display:none;">

@@ -12,6 +12,8 @@
   margin-bottom: 24px;
   flex-wrap: wrap;
   clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+  position: relative;
+  z-index: 50;
 }
 .monster-filters .filter-group {
   display: flex;
@@ -19,6 +21,7 @@
   gap: 4px;
   flex: 1;
   min-width: 140px;
+  position: relative;
 }
 .monster-filters .filter-group label {
   font-family: var(--font-mono);
@@ -28,11 +31,122 @@
   letter-spacing: 0.1em;
 }
 
+/* ---------- CUSTOM SELECT (dla bestiariusza) ---------- */
+.monster-filters .grimoire-select {
+  position: relative;
+  width: 100%;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  user-select: none;
+  z-index: 10;
+}
+.monster-filters .grimoire-select.open {
+  z-index: 9999 !important;
+}
+.monster-filters .grimoire-select .select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--ink-dark);
+  border: 1px solid var(--hairline-soft);
+  color: var(--parchment);
+  padding: 10px 14px;
+  cursor: pointer;
+  transition: border-color 0.2s;
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+  min-height: 44px;
+  height: 44px;
+}
+.monster-filters .grimoire-select .select-trigger:hover,
+.monster-filters .grimoire-select.open .select-trigger {
+  border-color: var(--gold);
+}
+.monster-filters .grimoire-select .trigger-content {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+}
+.monster-filters .grimoire-select .arrow {
+  font-size: 0.6rem;
+  color: var(--ink-faint);
+  transition: transform 0.3s;
+  flex-shrink: 0;
+}
+.monster-filters .grimoire-select.open .arrow {
+  transform: rotate(180deg);
+}
+
+/* ---------- SELECT OPTIONS - WIDOCZNE GDY OPEN ---------- */
+.monster-filters .grimoire-select .select-options {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  background: var(--panel-raised);
+  border: 1px solid var(--gold);
+  z-index: 10000 !important;
+  display: none !important;
+  max-height: 220px;
+  overflow-y: auto;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+}
+.monster-filters .grimoire-select.open .select-options {
+  display: block !important;
+}
+.monster-filters .grimoire-select .select-options::-webkit-scrollbar {
+  width: 4px;
+}
+.monster-filters .grimoire-select .select-options::-webkit-scrollbar-thumb {
+  background: var(--gold);
+}
+.monster-filters .grimoire-select .select-options .option {
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+  border-bottom: 1px dashed var(--hairline-soft);
+  color: var(--ink-dim);
+}
+.monster-filters .grimoire-select .select-options .option:last-child {
+  border-bottom: none;
+}
+.monster-filters .grimoire-select .select-options .option:hover {
+  background: rgba(185, 146, 74, 0.12);
+  color: var(--gold-bright);
+}
+.monster-filters .grimoire-select .select-options .option.selected {
+  color: var(--gold-bright);
+  font-weight: 600;
+  background: rgba(185, 146, 74, 0.06);
+}
+
+/* ---------- INPUT WYSZUKIWANIA ---------- */
+.monster-filters .grimoire-search {
+  height: 44px;
+  background: var(--ink-dark);
+  border: 1px solid var(--hairline-soft);
+  color: var(--parchment);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  padding: 10px 14px;
+  outline: none;
+  width: 100%;
+  transition: border-color 0.2s;
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+}
+.monster-filters .grimoire-search:focus {
+  border-color: var(--gold);
+}
+
 /* ---------- SIATKA ---------- */
 .monster-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 24px;
   padding: 4px 0;
 }
 
@@ -46,7 +160,7 @@
   color: var(--parchment);
   font-family: inherit;
   transition: all 0.25s ease;
-  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -59,35 +173,35 @@
 
 /* ---------- PAS GÓRNY ---------- */
 .monster-card-band {
-  height: 48px;
+  height: 56px;
   background: linear-gradient(135deg, var(--blood), #5a1a14 130%);
   position: relative;
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  padding-right: 14px;
+  padding-right: 16px;
   flex-shrink: 0;
 }
 .monster-card-icon {
-  font-size: 1.4rem;
+  font-size: 1.6rem;
   opacity: 0.85;
   position: absolute;
-  right: 12px;
+  right: 14px;
   top: 50%;
   transform: translateY(-50%);
 }
 .monster-card-cr {
   position: absolute;
-  left: 12px;
-  bottom: -14px;
-  padding: 2px 12px;
+  left: 14px;
+  bottom: -16px;
+  padding: 3px 14px;
   border: 2px solid var(--gold);
   background: var(--panel);
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--gold-bright);
   z-index: 2;
@@ -96,7 +210,7 @@
 
 /* ---------- CIAŁO ---------- */
 .monster-card-body {
-  padding: 20px 16px 16px;
+  padding: 24px 18px 18px;
   background: var(--panel);
   flex: 1;
   display: flex;
@@ -105,7 +219,7 @@
 
 .monster-card-name {
   font-family: var(--font-cinzel);
-  font-size: 1.05rem;
+  font-size: 1.15rem;
   font-weight: 700;
   color: var(--gold-bright);
   letter-spacing: 0.02em;
@@ -118,7 +232,7 @@
 }
 
 .monster-card-type {
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   color: var(--ink-dim);
   font-style: italic;
 }
@@ -126,28 +240,28 @@
 /* ---------- STATYSTYKI ---------- */
 .monster-card-stats {
   display: flex;
-  gap: 12px;
-  margin-top: 10px;
+  gap: 16px;
+  margin-top: 12px;
   border-top: 1px solid var(--hairline-soft);
-  padding-top: 10px;
+  padding-top: 12px;
   flex-wrap: wrap;
 }
 .monster-card-stats span {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--ink-faint);
 }
 .monster-card-stats b {
   color: var(--gold-bright);
   font-weight: 700;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
 }
 
-/* ---------- OPIS ---------- */
+/* ---------- OPIS - DUŻA PIERWSZA LITERA ---------- */
 .monster-card-desc {
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   color: var(--ink-dim);
-  line-height: 1.5;
+  line-height: 1.6;
   margin-top: 10px;
   flex: 1;
   display: -webkit-box;
@@ -155,20 +269,28 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+.monster-card-desc::first-letter {
+  font-family: var(--font-cinzel);
+  font-size: 1.6em;
+  color: var(--gold-bright);
+  float: left;
+  line-height: 0.9;
+  margin-right: 4px;
+}
 
 /* ---------- PRZYCISKI ---------- */
 .monster-card-actions {
   display: flex;
-  gap: 6px;
-  margin-top: 12px;
+  gap: 8px;
+  margin-top: 14px;
   flex-wrap: wrap;
 }
 .monster-card-btn {
   flex: 1;
-  min-width: 70px;
-  padding: 8px 12px;
+  min-width: 80px;
+  padding: 10px 14px;
   font-family: var(--font-mono);
-  font-size: 0.55rem;
+  font-size: 0.6rem;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -198,9 +320,9 @@
 /* ---------- OBRAZ ---------- */
 .monster-card-image {
   width: 100%;
-  height: 140px;
+  height: 160px;
   overflow: hidden;
-  margin: 8px 0 10px;
+  margin: 10px 0 12px;
   border: 1px solid var(--hairline);
   background: rgba(0, 0, 0, 0.3);
   clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
@@ -215,11 +337,11 @@
 }
 .monster-card-image-placeholder {
   width: 100%;
-  height: 140px;
+  height: 160px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 3.5rem;
+  font-size: 4rem;
   color: var(--ink-faint);
   border: 1px solid var(--hairline);
   background: rgba(0, 0, 0, 0.2);
@@ -251,7 +373,7 @@
 .monster-detail-content {
   max-width: 700px !important;
   max-height: 95vh !important;
-  padding: 24px !important;
+  padding: 28px !important;
   overflow-y: auto;
 }
 .monster-detail-content .popup-title {
@@ -263,108 +385,120 @@
   gap: 12px;
 }
 .monster-detail-cr {
-  padding: 2px 14px;
+  padding: 3px 14px;
   border: 2px solid var(--gold);
   color: var(--gold-bright);
   font-family: var(--font-mono);
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   font-weight: 700;
   clip-path: polygon(3px 0, 100% 0, 100% calc(100% - 3px), calc(100% - 3px) 100%, 0 100%, 0 3px);
 }
 .monster-detail-type {
-  font-size: 0.85rem;
+  font-size: 0.9rem;
   color: var(--ink-dim);
   font-style: italic;
   margin-bottom: 8px;
 }
+
+/* OBRAZ DOPASOWANY DO KONTENERA */
 .monster-detail-image {
   width: 100%;
-  height: 180px;
+  height: auto;
+  max-height: 260px;
   overflow: hidden;
-  margin: 10px 0 16px;
+  margin: 12px 0 18px;
   border: 1px solid var(--hairline);
   background: rgba(0, 0, 0, 0.3);
   clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .monster-detail-image img {
   width: 100%;
-  height: 100%;
+  height: auto;
+  max-height: 260px;
   object-fit: contain;
   display: block;
 }
 .monster-detail-image-placeholder {
   width: 100%;
-  height: 180px;
+  height: 200px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 4rem;
+  font-size: 4.5rem;
   color: var(--ink-faint);
   border: 1px solid var(--hairline);
   background: rgba(0, 0, 0, 0.2);
   clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
 }
+
 .monster-detail-stats-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-  margin: 12px 0;
+  gap: 12px;
+  margin: 14px 0;
 }
 .monster-detail-stat {
   background: var(--panel-raised);
   border: 1px solid var(--hairline);
-  padding: 12px;
+  padding: 14px;
   text-align: center;
   clip-path: polygon(3px 0, 100% 0, 100% calc(100% - 3px), calc(100% - 3px) 100%, 0 100%, 0 3px);
 }
 .monster-detail-stat-label {
   font-family: var(--font-mono);
-  font-size: 0.55rem;
+  font-size: 0.6rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--ink-faint);
 }
 .monster-detail-stat-value {
   font-family: var(--font-cinzel);
-  font-size: 1.3rem;
+  font-size: 1.4rem;
   font-weight: 700;
   color: var(--gold-bright);
 }
+
+/* ATRYBUTY - WIĘKSZE TAGI */
 .monster-detail-attributes {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
-  gap: 6px;
-  margin: 10px 0;
+  gap: 8px;
+  margin: 12px 0;
 }
 .monster-detail-attr {
   background: var(--panel-raised);
   border: 1px solid var(--hairline);
-  padding: 8px 4px;
+  padding: 10px 4px;
   text-align: center;
   clip-path: polygon(3px 0, 100% 0, 100% calc(100% - 3px), calc(100% - 3px) 100%, 0 100%, 0 3px);
 }
 .monster-detail-attr-label {
   font-family: var(--font-mono);
-  font-size: 0.5rem;
+  font-size: 0.6rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-faint);
 }
 .monster-detail-attr-value {
   font-family: var(--font-cinzel);
-  font-size: 0.9rem;
+  font-size: 1.1rem;
   font-weight: 700;
   color: var(--gold-bright);
 }
+
+/* TAGI - WIĘKSZE */
 .monster-detail-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin: 8px 0;
+  gap: 8px;
+  margin: 10px 0;
 }
 .monster-detail-tag {
-  padding: 3px 12px;
-  font-size: 0.65rem;
+  padding: 5px 16px;
+  font-size: 0.8rem;
   font-weight: 600;
   border: 1px solid var(--hairline);
   color: var(--ink-dim);
@@ -386,44 +520,55 @@
   border-color: rgba(168, 124, 255, 0.2);
   color: var(--purple);
 }
+
 .monster-detail-actions {
-  margin: 12px 0;
+  margin: 14px 0;
 }
 .monster-detail-action {
   background: rgba(0, 0, 0, 0.2);
   border-left: 3px solid var(--blood);
-  padding: 10px 14px;
+  padding: 12px 16px;
   margin-bottom: 8px;
   clip-path: polygon(3px 0, 100% 0, 100% calc(100% - 3px), calc(100% - 3px) 100%, 0 100%, 0 3px);
 }
 .monster-detail-action-name {
   font-family: var(--font-cinzel);
-  font-size: 0.85rem;
+  font-size: 0.9rem;
   font-weight: 600;
   color: var(--gold-bright);
 }
 .monster-detail-action-desc {
-  font-size: 0.8rem;
-  color: var(--ink-dim);
-  margin-top: 4px;
-  line-height: 1.5;
-}
-.monster-detail-desc {
   font-size: 0.85rem;
   color: var(--ink-dim);
+  margin-top: 4px;
+  line-height: 1.6;
+}
+
+/* OPIS W MODALU - DUŻA PIERWSZA LITERA */
+.monster-detail-desc {
+  font-size: 0.9rem;
+  color: var(--ink-dim);
   line-height: 1.7;
-  padding: 14px 16px;
+  padding: 16px 18px;
   background: rgba(0, 0, 0, 0.15);
   border: 1px solid var(--hairline);
-  margin-top: 12px;
+  margin-top: 14px;
   clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+}
+.monster-detail-desc::first-letter {
+  font-family: var(--font-cinzel);
+  font-size: 2.4em;
+  color: var(--gold-bright);
+  float: left;
+  line-height: 0.8;
+  margin: 4px 8px 0 0;
 }
 
 /* ---------- RESPONSYWNOŚĆ ---------- */
 @media (max-width: 768px) {
   .monster-grid {
     grid-template-columns: 1fr;
-    gap: 14px;
+    gap: 16px;
   }
   .monster-filters {
     display: grid;
@@ -436,10 +581,10 @@
   }
   .monster-card-image,
   .monster-card-image-placeholder {
-    height: 120px;
+    height: 140px;
   }
   .monster-card-name {
-    font-size: 0.95rem;
+    font-size: 1rem;
   }
   .monster-detail-attributes {
     grid-template-columns: repeat(3, 1fr);
@@ -449,7 +594,10 @@
   }
   .monster-detail-image,
   .monster-detail-image-placeholder {
-    height: 140px;
+    max-height: 180px;
+  }
+  .monster-detail-image img {
+    max-height: 180px;
   }
 }
 
@@ -460,7 +608,7 @@
   }
   .monster-card-image,
   .monster-card-image-placeholder {
-    height: 100px;
+    height: 120px;
   }
   .monster-detail-attributes {
     grid-template-columns: repeat(2, 1fr);
@@ -470,6 +618,16 @@
   }
   .monster-detail-image,
   .monster-detail-image-placeholder {
-    height: 120px;
+    max-height: 150px;
+  }
+  .monster-detail-image img {
+    max-height: 150px;
+  }
+  .monster-detail-content {
+    padding: 16px !important;
+  }
+  .monster-detail-tag {
+    font-size: 0.7rem;
+    padding: 4px 12px;
   }
 }
