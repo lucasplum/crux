@@ -52,6 +52,19 @@
   cursor: pointer;
   transition: all 0.25s ease;
   clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+  border-radius: 0 !important;
+  flex: 1; /* DODAJ – równomierne rozłożenie */
+  text-align: center; /* DODAJ */
+  min-width: 0; /* DODAJ – pozwala na zmniejszenie */
+}
+
+/* Na mobile – pełna szerokość */
+@media (max-width: 768px) {
+  .info-tab-btn {
+    width: 100% !important; /* DODAJ */
+    flex: none !important; /* DODAJ – wyłącza flex:1 */
+    text-align: left;
+  }
 }
 .info-tab-btn:hover {
   color: var(--parchment);
@@ -85,7 +98,6 @@
   flex-direction: column;
   gap: 12px;
   padding: 4px 0;
-  /* BEZ ograniczeń wysokości – przewija się razem ze stroną */
 }
 
 /* ---------- KARTA INFORMACYJNA (klikalna) ---------- */
@@ -165,21 +177,26 @@
   font-size: 0.65rem;
   clip-path: polygon(3px 0, 100% 0, 100% calc(100% - 3px), calc(100% - 3px) 100%, 0 100%, 0 3px);
 }
-.info-item-desc ul {
-  padding-left: 20px;
-  margin-top: 4px;
+
+/* ---------- MARKERY LIST ---------- */
+.modal-desc ul {
+  padding-left: 24px;
+  margin-top: 6px;
   list-style: none;
 }
-.info-item-desc ul li {
+.modal-desc ul li {
   position: relative;
-  padding-left: 16px;
+  padding-left: 20px;
   margin-bottom: 4px;
+  color: var(--parchment);
 }
-.info-item-desc ul li::before {
-  content: "▸";
+.modal-desc ul li::before {
+  content: "⬢" !important;
   position: absolute;
   left: 0;
-  color: var(--gold);
+  top: 0;
+  color: var(--gold) !important;
+  font-size: 0.8rem !important;
 }
 
 /* ---------- TABELA ---------- */
