@@ -1,5 +1,5 @@
 // ============================================================
-//  COMBAT - POLE BITWY (KOMPLETNY)
+//  COMBAT - POLE BITWY (BEZ MAPY HEX)
 // ============================================================
 
 var combatants = [];
@@ -9,10 +9,8 @@ var combatStarted = false;
 var battleLog = [];
 var viewMode = 'gm';
 var controlledCharacterId = null;
-var selectedToken = null;
 var uidCounter = 1;
 var actionModalOpen = false;
-var mapVisible = false;
 
 // ---------- POMOCNICZE ----------
 function newId() { return "c" + (uidCounter++); }
@@ -204,18 +202,17 @@ function initBattleUI() {
       if (combatStarted) { e.preventDefault(); nextTurn(); }
     }
   });
+
+  // Inicjalizacja mapy (jeśli istnieje)
+  if (typeof BATTLEMAP !== 'undefined' && BATTLEMAP.initialized === false) {
+    BATTLEMAP.init();
+  }
+  
+  // Aktualizacja badge'a mapy przy każdej zmianie
+  updateMapBadge();
   
   renderBattle();
   saveBattleState();
-
-    // Inicjalizacja mapy (jeśli istnieje)
-    if (typeof BATTLEMAP !== 'undefined' && BATTLEMAP.initialized === false) {
-        BATTLEMAP.init();
-    }
-    
-    // Aktualizacja badge'a mapy przy każdej zmianie
-    updateMapBadge();
-
   console.log('⚔️ Battle UI zainicjalizowany. Uczestników:', combatants.length);
 }
 
@@ -226,7 +223,6 @@ function renderBattle() {
   renderBattleLog();
   updateBattleCounts();
   updatePlayerSelect();
-  if (mapVisible) renderMapSimple();
 }
 
 function renderBattleControlBar() {
@@ -937,274 +933,6 @@ function parseAndRoll(formula) {
   return { count: count, sides: sides, mod: mod, rolls: rolls, total: total };
 }
 
-// ---------- MAPA HEX (canvas) ----------
-function initMapCanvas() {
-  var canvas = document.getElementById('battleMapCanvas');
-  if (!canvas) return;
-  var rect = canvas.parentElement.getBoundingClientRect();
-  var width = Math.min(rect.width - 20, 500);
-  canvas.width = width;
-  canvas.height = width * 0.75;
-  canvas.style.width = width + 'px';
-  canvas.style.height = (width * 0.75) + 'px';
-  
-  canvas.addEventListener('mousedown', onMapMouseDown);
-  canvas.addEventListener('mousemove', onMapMouseMove);
-  canvas.addEventListener('mouseup', onMapMouseUp);
-  canvas.addEventListener('mouseleave', onMapMouseUp);
-  
-  renderMap();
-}
-
-function toggleMapVisibility() {
-  mapVisible = !mapVisible;
-  var wrap = document.getElementById('battleMapWrap');
-  var btn = document.getElementById('battleToggleMap');
-  if (wrap) wrap.style.display = mapVisible ? 'block' : 'none';
-  if (btn) btn.textContent = mapVisible ? 'Ukryj mapę' : 'Pokaż mapę';
-  if (mapVisible) { renderMap(); renderTray(); }
-  saveBattleState();
-}
-
-function renderMap() {
-  var canvas = document.getElementById('battleMapCanvas');
-  if (!canvas || !mapVisible) return;
-  var ctx = canvas.getContext('2d');
-  var w = canvas.width;
-  var h = canvas.height;
-  
-  ctx.clearRect(0, 0, w, h);
-  
-  // Tło
-  var grad = ctx.createRadialGradient(w/2, h/2, 10, w/2, h/2, w/2);
-  grad.addColorStop(0, '#2a241a');
-  grad.addColorStop(1, '#121009');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, w, h);
-  
-  // Hex
-  var hexSize = Math.min(w, h) / 12;
-  var cols = 9;
-  var rows = 7;
-  var hexW = hexSize * 1.732;
-  var hexH = hexSize * 1.5;
-  var offsetX = (w - (cols - 0.5) * hexW) / 2;
-  var offsetY = (h - (rows - 0.5) * hexH) / 2;
-  
-  var positions = [];
-  for (var r = 0; r < rows; r++) {
-    for (var c = 0; c < cols; c++) {
-      var x = offsetX + c * hexW + (r % 2) * hexW / 2;
-      var y = offsetY + r * hexH * 0.75;
-      positions.push({ x: x, y: y, col: c, row: r });
-      
-      var hexX = c + (r % 2) * 0.5;
-      var hexY = r;
-      var occupant = combatants.find(function(com) {
-        return com.pos && com.pos.x === hexX && com.pos.y === hexY && com.hp > 0;
-      });
-      
-      drawHex(ctx, x, y, hexSize * 0.85, 
-        occupant ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.02)',
-        occupant ? 'rgba(201,162,75,0.2)' : 'rgba(255,255,255,0.05)'
-      );
-      
-      if (occupant) {
-        var color = getCombatantColor(occupant);
-        var radius = hexSize * 0.5;
-        var grad2 = ctx.createRadialGradient(x - radius*0.2, y - radius*0.2, 2, x, y, radius);
-        grad2.addColorStop(0, lightenColor(color, 30));
-        grad2.addColorStop(1, color);
-        ctx.beginPath();
-        ctx.arc(x, y, radius, 0, Math.PI * 2);
-        ctx.fillStyle = grad2;
-        ctx.fill();
-        ctx.strokeStyle = selectedToken === occupant.id ? '#e9cd85' : 'rgba(255,255,255,0.3)';
-        ctx.lineWidth = selectedToken === occupant.id ? 3 : 1.5;
-        ctx.stroke();
-        ctx.fillStyle = '#1b170f';
-        ctx.font = (hexSize * 0.35) + 'px JetBrains Mono, monospace';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(occupant.name.substring(0, 2).toUpperCase(), x, y + 1);
-      }
-    }
-  }
-  
-  mapHexCache = { positions: positions, hexSize: hexSize };
-}
-
-function drawHex(ctx, x, y, size, fill, stroke) {
-  ctx.beginPath();
-  for (var i = 0; i < 6; i++) {
-    var angle = Math.PI / 3 * i + Math.PI / 6;
-    var px = x + size * Math.cos(angle);
-    var py = y + size * Math.sin(angle);
-    if (i === 0) ctx.moveTo(px, py);
-    else ctx.lineTo(px, py);
-  }
-  ctx.closePath();
-  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 0.5; ctx.stroke(); }
-}
-
-function lightenColor(color, amount) {
-  var r = parseInt(color.slice(1,2), 16) * 17;
-  var g = parseInt(color.slice(2,3), 16) * 17;
-  var b = parseInt(color.slice(3,4), 16) * 17;
-  if (color.length === 7) {
-    r = parseInt(color.slice(1,3), 16);
-    g = parseInt(color.slice(3,5), 16);
-    b = parseInt(color.slice(5,7), 16);
-  }
-  r = Math.min(255, r + amount);
-  g = Math.min(255, g + amount);
-  b = Math.min(255, b + amount);
-  return 'rgb(' + r + ',' + g + ',' + b + ')';
-}
-
-function renderTray() {
-  var tray = document.getElementById('battleMapTray');
-  if (!tray) return;
-  var unplaced = combatants.filter(function(c) {
-    return c.hp > 0 && (!c.pos || c.pos.x === undefined || c.pos.x === null);
-  });
-  if (unplaced.length === 0) {
-    tray.innerHTML = '<span style="color:var(--ink-faint);font-size:0.7rem;font-style:italic;">Wszyscy na mapie</span>';
-    return;
-  }
-  tray.innerHTML = unplaced.map(function(c) {
-    var color = getCombatantColor(c);
-    var isSelected = selectedToken === c.id;
-    return '<div class="battle-tray-token ' + (isSelected ? 'selected' : '') + '" data-id="' + c.id + '" style="background:' + color + ';">' + c.name.substring(0,2).toUpperCase() + '</div>';
-  }).join('');
-  tray.querySelectorAll('.battle-tray-token').forEach(function(el) {
-    el.addEventListener('click', function() {
-      selectedToken = (selectedToken === this.dataset.id) ? null : this.dataset.id;
-      renderMap();
-    });
-  });
-}
-
-// ---------- MAPA – EVENTY ----------
-var isDragging = false;
-var dragTokenId = null;
-var mapHexCache = {};
-
-function onMapMouseDown(e) {
-  var canvas = document.getElementById('battleMapCanvas');
-  if (!canvas) return;
-  var rect = canvas.getBoundingClientRect();
-  var scaleX = canvas.width / rect.width;
-  var scaleY = canvas.height / rect.height;
-  var mx = (e.clientX - rect.left) * scaleX;
-  var my = (e.clientY - rect.top) * scaleY;
-  
-  var hit = findTokenAt(mx, my);
-  if (hit) {
-    isDragging = true;
-    dragTokenId = hit.id;
-    selectedToken = hit.id;
-    renderMap();
-    return;
-  }
-  
-  if (selectedToken) {
-    var hex = findHexAt(mx, my);
-    if (hex) {
-      var c = getCombatant(selectedToken);
-      if (c) {
-        var occ = combatants.find(function(com) {
-          return com.pos && com.pos.x === hex.x && com.pos.y === hex.y && com.id !== selectedToken && com.hp > 0;
-        });
-        if (!occ) {
-          if (!c.pos) c.pos = {};
-          c.pos.x = hex.x;
-          c.pos.y = hex.y;
-          selectedToken = null;
-          renderMap();
-          saveBattleState();
-        }
-      }
-    }
-  }
-}
-
-function onMapMouseMove(e) {
-  if (!isDragging || !dragTokenId) return;
-  var canvas = document.getElementById('battleMapCanvas');
-  if (!canvas) return;
-  var rect = canvas.getBoundingClientRect();
-  var scaleX = canvas.width / rect.width;
-  var scaleY = canvas.height / rect.height;
-  var mx = (e.clientX - rect.left) * scaleX;
-  var my = (e.clientY - rect.top) * scaleY;
-  
-  var hex = findHexAt(mx, my);
-  if (hex) {
-    var c = getCombatant(dragTokenId);
-    if (c) {
-      var occ = combatants.find(function(com) {
-        return com.pos && com.pos.x === hex.x && com.pos.y === hex.y && com.id !== dragTokenId && com.hp > 0;
-      });
-      if (!occ) {
-        if (!c.pos) c.pos = {};
-        c.pos.x = hex.x;
-        c.pos.y = hex.y;
-        renderMap();
-      }
-    }
-  }
-}
-
-function onMapMouseUp(e) {
-  if (isDragging) {
-    isDragging = false;
-    dragTokenId = null;
-    saveBattleState();
-    renderMap();
-  }
-}
-
-function findTokenAt(mx, my) {
-  var canvas = document.getElementById('battleMapCanvas');
-  if (!canvas) return null;
-  var hexSize = mapHexCache.hexSize || 20;
-  var radius = hexSize * 0.5;
-  var positions = mapHexCache.positions || [];
-  for (var i = 0; i < positions.length; i++) {
-    var pos = positions[i];
-    var dx = mx - pos.x;
-    var dy = my - pos.y;
-    if (dx*dx + dy*dy < radius*radius) {
-      var hexX = pos.col + (pos.row % 2) * 0.5;
-      var hexY = pos.row;
-      var occupant = combatants.find(function(c) {
-        return c.pos && c.pos.x === hexX && c.pos.y === hexY && c.hp > 0;
-      });
-      if (occupant) return occupant;
-    }
-  }
-  return null;
-}
-
-function findHexAt(mx, my) {
-  var positions = mapHexCache.positions || [];
-  var hexSize = mapHexCache.hexSize || 20;
-  var radius = hexSize * 0.85;
-  for (var i = 0; i < positions.length; i++) {
-    var pos = positions[i];
-    var dx = mx - pos.x;
-    var dy = my - pos.y;
-    if (dx*dx + dy*dy < radius*radius) {
-      var hexX = pos.col + (pos.row % 2) * 0.5;
-      var hexY = pos.row;
-      return { x: hexX, y: hexY };
-    }
-  }
-  return null;
-}
-
 // ---------- DODAWANIE ----------
 function openAddCombatantModal() {
   var modal = document.getElementById('battleActionModal');
@@ -1257,7 +985,7 @@ function openAddCombatantModal() {
       flags: { action: false, bonus: false, reaction: false, move: false },
       attacks: [],
       spells: [],
-      pos: { x: null, y: null }
+      pos: { q: null, r: null }
     });
     addBattleLog('➕ ' + name + ' dołącza do walki!');
     closeActionModal();
@@ -1325,7 +1053,7 @@ function openAddFromPartyPopup() {
         flags: { action: false, bonus: false, reaction: false, move: false },
         attacks: [],
         spells: player.spells || [],
-        pos: { x: null, y: null }
+        pos: { q: null, r: null }
       });
     });
     closeActionModal();
@@ -1390,7 +1118,7 @@ function openAddMonsterModal() {
         flags: { action: false, bonus: false, reaction: false, move: false },
         attacks: [],
         spells: [],
-        pos: { x: null, y: null }
+        pos: { q: null, r: null }
       });
       addBattleLog('🐉 ' + finalName + ' dołącza do walki! (Inicjatywa: ' + initVal + ')');
       closeActionModal();
@@ -1479,27 +1207,27 @@ function loadBattleState() {
 
 // ====== AKTUALIZACJA BADGE'A MAPY ======
 function updateMapBadge() {
-    var badge = document.getElementById('battlemapBadge');
-    if (!badge) return;
-    var count = 0;
-    if (typeof combatants !== 'undefined') {
-        count = combatants.filter(function(c) { return c.hp > 0 && c.pos && c.pos.q !== null && c.pos.q !== undefined; }).length;
-    }
-    badge.textContent = count + ' żetonów' + (count !== 1 ? 'ów' : '');
+  var badge = document.getElementById('battlemapBadge');
+  if (!badge) return;
+  var count = 0;
+  if (typeof combatants !== 'undefined') {
+    count = combatants.filter(function(c) { return c.hp > 0 && c.pos && c.pos.q !== null && c.pos.q !== undefined; }).length;
+  }
+  badge.textContent = count + ' żeton' + (count === 1 ? '' : 'ów');
 }
 
 // Wywołaj przy renderowaniu
 var originalRenderBattle = renderBattle;
 renderBattle = function() {
-    if (typeof originalRenderBattle === 'function') originalRenderBattle();
-    updateMapBadge();
-    if (typeof BATTLEMAP !== 'undefined' && BATTLEMAP.initialized) {
-        BATTLEMAP.render();
-    }
+  if (typeof originalRenderBattle === 'function') originalRenderBattle();
+  updateMapBadge();
+  if (typeof BATTLEMAP !== 'undefined' && BATTLEMAP.initialized) {
+    BATTLEMAP.render();
+  }
 };
 
 // ---------- EKSPORT ----------
-window.updateMapBadge = updateMapBadge;
+window.combatants = combatants;
 window.initBattleUI = initBattleUI;
 window.renderBattle = renderBattle;
 window.addBattleLog = addBattleLog;
@@ -1509,6 +1237,7 @@ window.applyHeal = applyHeal;
 window.removeCombatantById = removeCombatantById;
 window.playSound = playSound;
 window.toggleViewMode = toggleViewMode;
+window.updateMapBadge = updateMapBadge;
 
 // ---------- AUTO-START ----------
 if (document.readyState === 'loading') {

@@ -3,14 +3,11 @@
 //  Integracja z istniejącym systemem combat.js
 // ============================================================
 
-// Zabezpieczenie przed wielokrotną inicjalizacją
-if (typeof BATTLEMAP !== 'undefined' && BATTLEMAP.initialized) {
-    console.warn('🗺️ Battlemap już zainicjalizowana');
-} else {
-
 var BATTLEMAP = {
     // Stan mapy
     areas: [],
+    drawings: [],
+    drawColor: '#e9cd85',
     selectedToken: null,
     activeTool: 'token',
     isMeasuring: false,
@@ -28,6 +25,8 @@ var BATTLEMAP = {
     editingTokenId: null,
     isDragging: false,
     isDraggingMap: false,
+    isDrawing: false,
+    drawPoints: [],
     startPanX: 0,
     startPanY: 0,
     startMouseX: 0,
@@ -365,6 +364,85 @@ var BATTLEMAP = {
         return closest;
     },
 
+    // ====== ZAPIS / WCZYTANIE SCENY ======
+    saveScene: function() {
+        try {
+            var data = {
+                areas: this.areas,
+                drawings: this.drawings,
+                combatants: typeof combatants !== 'undefined' ? combatants.map(function(c) {
+                    return {
+                        id: c.id,
+                        name: c.name,
+                        pos: c.pos ? { q: c.pos.q, r: c.pos.r } : null,
+                        size: c.size || 1,
+                        aura: c.aura || 0,
+                        elevation: c.elevation || 0,
+                        img: c.img || '',
+                        hp: c.hp,
+                        maxHp: c.maxHp,
+                        conditions: c.conditions || []
+                    };
+                }) : [],
+                version: '1.0',
+                timestamp: new Date().toISOString()
+            };
+            localStorage.setItem('battlemap_scene', JSON.stringify(data));
+            if (typeof addBattleLog === 'function') addBattleLog('💾 Scena zapisana');
+            alert('✅ Scena zapisana!');
+        } catch (e) {
+            console.error('Błąd zapisu sceny:', e);
+            alert('❌ Błąd zapisu: ' + e.message);
+        }
+    },
+
+    loadScene: function() {
+        try {
+            var raw = localStorage.getItem('battlemap_scene');
+            if (!raw) {
+                alert('Brak zapisanej sceny!');
+                return;
+            }
+            var data = JSON.parse(raw);
+            
+            // Wczytaj obszary
+            this.areas = data.areas || [];
+            
+            // Wczytaj szkice
+            this.drawings = data.drawings || [];
+            
+            // Wczytaj pozycje żetonów
+            if (data.combatants && typeof combatants !== 'undefined') {
+                data.combatants.forEach(function(saved) {
+                    var c = combatants.find(function(cc) { return cc.id === saved.id; });
+                    if (c) {
+                        if (saved.pos) {
+                            if (!c.pos) c.pos = {};
+                            c.pos.q = saved.pos.q;
+                            c.pos.r = saved.pos.r;
+                        }
+                        c.size = saved.size || c.size || 1;
+                        c.aura = saved.aura || c.aura || 0;
+                        c.elevation = saved.elevation || c.elevation || 0;
+                        c.img = saved.img || c.img || '';
+                        if (saved.hp !== undefined) c.hp = saved.hp;
+                        if (saved.maxHp !== undefined) c.maxHp = saved.maxHp;
+                        if (saved.conditions) c.conditions = saved.conditions;
+                    }
+                });
+                if (typeof renderBattle === 'function') renderBattle();
+                if (typeof saveBattleState === 'function') saveBattleState();
+            }
+            
+            this.render();
+            if (typeof addBattleLog === 'function') addBattleLog('📂 Scena wczytana');
+            alert('✅ Scena wczytana!');
+        } catch (e) {
+            console.error('Błąd odczytu sceny:', e);
+            alert('❌ Błąd odczytu: ' + e.message);
+        }
+    },
+
     // ====== RENDER MAPY ======
     render: function() {
         var container = document.getElementById('battlemapContainer');
@@ -519,6 +597,14 @@ var BATTLEMAP = {
             areasSvg += '<g class="battlemap-area-group ' + cls + (isPulse ? ' pulse' : '') + '">' + fills + borders + '</g>';
         }
 
+        // ---- SZKICE ----
+        var drawingsSvg = '';
+        for (var di = 0; di < this.drawings.length; di++) {
+            var d = this.drawings[di];
+            var points = d.points.map(function(p) { return p.x + ',' + p.y; }).join(' ');
+            drawingsSvg += '<polyline class="sketch-path" points="' + points + '" stroke="' + d.color + '" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" data-id="' + d.id + '" />';
+        }
+
         // ---- ŻETONY ----
         var tokens = '';
         var defsExtra = '';
@@ -667,6 +753,7 @@ var BATTLEMAP = {
             '<g id="bmReachLayer">' + reachSvg + '</g>' +
             '<g id="bmFootprintLayer">' + footprints + '</g>' +
             '<g id="bmAreaLayers">' + areasSvg + '</g>' +
+            '<g id="bmDrawingsLayer">' + drawingsSvg + '</g>' +
             '<g id="bmAuraLayers">' + auras + '</g>' +
             '<g id="bmTokens">' + tokens + '</g>' +
             '<g id="bmLosLayer">' + losSvg + '</g>' +
@@ -674,6 +761,20 @@ var BATTLEMAP = {
             '<g id="bmPingsLayer">' + pingsSvg + '</g>' +
             '</g>' +
             '</svg>';
+
+        // Aktualizacja badge'a
+        this.updateBadge();
+    },
+
+    updateBadge: function() {
+        var badge = document.getElementById('battlemapBadge');
+        if (!badge) return;
+        if (typeof combatants === 'undefined') {
+            badge.textContent = '0 żetonów';
+            return;
+        }
+        var count = combatants.filter(function(c) { return c.hp > 0 && c.pos && c.pos.q !== null && c.pos.q !== undefined; }).length;
+        badge.textContent = count + ' żeton' + (count === 1 ? '' : 'ów');
     },
 
     // ====== ZOOM I PAN ======
@@ -729,15 +830,21 @@ var BATTLEMAP = {
 
         // Pokaż/ukryj konfigurację
         var isShapeTool = ['wall', 'diff', 'spell'].indexOf(toolName) !== -1;
-        document.querySelectorAll('.battlemap-btn.conf-shape').forEach(function(el) {
-            el.classList.toggle('visible', isShapeTool);
+        document.querySelectorAll('.conf-shape').forEach(function(el) {
+            el.style.display = isShapeTool ? 'inline-block' : 'none';
         });
-        document.querySelectorAll('.battlemap-btn.conf-diff').forEach(function(el) {
-            el.classList.toggle('visible', toolName === 'diff');
+        document.querySelectorAll('.conf-diff').forEach(function(el) {
+            el.style.display = toolName === 'diff' ? 'inline-block' : 'none';
         });
+        
+        // Pokaż/ukryj kolor i czyszczenie dla Draw
+        document.querySelectorAll('.conf-draw').forEach(function(el) {
+            el.style.display = toolName === 'draw' ? 'inline-block' : 'none';
+        });
+        
         var showDir = isShapeTool && ['cone', 'line'].indexOf(document.getElementById('battlemapShapeSelect')?.value) !== -1;
-        document.querySelectorAll('.battlemap-btn.conf-dir').forEach(function(el) {
-            el.classList.toggle('visible', showDir);
+        document.querySelectorAll('.conf-dir').forEach(function(el) {
+            el.style.display = showDir ? 'inline-block' : 'none';
         });
     },
 
@@ -777,6 +884,16 @@ var BATTLEMAP = {
 
             // Gumka
             if (self.activeTool === 'erase') {
+                // Sprawdź czy kliknięto na szkic
+                var target = e.target;
+                if (target.classList && target.classList.contains('sketch-path')) {
+                    var id = parseInt(target.dataset.id);
+                    self.drawings = self.drawings.filter(function(d) { return d.id !== id; });
+                    if (typeof addBattleLog === 'function') addBattleLog('🧹 Usunięto szkic');
+                    self.render();
+                    return;
+                }
+                
                 var beforeCount = self.areas.length;
                 self.areas = self.areas.filter(function(area) {
                     return !self.getHexesInArea(area).some(function(hex) { return hex.q === q && hex.r === r; });
@@ -840,6 +957,47 @@ var BATTLEMAP = {
             }
         });
 
+        // ---- Rysowanie (Draw) ----
+        document.getElementById('battlemapGrid')?.addEventListener('mousedown', function(e) {
+            if (self.activeTool !== 'draw' || self.isSpacePressed) return;
+            self.isDrawing = true;
+            var h = self.getHexFromMouse(e);
+            if (h) {
+                var pos = self.hexCenter(h.q, h.r);
+                self.drawPoints = [{ x: pos.x, y: pos.y }];
+            }
+        });
+
+        document.addEventListener('mousemove', function(e) {
+            if (!self.isDrawing || self.activeTool !== 'draw') return;
+            var h = self.getHexFromMouse(e);
+            if (h) {
+                var pos = self.hexCenter(h.q, h.r);
+                var last = self.drawPoints[self.drawPoints.length - 1];
+                if (last.x !== pos.x || last.y !== pos.y) {
+                    self.drawPoints.push({ x: pos.x, y: pos.y });
+                    self.renderDrawPreview();
+                }
+            }
+        });
+
+        document.addEventListener('mouseup', function(e) {
+            if (self.isDrawing && self.activeTool === 'draw') {
+                self.isDrawing = false;
+                if (self.drawPoints.length > 1) {
+                    var color = document.getElementById('battlemapDrawColor')?.value || '#e9cd85';
+                    self.drawings.push({
+                        id: Date.now(),
+                        points: self.drawPoints.slice(),
+                        color: color
+                    });
+                    if (typeof addBattleLog === 'function') addBattleLog('✏️ Dodano szkic');
+                }
+                self.drawPoints = [];
+                self.render();
+            }
+        });
+
         // ---- Podwójne kliknięcie ----
         document.getElementById('battlemapGrid')?.addEventListener('dblclick', function(e) {
             var tokGroup = e.target.closest('.battlemap-token-group');
@@ -862,6 +1020,19 @@ var BATTLEMAP = {
             btn.addEventListener('click', function() {
                 self.setTool(this.dataset.tool);
             });
+        });
+
+        // ---- Kolor szkicu ----
+        document.getElementById('battlemapDrawColor')?.addEventListener('input', function() {
+            self.drawColor = this.value;
+        });
+
+        // ---- Czyszczenie szkiców ----
+        document.getElementById('battlemapClearDrawings')?.addEventListener('click', function() {
+            if (!confirm('Usunąć wszystkie szkice?')) return;
+            self.drawings = [];
+            self.render();
+            if (typeof addBattleLog === 'function') addBattleLog('🧹 Wszystkie szkice usunięte');
         });
 
         // ---- Zoom ----
@@ -910,9 +1081,12 @@ var BATTLEMAP = {
             if (typeof addBattleLog === 'function') addBattleLog('🗑️ Wszystkie obszary usunięte z mapy');
         });
 
-        document.getElementById('battlemapClearDrawings')?.addEventListener('click', function() {
-            // Szkice – do zaimplementowania jeśli potrzebne
-            if (typeof addBattleLog === 'function') addBattleLog('✏️ Szkice wyczyszczone');
+        // ---- Zapisz / Wczytaj scenę ----
+        document.getElementById('battlemapSaveScene')?.addEventListener('click', function() {
+            self.saveScene();
+        });
+        document.getElementById('battlemapLoadScene')?.addEventListener('click', function() {
+            self.loadScene();
         });
 
         // ---- Klawisze ----
@@ -1042,6 +1216,32 @@ var BATTLEMAP = {
         }
     },
 
+    // ====== PODGLĄD SZKICU ======
+    renderDrawPreview: function() {
+        if (this.drawPoints.length < 2) return;
+        var svg = document.getElementById('battlemapSvg');
+        if (!svg) return;
+        
+        var existing = svg.querySelector('#drawPreview');
+        if (existing) existing.remove();
+        
+        var ns = 'http://www.w3.org/2000/svg';
+        var polyline = document.createElementNS(ns, 'polyline');
+        polyline.setAttribute('id', 'drawPreview');
+        var points = this.drawPoints.map(function(p) { return p.x + ',' + p.y; }).join(' ');
+        polyline.setAttribute('points', points);
+        polyline.setAttribute('stroke', this.drawColor);
+        polyline.setAttribute('stroke-width', '3');
+        polyline.setAttribute('fill', 'none');
+        polyline.setAttribute('stroke-linecap', 'round');
+        polyline.setAttribute('stroke-linejoin', 'round');
+        polyline.setAttribute('opacity', '0.6');
+        polyline.setAttribute('stroke-dasharray', '6 4');
+        
+        var g = svg.querySelector('g');
+        if (g) g.appendChild(polyline);
+    },
+
     // ====== EDYTOR ŻETONU ======
     openTokenEditor: function(id) {
         var c = this.getCombatant(id);
@@ -1057,6 +1257,14 @@ var BATTLEMAP = {
         document.getElementById('bmEditElev').value = c.elevation || 0;
         document.getElementById('bmEditHP').value = c.hp || 0;
         document.getElementById('bmEditMaxHP').value = c.maxHp || 0;
+        
+        // Statusy
+        var statusMap = { '☠️': 'Zatruty', '🔥': 'Płonący', '🛡️': 'Tarcza', '💤': 'Nieprzytomny', '👁️': 'Niewidzialny', '🕸️': 'Unieruchomiony', '🩸': 'Krwawiący', '✨': 'Błogosławieństwo' };
+        document.querySelectorAll('.status-chip').forEach(function(chip) {
+            var val = chip.dataset.val;
+            var condName = statusMap[val] || val;
+            chip.classList.toggle('active', c.conditions && c.conditions.includes(condName));
+        });
 
         modal.style.display = 'flex';
     },
@@ -1075,6 +1283,18 @@ var BATTLEMAP = {
             c.elevation = parseInt(document.getElementById('bmEditElev').value) || 0;
             c.hp = parseInt(document.getElementById('bmEditHP').value) || c.hp || 0;
             c.maxHp = parseInt(document.getElementById('bmEditMaxHP').value) || c.maxHp || c.hp || 10;
+            
+            // Statusy
+            var statusMap = { '☠️': 'Zatruty', '🔥': 'Płonący', '🛡️': 'Tarcza', '💤': 'Nieprzytomny', '👁️': 'Niewidzialny', '🕸️': 'Unieruchomiony', '🩸': 'Krwawiący', '✨': 'Błogosławieństwo' };
+            if (!c.conditions) c.conditions = [];
+            document.querySelectorAll('.status-chip.active').forEach(function(chip) {
+                var condName = statusMap[chip.dataset.val] || chip.dataset.val;
+                if (!c.conditions.includes(condName)) c.conditions.push(condName);
+            });
+            document.querySelectorAll('.status-chip:not(.active)').forEach(function(chip) {
+                var condName = statusMap[chip.dataset.val] || chip.dataset.val;
+                c.conditions = c.conditions.filter(function(cond) { return cond !== condName; });
+            });
 
             if (typeof renderBattle === 'function') renderBattle();
             if (typeof saveBattleState === 'function') saveBattleState();
@@ -1118,57 +1338,21 @@ var BATTLEMAP = {
             }
         });
 
+
         // Pierwszy render
         this.render();
         console.log('🗺️ Battlemap zainicjalizowany');
-    },
-
-    // ====== TOGGLE PANEL ======
-    toggle: function() {
-        var container = document.getElementById('battlemapContainer');
-        var toggle = document.getElementById('battlemapToggle');
-        if (!container) return;
-
-        var isOpen = container.classList.toggle('open');
-        if (toggle) toggle.classList.toggle('open', isOpen);
-
-        if (isOpen) {
-            // Opóźniony render po rozłożeniu
-            var self = this;
-            setTimeout(function() {
-                self.render();
-                // Popraw zoom po rozłożeniu
-                var frame = document.getElementById('battlemapFrame');
-                if (frame) {
-                    var rect = frame.getBoundingClientRect();
-                    // Auto-zoom na zawartość
-                    var svgW = BATTLEMAP.HEX_SIZE * 1.5 * (BATTLEMAP.HEX_COLS - 1) + BATTLEMAP.HEX_SIZE * 2 + 12;
-                    var svgH = BATTLEMAP.HEX_SIZE * Math.sqrt(3) * (BATTLEMAP.HEX_ROWS + 0.5) + 12;
-                    var scaleX = (rect.width - 20) / svgW;
-                    var scaleY = (rect.height - 20) / svgH;
-                    var autoZoom = Math.min(Math.max(Math.min(scaleX, scaleY), 0.2), 1);
-                    if (autoZoom < self.zoom || self.zoom === 1) {
-                        self.zoom = Math.max(autoZoom, 0.3);
-                        self.panX = 0;
-                        self.panY = 0;
-                        self.render();
-                    }
-                }
-            }, 100);
-        }
     }
 };
 
-// ====== INICJALIZACJA PRZY ŁADOWANIU ======
+// Eksport
+window.BATTLEMAP = BATTLEMAP;
+
+// Auto-inicjalizacja po załadowaniu
 document.addEventListener('DOMContentLoaded', function() {
-    // Inicjalizacja po załadowaniu
     setTimeout(function() {
-        if (typeof BATTLEMAP !== 'undefined') {
+        if (typeof BATTLEMAP !== 'undefined' && !BATTLEMAP.initialized) {
             BATTLEMAP.init();
         }
     }, 500);
 });
-
-// Eksport
-window.BATTLEMAP = BATTLEMAP;
-}

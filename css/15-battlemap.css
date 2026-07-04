@@ -502,3 +502,63 @@
     text-transform: uppercase;
     color: var(--ink-faint);
 }
+
+/* ---------- STATUS CHIP ---------- */
+.status-chip {
+    cursor: pointer;
+    opacity: 0.3;
+    font-size: 22px;
+    transition: all 0.2s ease;
+    user-select: none;
+}
+.status-chip.active {
+    opacity: 1;
+    transform: scale(1.2);
+    filter: drop-shadow(0 0 4px var(--gold));
+}
+.status-chip:hover {
+    opacity: 0.7;
+    transform: scale(1.1);
+}
+
+/* ---------- SKETCH PATH ---------- */
+.sketch-path {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+}
+.battlemap-frame.tool-erase .sketch-path {
+    pointer-events: stroke;
+    cursor: crosshair;
+}
+.battlemap-frame.tool-erase .sketch-path:hover {
+    stroke: #ff4444 !important;
+    opacity: 0.6;
+    filter: drop-shadow(0 0 6px red);
+}
+
+/* ---------- BATTLEMAP MODAL BACKDROP ---------- */
+.battlemap-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.85);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1100;
+    padding: 16px;
+}
+.battlemap-modal-backdrop .field {
+    margin-bottom: 14px;
+}
+.battlemap-modal-backdrop .field label {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.55rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin-bottom: 4px;
+}
