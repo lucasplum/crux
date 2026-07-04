@@ -26,7 +26,7 @@
       <div class="raven">🐦‍⬛</div>
     </div>
     <h1>CRUX Toolkit</h1>
-    <p class="subtitle"><span class="highlight">ASYSTENT DLA BIEDNEJ DRUŻYNY V33 Bestiary Q</span></p>
+    <p class="subtitle"><span class="highlight">ASYSTENT DLA BIEDNEJ DRUŻYNY V33 Fight Q</span></p>
     <div class="hex-deco"><span></span><span></span><span></span></div>
   </header>
 
@@ -195,51 +195,166 @@
   </div>
 </section>
 
-  <!-- ===== TAB: POTYCZKA ===== -->
-  <section class="tab-section" data-tab="combat">
-    <div class="card combat-card">
-      <div class="card-header-row">
-        <div class="card-title">⚔️ Potyczka</div>
-        <div class="combat-header-btns">
-          <button class="btn outline" onclick="openAddCombatantModal()" title="Dodaj bojownika">➕ Dodaj</button>
-          <button class="btn outline" onclick="openAddFromPartyPopup()" title="Dodaj z listy postaci">👥 Z bazy</button>
-        </div>
-      </div>
-      
-      <div class="round-badge" id="roundBadge">— Runda 1 —</div>
-      
-      <div id="combatStats" class="combat-stats"></div>
-      <div class="init-list" id="initList"></div>
-
-      <div class="turn-btn" id="turnBtns" style="display:none;">
-        <button class="btn" onclick="nextTurn()">▶ Następna tura</button>
-        <button class="btn" onclick="openAttackPopup()" title="Atak z wyborem celu">⚔️ Atak</button>
-        <button class="btn outline" onclick="openDice()" title="Rzut kośćmi">🎲 Kości</button>
-        <button class="btn outline" onclick="openTimerPopup()" title="Efekty czasowe">⏱️ Timer</button>
-        <button class="btn danger" onclick="resetInit()" title="Wyczyść potyczkę">✕ Reset</button>
-      </div>
-
-      <div class="focus-fire">
-        <div class="ff-header">
-          <div class="ff-title">🎯 Przebieg rundy</div>
-          <span class="ff-reset" onclick="resetFocusFire()" title="Wyczyść log rundy">✕ Wyczyść</span>
-        </div>
-        <div id="focusFireList">
-          <div style="color:var(--muted);font-size:.6rem;text-align:center;padding:3px;">Brak akcji w tej rundzie</div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-<!-- ===== TAB: BESTIARIUSZ ===== -->
-<section class="tab-section" data-tab="monsters">
+<!-- ===== TAB: POTYCZKA ===== -->
+<section class="tab-section" data-tab="combat">
   <div class="grimoire-container">
 
     <!-- NAGŁÓWEK -->
     <div class="grimoire-masthead">
-      <h2>🐉 Bestiariusz</h2>
-      <span class="grimoire-count" id="monsterCount">— potworów</span>
+      <h2>⚔️ Pole Bitwy</h2>
+      <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+        <div style="display:flex;gap:12px;font-family:var(--font-mono);font-size:0.7rem;color:var(--ink-dim);">
+          <span>🧙 Gracze: <strong id="battlePlayerCount" style="color:var(--gold-bright);">0</strong></span>
+          <span>⚔️ Wrogowie: <strong id="battleEnemyCount" style="color:var(--red);">0</strong></span>
+        </div>
+        <select id="battlePlayerSelect" style="background:var(--ink-dark);border:1px solid var(--hairline);color:var(--parchment);padding:6px 14px;font-family:var(--font-mono);font-size:0.7rem;clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px);outline:none;min-height:36px;">
+          <option value="">-- Wybierz postać --</option>
+        </select>
+      </div>
     </div>
+
+    <!-- CONTROL BAR -->
+    <div class="battle-control-bar">
+      <div class="battle-round-seal" id="battleRoundSeal">
+        <div class="battle-round-num" id="battleRoundNum">—</div>
+        <div class="battle-round-lbl" id="battleRoundLbl">Przed walką</div>
+      </div>
+      <div class="battle-control-divider"></div>
+      <div class="battle-control-buttons">
+        <button class="battle-btn primary" id="battleStartBtn">⚔ Rozpocznij</button>
+        <button class="battle-btn" id="battleNextBtn">Następna Tura ›</button>
+        <button class="battle-btn" id="battleViewToggle">👁 Widok: MG</button>
+        <button class="battle-btn danger" id="battleResetBtn">✕ Reset</button>
+      </div>
+    </div>
+
+    <!-- GŁÓWNA SIATKA -->
+    <div class="battle-grid">
+      <!-- LEWA KOLUMNA – LISTA INICJATYWY + MAPA -->
+      <div class="battle-main-col">
+        <div class="battle-col-head">
+          <h4>Kolejność Inicjatywy</h4>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="battle-btn small" id="battleAddBtn">➕ Dodaj</button>
+            <button class="battle-btn small" id="battleAddPartyBtn">👥 Z bazy</button>
+            <button class="battle-btn small" id="battleAddMonsterBtn">🐉 Bestiariusz</button>
+          </div>
+        </div>
+        <div id="battleInitList"></div>
+
+        <!-- MAPA HEX -->
+        <div class="battle-map-section">
+          <div class="battle-col-head" style="margin-top:16px;">
+            <h4>🗺 Mapa Hex</h4>
+            <button class="battle-btn small" id="battleToggleMap">Pokaż mapę</button>
+          </div>
+          <div id="battleMapWrap" style="display:none;">
+            <div class="battle-map-tray" id="battleMapTray"></div>
+            <canvas id="battleMapCanvas"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- PRAWA KOLUMNA – PANELE -->
+      <div class="battle-side-col">
+        <!-- RZUTY -->
+        <div class="battle-side-panel">
+          <h4>🎲 Rzuty</h4>
+          <div class="battle-dice-row">
+            <input type="text" id="battleDiceInput" placeholder="np. 2k8+3" value="1k20">
+            <button class="battle-btn small" id="battleRollBtn">Rzuć</button>
+          </div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;">
+            <button class="battle-btn small dice-preset" data-dice="1k4">k4</button>
+            <button class="battle-btn small dice-preset" data-dice="1k6">k6</button>
+            <button class="battle-btn small dice-preset" data-dice="1k8">k8</button>
+            <button class="battle-btn small dice-preset" data-dice="1k10">k10</button>
+            <button class="battle-btn small dice-preset" data-dice="1k12">k12</button>
+            <button class="battle-btn small dice-preset" data-dice="1k20" style="border-color:var(--gold);">k20</button>
+            <button class="battle-btn small dice-preset" data-dice="1k100">k100</button>
+            <button class="battle-btn small dice-preset" data-dice="2k6">2k6</button>
+          </div>
+          <div class="battle-dice-result" id="battleDiceResult">—</div>
+          <div class="battle-dice-formula" id="battleDiceFormula">&nbsp;</div>
+        </div>
+
+        <!-- NOTATKI -->
+        <div class="battle-side-panel">
+          <h4>📜 Notatki</h4>
+          <textarea class="battle-notes-area" id="battleNotesArea" placeholder="Cele taktyczne, zaklęcia, przypomnienia..."></textarea>
+        </div>
+
+        <!-- KRONIKA -->
+        <div class="battle-side-panel">
+          <h4>📖 Kronika</h4>
+          <div id="battleLogList"><div class="battle-log-entry" style="font-style:italic;">Walka jeszcze się nie zaczęła...</div></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- MODAL: AKCJE -->
+<div class="battle-modal" id="battleActionModal">
+  <div class="battle-modal-content" style="--m-accent: var(--gold); max-width: 560px;">
+    <button class="battle-modal-close" id="battleActionClose">✕</button>
+    <div id="battleActionInner"></div>
+  </div>
+</div>
+
+<!-- BANER TURY -->
+<div class="battle-player-banner" id="battlePlayerBanner">
+  <div>
+    <div class="eyebrow">⚔ Twoja tura!</div>
+    <h2 id="battlePtbName">Bohaterze, działaj!</h2>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <button class="battle-btn primary" id="battlePtbActionBtn">🎯 Akcje</button>
+    <button class="battle-btn" id="battlePtbEndBtn">Zakończ Turę ›</button>
+  </div>
+</div>
+
+<!-- MODAL: AKCJE -->
+<div class="battle-modal" id="battleActionModal">
+  <div class="battle-modal-content" style="--m-accent: var(--gold); max-width: 560px;">
+    <button class="battle-modal-close" id="battleActionClose">✕</button>
+    <div id="battleActionInner"></div>
+  </div>
+</div>
+
+<!-- BANER TURY -->
+<div class="battle-player-banner" id="battlePlayerBanner">
+  <div>
+    <div class="eyebrow">⚔ Twoja tura!</div>
+    <h2 id="battlePtbName">Bohaterze, działaj!</h2>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <button class="battle-btn primary" id="battlePtbActionBtn" style="font-size:0.85rem;padding:10px 20px;">🎯 Akcje</button>
+    <button class="battle-btn" id="battlePtbEndBtn" style="font-size:0.85rem;padding:10px 20px;">Zakończ Turę ›</button>
+  </div>
+</div>
+
+<!-- MODAL: DODAWANIE UCZESTNIKA -->
+<div class="battle-modal" id="battleModal">
+  <div class="battle-modal-content" id="battleModalContent" style="--m-accent: var(--gold);">
+    <button class="battle-modal-close" id="battleModalClose">✕</button>
+    <div id="battleModalInner"></div>
+  </div>
+</div>
+
+<!-- BANER TURY GRACZA -->
+<div class="battle-player-banner" id="battlePlayerBanner">
+  <div>
+    <div class="eyebrow">Wzywa Cię los!</div>
+    <h2 id="battlePtbName">Twoja Tura, Bohaterze!</h2>
+  </div>
+  <button class="battle-btn primary" id="battlePtbEndBtn" style="font-size:14px; padding:10px 20px;">Zakończ Turę ›</button>
+</div>
+
+<!-- ===== TAB: BESTIARIUSZ ===== -->
+<section class="tab-section" data-tab="monsters">
+  <div class="grimoire-container">
 
     <!-- FILTRY -->
     <div class="monster-filters">

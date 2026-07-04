@@ -1,815 +1,1491 @@
 // ============================================================
-//  COMBAT - ZAAWANSOWANY SYSTEM POTYCZKI
+//  COMBAT - POLE BITWY (KOMPLETNY)
 // ============================================================
+
 var combatants = [];
 var currentTurn = 0;
 var round = 1;
-var focusFire = [];
-var turnLog = [];
-var lastInitCount = -1;
-var combatActive = false;
-var roundChangeAnimating = false;
-var combatStats = {
-  totalRounds: 0, totalDamage: 0, kills: 0, crits: 0, misses: 0,
-  startTime: null, endTime: null
+var combatStarted = false;
+var battleLog = [];
+var viewMode = 'gm';
+var controlledCharacterId = null;
+var selectedToken = null;
+var uidCounter = 1;
+var actionModalOpen = false;
+var mapVisible = false;
+
+// ---------- POMOCNICZE ----------
+function newId() { return "c" + (uidCounter++); }
+function getCombatant(id) { return combatants.find(function(c) { return c.id === id; }); }
+
+// ---------- KOLORY ----------
+function getCombatantColor(c) {
+  if (c.role === 'Gracz') return '#c9a24b';
+  if (c.role === 'Companion') return '#4a7a5f';
+  return '#8a3a3a';
+}
+
+// ---------- STANY Z EFEKTAMI ----------
+var CONDITIONS = {
+  'Zaślepiony': { 
+    icon: '👁️', 
+    effect: 'attacks_disadvantage, attacked_advantage',
+    desc: 'Nie widzi. Ataki przeciwko niemu mają przewagę, jego ataki mają utrudnienie.'
+  },
+  'Oczarowany': { 
+    icon: '💗', 
+    effect: 'cannot_attack_charmer',
+    desc: 'Nie może atakować źródła uroku ani celować w nie szkodliwymi efektami.'
+  },
+  'Przestraszony': { 
+    icon: '😨', 
+    effect: 'disadvantage, cannot_approach',
+    desc: 'Utrudnienie na ataki i testy, nie może zbliżyć się do źródła strachu.'
+  },
+  'Pochwycony': { 
+    icon: '🤝', 
+    effect: 'speed_0',
+    desc: 'Prędkość 0. Może użyć akcji aby się uwolnić.'
+  },
+  'Obezwładniony': { 
+    icon: '💫', 
+    effect: 'no_actions, no_reactions',
+    desc: 'Nie może wykonywać akcji ani reakcji. Nie może koncentrować się na czarach.'
+  },
+  'Niewidzialny': { 
+    icon: '👻', 
+    effect: 'attacks_advantage, attacked_disadvantage',
+    desc: 'Niemożliwy do zobaczenia bez magii. Ataki mają przewagę, atakujący mają utrudnienie.'
+  },
+  'Sparaliżowany': { 
+    icon: '🧊', 
+    effect: 'no_actions, crit_melee, auto_fail_str_dex',
+    desc: 'Obezwładniony. Ataki z 5 ft to krytyk. Automatycznie oblewa rzuty na Siłę i Zręczność.'
+  },
+  'Zatruty': { 
+    icon: '☠️', 
+    effect: 'disadvantage',
+    desc: 'Utrudnienie na ataki i testy umiejętności.'
+  },
+  'Powałony': { 
+    icon: '⬇️', 
+    effect: 'prone',
+    desc: 'Ataki w zwarciu mają przewagę, na dystans utrudnienie. Wstanie kosztuje połowę prędkości.'
+  },
+  'Unieruchomiony': { 
+    icon: '⛓️', 
+    effect: 'speed_0, attacks_advantage, attacked_advantage',
+    desc: 'Prędkość 0. Ataki przeciwko niemu mają przewagę, jego ataki mają utrudnienie.'
+  },
+  'Ogłuszony': { 
+    icon: '💥', 
+    effect: 'no_actions, attacks_advantage, auto_fail_str_dex',
+    desc: 'Obezwładniony. Automatycznie oblewa rzuty na Siłę i Zręczność.'
+  },
+  'Nieprzytomny': { 
+    icon: '💀', 
+    effect: 'no_actions, crit_melee, prone, auto_fail_str_dex',
+    desc: 'Obezwładniony. Upuszcza wszystko, jest powalony. Ataki z 5 ft to krytyk.'
+  }
 };
 
-// ====== SYNCHRONIZACJA Z LISTĄ POSTACI ======
-function syncPlayerData() {
-  if (typeof players === 'undefined' || !players) return;
-  combatants.forEach(function(c) {
-    var player = players.find(function(p) { return p.name === c.name && p.role === c.role; });
-    if (player) {
-      if (player.hp !== c.hp) player.hp = c.hp;
-      if (JSON.stringify(player.conditions) !== JSON.stringify(c.conditions)) {
-        player.conditions = c.conditions.slice();
-      }
-      if (player.exhaustionLevel !== c.exhaustionLevel) {
-        player.exhaustionLevel = c.exhaustionLevel;
-      }
-      if (player.hp <= 0 && !player.deathSaves) {
-        player.deathSaves = { passes: 0, fails: 0 };
-      }
-    }
-  });
-  if (typeof renderPlayers === 'function') renderPlayers();
-}
-
-// ====== DODAWANIE BOJOWNIKA ======
-function addCombatant(data) {
-  combatants.push({
-    id: Date.now() + '_' + Math.random().toString(36).substr(2, 4),
-    name: data.name,
-    init: data.init || 0,
-    hp: data.hp || 0,
-    maxHp: data.maxHp || data.hp || 0,
-    tempHp: 0,
-    ac: data.ac || '—',
-    role: data.role || 'Wróg',
-    conditions: data.conditions || [],
-    exhaustionLevel: data.exhaustionLevel || 0,
-    roundDamage: 0,
-    totalDamage: 0,
-    avatar: data.avatar || '⚔️',
-    status: 'active',
-    initiativeBonus: data.initBonus || 0,
-    notes: data.notes || '',
-    effects: [],
-    timers: []
-  });
-  sortInit();
-  if (!combatActive && combatants.length > 0) {
-    combatActive = true;
-    combatStats.startTime = new Date();
-  }
-  updateCombatStats();
-  syncPlayerData();
-}
-
-function sortInit() {
-  combatants.sort(function(a, b) {
-    if (b.init !== a.init) return b.init - a.init;
-    return (b.initiativeBonus || 0) - (a.initiativeBonus || 0);
-  });
-  currentTurn = 0;
-  round = 1;
-  renderInit();
-}
-
-function removeCombatant(index) {
-  if (index < 0 || index >= combatants.length) return;
-  if (confirm('Usunąć ' + combatants[index].name + '?')) {
-    combatants.splice(index, 1);
-    if (currentTurn >= combatants.length) currentTurn = 0;
-    lastInitCount = -1;
-    renderInit();
-    updateCombatStats();
-  }
-}
-
-// ====== POPUP DODAWANIA Z BAZY ======
-function openAddFromPartyPopup() {
-  if (typeof players === 'undefined' || players.length === 0) {
-    alert('Dodaj najpierw postacie do "Postaci"!');
-    return;
-  }
-  var existing = document.getElementById('addFromPartyPopup');
-  if (existing) existing.remove();
-  var popup = document.createElement('div');
-  popup.className = 'popup-overlay';
-  popup.id = 'addFromPartyPopup';
-  var listItems = players.map(function(p, i) {
-    var statusIcon = p.hp <= 0 ? '💀 ' : '';
-    var roleClass = p.role ? p.role.toLowerCase() : 'npc';
-    var checked = p.hp > 0 ? 'checked' : '';
-    var initVal = Math.floor(Math.random() * 20) + 1;
-    return '<div class="party-list-item">' +
-      '<input type="checkbox" class="party-checkbox" data-index="' + i + '" ' + checked + '>' +
-      '<span class="party-name">' + statusIcon + p.name + '</span>' +
-      '<span class="party-hp">❤️ ' + p.hp + '/' + p.maxHp + '</span>' +
-      '<span class="party-role ' + roleClass + '">' + (p.role || 'NPC') + '</span>' +
-      '<input type="number" class="party-init-input" data-index="' + i + '" value="' + initVal + '" min="0" max="50" step="1" title="Inicjatywa">' +
-    '</div>';
-  }).join('');
-  popup.innerHTML = '<div class="popup-content" style="max-width:520px;">' +
-    '<div class="popup-title">👥 Dodaj z bazy</div>' +
-    '<div class="party-select-all">' +
-      '<input type="checkbox" id="partySelectAll" checked>' +
-      '<label for="partySelectAll">Zaznacz wszystkich</label>' +
-      '<span style="flex:1;"></span>' +
-      '<span style="font-size:0.7rem;color:var(--parchment-dim);">Tylko żywi będą dodani</span>' +
-    '</div>' +
-    '<div style="max-height:300px;overflow-y:auto;">' + listItems + '</div>' +
-    '<div class="party-bulk-init">' +
-      '<label>⬡ Wszystkim:</label>' +
-      '<input type="number" id="partyBulkInit" value="" placeholder="ustaw inicjatywę" min="0" max="50" step="1" />' +
-      '<button class="btn outline" onclick="applyBulkInit()" style="padding:4px 12px;min-height:30px;font-size:0.7rem;">Zastosuj</button>' +
-      '<span style="flex:1;"></span>' +
-      '<button class="btn" onclick="confirmAddFromPartyBulk()" style="padding:6px 16px;min-height:36px;">✓ Dodaj zaznaczonych</button>' +
-      '<button class="btn outline" onclick="closeAddFromPartyPopup()" style="padding:6px 16px;min-height:36px;">Anuluj</button>' +
-    '</div>' +
-  '</div>';
-  document.body.appendChild(popup);
-  var selectAll = document.getElementById('partySelectAll');
-  if (selectAll) {
-    selectAll.addEventListener('change', function() {
-      document.querySelectorAll('.party-checkbox').forEach(function(cb) { cb.checked = selectAll.checked; });
-    });
-  }
-}
-
-function closeAddFromPartyPopup() {
-  var p = document.getElementById('addFromPartyPopup');
-  if (p) p.remove();
-}
-
-function applyBulkInit() {
-  var bulkInput = document.getElementById('partyBulkInit');
-  if (!bulkInput) return;
-  var val = parseInt(bulkInput.value);
-  if (isNaN(val) || val < 0) { alert('Podaj poprawną wartość inicjatywy'); return; }
-  document.querySelectorAll('.party-init-input').forEach(function(input) { input.value = val; });
-}
-
-function confirmAddFromPartyBulk() {
-  var checkedItems = document.querySelectorAll('.party-checkbox:checked');
-  if (checkedItems.length === 0) { alert('Zaznacz co najmniej jedną postać!'); return; }
-  var added = 0;
-  checkedItems.forEach(function(cb) {
-    var idx = parseInt(cb.dataset.index);
-    var player = players[idx];
-    if (!player || player.hp <= 0) return;
-    var exists = combatants.some(function(c) { return c.name === player.name && c.role === player.role; });
-    if (exists) return;
-    var initInput = document.querySelector('.party-init-input[data-index="' + idx + '"]');
-    var initVal = initInput ? parseInt(initInput.value) || 0 : 0;
-    addCombatant({
-      name: player.name, init: initVal, hp: player.hp, maxHp: player.maxHp,
-      ac: player.ac, role: player.role,
-      conditions: player.conditions ? player.conditions.slice() : [],
-      exhaustionLevel: player.exhaustionLevel || 0,
-      avatar: player.avatar
-    });
-    added++;
-  });
-  closeAddFromPartyPopup();
-  if (added > 0) { playSound('add'); renderInit(); updateCombatStats(); }
-  else alert('Nie dodano żadnej nowej postaci.');
-}
-
-// ====== MODAL DODAWANIA ======
-function openAddCombatantModal() {
-  var popup = document.getElementById('addCombatantPopup');
-  if (popup) {
-    popup.style.display = 'flex';
-    var nameInput = document.getElementById('cName');
-    if (nameInput) { nameInput.value = ''; setTimeout(function() { nameInput.focus(); }, 100); }
-    var initInput = document.getElementById('cInit');
-    var hpInput = document.getElementById('cHp');
-    var acInput = document.getElementById('cAc');
-    var roleSelect = document.getElementById('cRole');
-    if (initInput) initInput.value = '';
-    if (hpInput) hpInput.value = '';
-    if (acInput) acInput.value = '';
-    if (roleSelect) roleSelect.value = 'Wróg';
-  }
-}
-
-function closeAddCombatantModal() {
-  var popup = document.getElementById('addCombatantPopup');
-  if (popup) popup.style.display = 'none';
-}
-
-function confirmAddCombatant() {
-  var nameInput = document.getElementById('cName');
-  var initInput = document.getElementById('cInit');
-  var hpInput = document.getElementById('cHp');
-  var acInput = document.getElementById('cAc');
-  var roleSelect = document.getElementById('cRole');
-  var name = nameInput ? nameInput.value.trim() : '';
-  var init = parseInt(initInput ? initInput.value : 0) || 0;
-  var hp = parseInt(hpInput ? hpInput.value : 0) || 0;
-  var ac = parseInt(acInput ? acInput.value : 0) || 0;
-  var role = roleSelect ? roleSelect.value : 'Wróg';
-  if (!name) { alert('Podaj nazwę bojownika'); return; }
-  addCombatant({ name: name, init: init, hp: hp, maxHp: hp || null, ac: ac || '—', role: role, avatar: '⚔️' });
-  closeAddCombatantModal();
-  playSound('add');
-}
-
-// ====== SYSTEM TUR ======
-function nextTurn() {
-  if (combatants.length === 0) return;
-  combatants.forEach(function(c) { c.roundDamage = 0; });
-  currentTurn = (currentTurn + 1) % combatants.length;
-  var isNewRound = currentTurn === 0;
-  if (isNewRound) {
-    round++;
-    combatStats.totalRounds++;
-    combatants.forEach(function(c) {
-      if (c.timers && c.timers.length > 0) {
-        c.timers = c.timers.filter(function(t) { t.remaining--; return t.remaining > 0; });
-      }
-    });
-    focusFire = [];
-    turnLog = [];
-    addTurnLog('⚔️', '🔄 Rozpoczęcie rundy ' + round);
-    playSound('turn');
-    animateRoundChange();
-  } else {
-    playSound('turn');
-  }
-  var current = combatants[currentTurn];
-  if (current && current.status === 'dead') { nextTurn(); return; }
-  if (current) processTurnStartEffects(current);
-  renderInit();
-  updateFocusFire();
-  updateCombatStats();
-  syncPlayerData();
-}
-
-function processTurnStartEffects(combatant) {
-  if (combatant.effects && combatant.effects.length > 0) {
-    var toRemove = [];
-    combatant.effects.forEach(function(effect, index) {
-      if (effect.remaining > 0 && effect.remaining < 999) {
-        effect.remaining--;
-        if (effect.remaining <= 0) {
-          toRemove.push(index);
-          addTurnLog(combatant.name, '⏱️ ' + effect.name + ' wygasł');
-          playSound('state');
-        }
-      }
-    });
-    toRemove.sort(function(a, b) { return b - a; });
-    toRemove.forEach(function(idx) { combatant.effects.splice(idx, 1); });
-  }
-}
-
-function animateRoundChange() {
-  var entries = document.querySelectorAll('.init-entry');
-  if (entries.length === 0) return;
-  entries.forEach(function(el, i) {
-    setTimeout(function() {
-      el.classList.remove('round-change', 'round-change-current');
-      void el.offsetWidth;
-      var currentEntry = document.querySelector('.init-entry.current');
-      if (currentEntry && el === currentEntry) el.classList.add('round-change-current');
-      else el.classList.add('round-change');
-      setTimeout(function() { el.classList.remove('round-change', 'round-change-current'); }, 700);
-    }, i * 40);
-  });
-}
-
-// ====== TIMER ======
-function openTimerPopup() {
-  if (combatants.length === 0) { alert('Brak bojowników w potyczce!'); return; }
-  var existing = document.getElementById('timerPopup');
-  if (existing) existing.remove();
-  var current = combatants[currentTurn] || combatants[0];
-  var currentName = current ? current.name : 'Brak';
-  var popup = document.createElement('div');
-  popup.className = 'popup-overlay';
-  popup.id = 'timerPopup';
-  var presetOptions = [
-    { label: 'Koncentracja' }, { label: 'Oślepienie' }, { label: 'Ogłuszenie' },
-    { label: 'Paraliż' }, { label: 'Trucizna' }, { label: 'Prędkość' },
-    { label: 'Ochrona' }, { label: 'Płonący' }, { label: 'Zamrożony' }, { label: 'Przerażony' }
-  ];
-  var presetBtns = presetOptions.map(function(p) {
-    return '<button class="timer-preset-btn" onclick="document.getElementById(\'timerNameInput\').value=\'' + p.label + '\'">' + p.label + '</button>';
-  }).join('');
-  var targetOptions = combatants.map(function(c, i) {
-    var isCurrent = i === currentTurn ? ' ▶' : '';
-    return '<option value="' + i + '" ' + (i === currentTurn ? 'selected' : '') + '>' + c.name + ' (' + c.role + ')' + isCurrent + '</option>';
-  }).join('');
-  popup.innerHTML = '<div class="popup-content timer-popup-content">' +
-    '<div class="popup-title">⏱️ Timer efektu</div>' +
-    '<div class="timer-current-target">🎯 Aktualny w turze: <strong>' + currentName + '</strong></div>' +
-    '<div class="attack-row"><label>Cel</label><select id="timerTarget">' + targetOptions + '</select></div>' +
-    '<div class="attack-row"><label>Nazwa efektu</label><input id="timerNameInput" placeholder="Nazwa efektu..." /></div>' +
-    '<div class="timer-presets">' + presetBtns + '</div>' +
-    '<div class="attack-row"><label>Czas trwania (tury)</label><input type="number" id="timerDuration" value="3" min="1" max="999" /></div>' +
-    '<div class="attack-actions">' +
-      '<button class="btn" onclick="addTimerToCombatant()">⏱️ Dodaj timer</button>' +
-      '<button class="btn outline" onclick="closeTimerPopup()">Anuluj</button>' +
-    '</div>' +
-    '<div id="timerListDisplay" style="margin-top:10px;"></div>' +
-    '<button class="popup-close" onclick="closeTimerPopup()">✕ Zamknij</button>' +
-  '</div>';
-  document.body.appendChild(popup);
-  updateTimerListDisplay();
-}
-
-function closeTimerPopup() {
-  var p = document.getElementById('timerPopup');
-  if (p) p.remove();
-}
-
-function addTimerToCombatant() {
-  var targetSelect = document.getElementById('timerTarget');
-  var nameInput = document.getElementById('timerNameInput');
-  var durationInput = document.getElementById('timerDuration');
-  if (!targetSelect || !nameInput || !durationInput) return;
-  var idx = parseInt(targetSelect.value);
-  var name = nameInput.value.trim();
-  var duration = parseInt(durationInput.value) || 3;
-  if (!name) { alert('Podaj nazwę efektu'); return; }
-  if (duration < 1) { alert('Czas trwania musi być większy niż 0'); return; }
-  var c = combatants[idx];
-  if (!c) return;
-  if (!c.timers) c.timers = [];
-  var existing = c.timers.find(function(t) { return t.name === name; });
-  if (existing) existing.remaining = duration;
-  else c.timers.push({ name: name, duration: duration, remaining: duration });
-  addTurnLog(c.name, '⏱️ ' + name + ' (' + duration + ' tur)');
-  nameInput.value = '';
-  updateTimerListDisplay();
-  renderInit();
-  playSound('state');
-}
-
-function updateTimerListDisplay() {
-  var container = document.getElementById('timerListDisplay');
-  if (!container) return;
-  var allTimers = [];
-  combatants.forEach(function(c, i) {
-    if (c.timers && c.timers.length > 0) {
-      c.timers.forEach(function(t) {
-        allTimers.push({ combatant: c.name, index: i, name: t.name, remaining: t.remaining });
-      });
-    }
-  });
-  if (allTimers.length === 0) {
-    container.innerHTML = '<div style="color:var(--parchment-dim);font-size:.7rem;text-align:center;padding:6px;">Brak aktywnych timerów</div>';
-    return;
-  }
-  container.innerHTML = allTimers.map(function(t) {
-    return '<div class="timer-item"><span class="timer-name">' + t.combatant + ': ' + t.name + '</span><span class="timer-time">' + t.remaining + ' tur</span></div>';
-  }).join('');
-}
-
-// ====== SYSTEM ATAKU ======
-function openAttackPopup() {
-  if (combatants.length === 0) { alert('Brak bojowników w potyczce!'); return; }
-  var existing = document.getElementById('attackPopup');
-  if (existing) existing.remove();
-  var popup = document.createElement('div');
-  popup.className = 'popup-overlay';
-  popup.id = 'attackPopup';
-  var defaultAttacker = currentTurn < combatants.length ? currentTurn : 0;
-  var attackerRole = combatants[defaultAttacker] ? combatants[defaultAttacker].role : '';
-  var defaultTarget = -1;
-  for (var i = 0; i < combatants.length; i++) {
-    if (i !== defaultAttacker && combatants[i].status !== 'dead') {
-      var isPlayer = combatants[i].role === 'Gracz' || combatants[i].role === 'Companion';
-      var isAttackerPlayer = attackerRole === 'Gracz' || attackerRole === 'Companion';
-      if (isPlayer !== isAttackerPlayer) { defaultTarget = i; break; }
+// ---------- SPRAWDZANIE EFEKTÓW ----------
+function hasEffect(combatant, effectType) {
+  if (!combatant || !combatant.conditions) return false;
+  for (var i = 0; i < combatant.conditions.length; i++) {
+    var cond = CONDITIONS[combatant.conditions[i]];
+    if (cond && cond.effect && cond.effect.includes(effectType)) {
+      return true;
     }
   }
-  if (defaultTarget === -1) {
-    for (var j = 0; j < combatants.length; j++) {
-      if (j !== defaultAttacker && combatants[j].status !== 'dead') { defaultTarget = j; break; }
-    }
-  }
-  var targetOptions = combatants.map(function(c, i) {
-    var statusIcon = c.status === 'dead' ? '💀 ' : '';
-    var hpText = typeof c.hp === 'number' ? c.hp + '/' + c.maxHp + ' HP' : '? HP';
-    var condText = c.conditions && c.conditions.length > 0 ? ' ⚡' + c.conditions.length : '';
-    var effectsText = c.timers && c.timers.length > 0 ? ' 🕐' + c.timers.length : '';
-    var selected = (i === defaultTarget) ? 'selected' : '';
-    return '<option value="' + i + '" ' + selected + ' ' + (c.status === 'dead' ? 'disabled' : '') + '>' + statusIcon + c.name + ' (' + hpText + ')' + condText + effectsText + '</option>';
-  }).join('');
-  var attackerOptions = combatants.map(function(c, i) {
-    var statusIcon = c.status === 'dead' ? '💀 ' : '';
-    var selected = (i === defaultAttacker) ? 'selected' : '';
-    return '<option value="' + i + '" ' + selected + ' ' + (c.status === 'dead' ? 'disabled' : '') + '>' + statusIcon + c.name + ' (' + c.role + ')</option>';
-  }).join('');
-  popup.innerHTML = '<div class="popup-content attack-popup-content">' +
-    '<div class="popup-title">⚔️ Atak</div>' +
-    '<div class="attack-form">' +
-      '<div class="attack-row"><label>Atakujący</label><select id="attackerSelect">' + attackerOptions + '</select></div>' +
-      '<div class="attack-row"><label>Cel</label><select id="targetSelect">' + targetOptions + '</select></div>' +
-      '<div class="attack-row"><label>Bonus do trafienia</label><input type="number" id="attackBonus" value="0" step="1" /></div>' +
-      '<div class="attack-row"><label>Kości obrażeń (np. 2d6+3)</label><input type="text" id="damageDice" placeholder="np. 2d6+3" value="1d8" /></div>' +
-      '<div class="attack-row"><label>Typ obrażeń</label>' +
-        '<select id="damageType">' +
-          '<option value="obuchowe">⚡ Obuchowe</option><option value="cięte">🗡️ Cięte</option>' +
-          '<option value="kłute">🏹 Kłute</option><option value="ogniste">🔥 Ogniste</option>' +
-          '<option value="zimne">❄️ Zimne</option><option value="elektryczne">⚡ Elektryczne</option>' +
-          '<option value="trucizna">☠️ Trucizna</option><option value="nekrotyczne">💀 Nekrotyczne</option>' +
-          '<option value="kwas">🧪 Kwas</option><option value="psychiczne">🧠 Psychiczne</option>' +
-          '<option value="promieniowanie">☀️ Promieniowanie</option><option value="grzmot">🔊 Grzmot</option>' +
-        '</select></div>' +
-      '<div class="attack-check">' +
-        '<input type="checkbox" id="attackAdvantage" /><label for="attackAdvantage">⚡ Przewaga</label>' +
-        '<input type="checkbox" id="attackDisadvantage" /><label for="attackDisadvantage">🌑 Utrudnienie</label>' +
-      '</div>' +
-      '<div class="attack-actions">' +
-        '<button class="btn" onclick="executeAttack()">⚔️ Rzuć atak</button>' +
-        '<button class="btn outline" onclick="closeAttackPopup()">Anuluj</button>' +
-      '</div>' +
-      '<div id="attackResultContainer"></div>' +
-    '</div>' +
-  '</div>';
-  document.body.appendChild(popup);
+  return false;
 }
 
-function closeAttackPopup() {
-  var p = document.getElementById('attackPopup');
-  if (p) p.remove();
+function canAct(combatant) {
+  if (!combatant || combatant.hp <= 0) return false;
+  if (hasEffect(combatant, 'no_actions')) return false;
+  return true;
 }
 
-function executeAttack() {
-  var attackerIdx = parseInt(document.getElementById('attackerSelect').value);
-  var targetIdx = parseInt(document.getElementById('targetSelect').value);
-  var attackBonus = parseInt(document.getElementById('attackBonus').value) || 0;
-  var damageDice = document.getElementById('damageDice').value || '1d8';
-  var damageType = document.getElementById('damageType').value;
-  var advantage = document.getElementById('attackAdvantage').checked;
-  var disadvantage = document.getElementById('attackDisadvantage').checked;
-  if (attackerIdx === targetIdx) { alert('Nie możesz atakować samego siebie!'); return; }
-  var result = performAttack(attackerIdx, targetIdx, attackBonus, damageDice, damageType, advantage, disadvantage);
-  if (result) {
-    var container = document.getElementById('attackResultContainer');
-    if (container) {
-      var resultHtml = '';
-      if (result.miss) {
-        resultHtml = '<div class="attack-result"><div class="attack-result-header">💨 PUDŁO!</div><div class="attack-result-detail">Atak chybił celu</div></div>';
-      } else if (!result.hit) {
-        resultHtml = '<div class="attack-result"><div class="attack-result-header">🛡️ NIETRAFIONY!</div><div class="attack-result-detail">' + (result.totalAttack || '?') + ' vs AC ' + combatants[targetIdx].ac + '</div></div>';
-      } else {
-        var critText = result.crit ? ' 💥 KRYTYK!' : '';
-        var deathHtml = combatants[targetIdx].hp <= 0 ? '<div class="attack-result-death">💀 CEL PADA!</div>' : '';
-        resultHtml = '<div class="attack-result">' +
-          '<div class="attack-result-header">🎯 TRAFIONY!' + critText + '</div>' +
-          '<div class="attack-result-detail">' + result.attackRoll + ' + ' + attackBonus + ' = ' + result.totalAttack + ' (AC ' + combatants[targetIdx].ac + ')<br>' +
-          '🎲 ' + damageDice + ' → ' + result.damageRolls.join(' + ') + ' = ' + result.damage + ' ' + damageType + '</div>' +
-          '<div class="attack-result-damage">' + combatants[targetIdx].name + ' ma ' + combatants[targetIdx].hp + '/' + combatants[targetIdx].maxHp + ' HP</div>' +
-          deathHtml +
-        '</div>';
-      }
-      container.innerHTML = resultHtml;
-      container.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
-    syncPlayerData();
-  }
+function canReact(combatant) {
+  if (!combatant || combatant.hp <= 0) return false;
+  if (hasEffect(combatant, 'no_reactions')) return false;
+  return true;
 }
 
-function performAttack(attackerIndex, targetIndex, attackBonus, damageDice, damageType, advantage, disadvantage) {
-  var attacker = combatants[attackerIndex];
-  var target = combatants[targetIndex];
-  if (!attacker || !target) return null;
-  if (attackerIndex === targetIndex) { alert('Nie możesz atakować samego siebie!'); return null; }
-  if (target.status === 'dead') { alert('Cel już nie żyje!'); return null; }
-  var roll1 = rollDice(20);
-  var roll2 = rollDice(20);
-  var attackRoll;
-  if (advantage && !disadvantage) attackRoll = Math.max(roll1, roll2);
-  else if (disadvantage && !advantage) attackRoll = Math.min(roll1, roll2);
-  else attackRoll = roll1;
-  var totalAttack = attackRoll + attackBonus;
-  var isCrit = attackRoll === 20;
-  var isMiss = attackRoll === 1;
-  if (isMiss) {
-    combatStats.misses++;
-    addTurnLog(attacker.name, '💨 Pudło (krytyczne) na ' + target.name);
-    playSound('hit');
-    return { hit: false, crit: false, miss: true };
-  }
-  if (totalAttack < target.ac) {
-    combatStats.misses++;
-    addTurnLog(attacker.name, '💨 Pudło na ' + target.name + ' (' + totalAttack + ' vs AC ' + target.ac + ')');
-    playSound('hit');
-    return { hit: false, crit: false, miss: false };
-  }
-  var dmgMatch = damageDice.match(/^(\d+)d(\d+)([+-]\d+)?$/);
-  var damage = 0;
-  var damageRolls = [];
-  if (dmgMatch) {
-    var count = parseInt(dmgMatch[1]);
-    var sides = parseInt(dmgMatch[2]);
-    var bonus = dmgMatch[3] ? parseInt(dmgMatch[3]) : 0;
-    var rollCount = isCrit ? count * 2 : count;
-    for (var i = 0; i < rollCount; i++) {
-      var r = rollDice(sides);
-      damageRolls.push(r);
-      damage += r;
-    }
-    damage += bonus;
-  } else {
-    damage = rollDice(8);
-    damageRolls.push(damage);
-  }
-  dealDamage(attackerIndex, targetIndex, damage, damageType, isCrit);
-  return {
-    hit: true, crit: isCrit, miss: false,
-    attackRoll: attackRoll, totalAttack: totalAttack,
-    damage: damage, damageRolls: damageRolls, target: target.name
-  };
+function getAttackModifier(attacker, target) {
+  var mod = 0;
+  if (hasEffect(attacker, 'attacks_advantage')) mod += 1;
+  if (hasEffect(target, 'attacked_advantage')) mod += 1;
+  if (hasEffect(attacker, 'attacks_disadvantage')) mod -= 1;
+  if (hasEffect(target, 'attacked_disadvantage')) mod -= 1;
+  return mod;
 }
 
-function dealDamage(attackerIndex, targetIndex, damage, damageType, isCrit) {
-  var attacker = attackerIndex !== null && attackerIndex !== undefined ? combatants[attackerIndex] : null;
-  var target = combatants[targetIndex];
-  if (!target) return;
-  var actualDamage = damage;
-  var targetName = target.name;
-  if (target.tempHp > 0) {
-    var tempDamage = Math.min(target.tempHp, actualDamage);
-    target.tempHp -= tempDamage;
-    actualDamage -= tempDamage;
-    addTurnLog(targetName, '🛡️ Tymczasowe HP zablokowało ' + tempDamage + ' obrażeń');
-  }
-  if (actualDamage > 0) {
-    target.hp = Math.max(0, target.hp - actualDamage);
-    target.roundDamage = (target.roundDamage || 0) + actualDamage;
-    target.totalDamage = (target.totalDamage || 0) + actualDamage;
-    combatStats.totalDamage += actualDamage;
-    if (isCrit) {
-      combatStats.crits++;
-      addTurnLog(targetName, '💥 Krytyk! +' + actualDamage + ' ' + damageType);
-    } else {
-      addTurnLog(targetName, '⚔️ ' + actualDamage + ' ' + damageType + ' obrażeń');
-    }
-    if (target.hp <= 0) {
-      target.status = 'dead';
-      combatStats.kills++;
-      addTurnLog(targetName, '💀 ŚMIERĆ!');
-      playSound('death');
-      if (attacker) addTurnLog(attacker.name, '🏆 Zabił ' + targetName + '!');
-    } else {
-      playSound(isCrit ? 'crit' : 'hit');
-    }
-  }
-  var existing = focusFire.find(function(f) { return f.name === targetName; });
-  if (existing) {
-    existing.dmg += actualDamage;
-    existing.status = '⚔️ ' + existing.dmg + ' ' + damageType;
-  } else {
-    focusFire.push({ name: targetName, dmg: actualDamage, status: '⚔️ ' + actualDamage + ' ' + damageType });
-  }
-  renderInit();
-  updateFocusFire();
-  updateCombatStats();
-  syncPlayerData();
-}
-
-function updateCombatStats() {
-  var statsContainer = document.getElementById('combatStats');
-  if (!statsContainer) return;
-  var alive = combatants.filter(function(c) { return c.status === 'active' || c.status === 'down'; });
-  var dead = combatants.filter(function(c) { return c.status === 'dead'; });
-  statsContainer.innerHTML = '<div class="stats-grid">' +
-    '<div class="stat-item"><span class="stat-label">⚔️ Aktywni</span><span class="stat-value">' + alive.length + '</span></div>' +
-    '<div class="stat-item"><span class="stat-label">💀 Martwi</span><span class="stat-value">' + dead.length + '</span></div>' +
-    '<div class="stat-item"><span class="stat-label">💥 Krytyki</span><span class="stat-value">' + combatStats.crits + '</span></div>' +
-    '<div class="stat-item"><span class="stat-label">💨 Pudła</span><span class="stat-value">' + combatStats.misses + '</span></div>' +
-    '<div class="stat-item"><span class="stat-label">⚡ Zadane DMG</span><span class="stat-value">' + combatStats.totalDamage + '</span></div>' +
-  '</div>';
-}
-
-function updateFocusFire() {
-  var container = document.getElementById('focusFireList');
-  if (!container) return;
-  var logHtml = getTurnLogDisplay();
-  container.innerHTML = logHtml || '<div style="color:var(--parchment-dim);font-size:.6rem;text-align:center;padding:3px;">Brak akcji w tej rundzie</div>';
-}
-
-function resetFocusFire() { focusFire = []; turnLog = []; updateFocusFire(); }
-
-function addTurnLog(name, action) {
-  turnLog.push({ name: name, action: action, turn: round });
-  if (turnLog.length > 20) turnLog.shift();
-  updateFocusFire();
-}
-
-function getTurnLogDisplay() {
-  return turnLog.slice(-5).map(function(e) {
-    return '<div class="ff-target"><span class="ff-name">' + e.name + '</span><span class="ff-status">' + e.action + '</span></div>';
-  }).join('');
-}
-
-function showInitDmg(index) {
-  if (typeof dmgPopupTarget !== 'undefined') dmgPopupTarget = { type: 'init', index: index };
-  if (typeof showDamagePopup === 'function') showDamagePopup(combatants[index] ? combatants[index].name : 'Bojownik');
-}
-
-function showInitCondPopup(index) {
-  var c = combatants[index];
-  if (!c) return;
-  if (typeof showCondPopup === 'function') {
-    showCondPopup(c.name, c.conditions || [], c.exhaustionLevel || 0, function(cond, exhaustionLevel) {
-      if (cond) {
-        var idx = c.conditions.indexOf(cond);
-        if (idx > -1) c.conditions.splice(idx, 1);
-        else { c.conditions.push(cond); addTurnLog(c.name, '👤 ' + getStateEmoji(cond) + ' ' + cond); }
-      }
-      if (exhaustionLevel !== undefined) c.exhaustionLevel = Math.max(0, Math.min(6, exhaustionLevel));
-      renderInit();
-      syncPlayerData();
-      var popup = document.getElementById('condPopup');
-      if (popup && typeof updateCondPopup === 'function') updateCondPopup(popup, c.conditions, c.exhaustionLevel);
-    });
-  }
-}
-
-// ====== EFEKTY (dodane - były eksportowane ale brakowało definicji!) ======
-function addEffect(combatantIndex, effectName, duration) {
-  var c = combatants[combatantIndex];
-  if (!c) return;
-  if (!c.effects) c.effects = [];
-  var existing = c.effects.find(function(e) { return e.name === effectName; });
-  if (existing) existing.remaining = duration;
-  else c.effects.push({ name: effectName, duration: duration, remaining: duration });
-  addTurnLog(c.name, '⏱️ ' + effectName + ' (' + duration + ' tur)');
-  renderInit();
-  playSound('state');
-}
-
-function addEffectPopup(combatantIndex) {
-  var c = combatants[combatantIndex];
-  if (!c) return;
-  var name = prompt('Nazwa efektu dla ' + c.name + ':');
-  if (!name) return;
-  var duration = parseInt(prompt('Czas trwania (tury):', '3')) || 3;
-  addEffect(combatantIndex, name, duration);
-}
-
-// ====== RENDER INICJATYWY ======
-function renderInit() {
-  var list = document.getElementById('initList');
-  if (!list) return;
-  lastInitCount = combatants.length;
-  list.innerHTML = '';
-  if (combatants.length === 0) {
-    var badge = document.getElementById('roundBadge');
-    if (badge) badge.innerHTML = '— Runda 1 —';
-    var turnBtns = document.getElementById('turnBtns');
-    if (turnBtns) turnBtns.style.display = 'none';
-    updateFocusFire();
-    updateCombatStats();
-    return;
-  }
-  updateRoundBadge();
-  var turnBtns = document.getElementById('turnBtns');
-  if (turnBtns) turnBtns.style.display = 'flex';
-  combatants.forEach(function(c, i) {
-    var div = document.createElement('div');
-    div.className = 'init-entry' + (i === currentTurn ? ' current' : '') + (c.status === 'dead' ? ' dead' : '');
-    if (i === combatants.length - 1 && lastInitCount !== combatants.length) div.classList.add('slide-in');
-    renderInitEntry(div, c, i);
-    list.appendChild(div);
-  });
-  updateFocusFire();
-  scrollToCurrentTurn();
-  updateCombatStats();
-}
-
-function renderInitEntry(div, c, i) {
-  var hpText = typeof c.hp === 'number' ? c.hp + '/' + c.maxHp + ' HP' : '? HP';
-  var hpClass = typeof c.hp === 'number' && c.maxHp && c.hp / c.maxHp < 0.33 ? ' low' : '';
-  if (c.status === 'dead') hpClass += ' dead';
-  var condTags = '';
-  if (c.conditions && c.conditions.length > 0) {
-    condTags = c.conditions.map(function(cond) {
-      return '<span class="cond-tag">' + getStateEmoji(cond) + ' ' + cond + '</span>';
-    }).join('');
-  }
-  var exhaustionTag = '';
-  if (c.exhaustionLevel > 0) {
-    var exLevel = c.exhaustionLevel > 6 ? 6 : c.exhaustionLevel;
-    exhaustionTag = '<span class="cond-tag" style="background:rgba(255,107,107,0.15);border-color:rgba(255,107,107,0.2);color:#ff6b6b;">🥱 Wyczerpanie ' + exLevel + '/6</span>';
-  }
-  var effectsTags = '';
-  if (c.effects && c.effects.length > 0) {
-    effectsTags = c.effects.map(function(e) {
-      var timeStr = e.remaining >= 999 ? '∞' : e.remaining;
-      return '<span class="effect-tag">⏱️ ' + e.name + ' (' + timeStr + ')</span>';
-    }).join('');
-  }
-  var timerTags = '';
-  if (c.timers && c.timers.length > 0) {
-    timerTags = c.timers.map(function(t) {
-      return '<span class="effect-tag" style="background:rgba(212,168,67,0.12);color:var(--gold);border-color:rgba(212,168,67,0.15);">⏱️ ' + t.name + ' (' + t.remaining + ')</span>';
-    }).join('');
-  }
-  var dmgCounter = c.roundDamage > 0 ? '<span class="init-dmg-counter">⚔️' + c.roundDamage + '</span>' : '';
-  var statusIcon = c.status === 'dead' ? '💀 ' : '';
-  var hasCondClass = c.conditions && c.conditions.length > 0 ? 'has-cond' : '';
-  var condBtnIcon = c.conditions && c.conditions.length > 0 ? '🔄' : '⚙️';
-  var acHtml = c.ac && c.ac !== '—' ? '<div class="init-ac" title="Klasa Pancerza">🛡️ ' + c.ac + '</div>' : '';
-  var hpHtml = typeof c.hp === 'number' ? '<div class="init-hp ' + hpClass + '" onclick="event.stopPropagation();showInitDmg(' + i + ')">' + hpText + '</div>' : '';
-  var tempHtml = c.tempHp > 0 ? '<div class="init-temp" title="Tymczasowe HP">🛡️+' + c.tempHp + '</div>' : '';
-  var effectBtn = c.status !== 'dead' ? '<button class="init-cond-btn" onclick="event.stopPropagation();addEffectPopup(' + i + ')" title="Dodaj efekt">⏱️</button>' : '';
+// ---------- INICJALIZACJA ----------
+function initBattleUI() {
+  loadBattleState();
   
-  div.innerHTML = 
-    '<div class="init-badge">' + c.init + '</div>' +
-    '<div class="init-name">' + (i === currentTurn ? '▶ ' : '') + statusIcon + c.name + ' ' + condTags + exhaustionTag + effectsTags + timerTags + dmgCounter +
-      '<button class="init-cond-btn ' + hasCondClass + '" onclick="event.stopPropagation();showInitCondPopup(' + i + ')" title="Zarządzaj stanami">' + condBtnIcon + '</button>' +
-      '<button class="init-cond-btn" onclick="event.stopPropagation();showInitDmg(' + i + ')" title="Zadaj obrażenia">⚔️</button>' +
-      effectBtn +
-    '</div>' +
-    acHtml + hpHtml + tempHtml +
-    '<div class="init-remove" onclick="event.stopPropagation();removeCombatant(' + i + ')">✕</div>';
+  // Przyciski
+  var startBtn = document.getElementById('battleStartBtn');
+  var nextBtn = document.getElementById('battleNextBtn');
+  var resetBtn = document.getElementById('battleResetBtn');
+  var addBtn = document.getElementById('battleAddBtn');
+  var addPartyBtn = document.getElementById('battleAddPartyBtn');
+  var addMonsterBtn = document.getElementById('battleAddMonsterBtn');
+  var viewToggle = document.getElementById('battleViewToggle');
+  var rollBtn = document.getElementById('battleRollBtn');
+  var ptbEndBtn = document.getElementById('battlePtbEndBtn');
+  var ptbActionBtn = document.getElementById('battlePtbActionBtn');
+  var actionClose = document.getElementById('battleActionClose');
+  var toggleMap = document.getElementById('battleToggleMap');
+  var playerSelect = document.getElementById('battlePlayerSelect');
+  var notesArea = document.getElementById('battleNotesArea');
+  
+  if (startBtn) startBtn.addEventListener('click', startBattle);
+  if (nextBtn) nextBtn.addEventListener('click', nextTurn);
+  if (resetBtn) resetBtn.addEventListener('click', resetBattle);
+  if (addBtn) addBtn.addEventListener('click', openAddCombatantModal);
+  if (addPartyBtn) addPartyBtn.addEventListener('click', openAddFromPartyPopup);
+  if (addMonsterBtn) addMonsterBtn.addEventListener('click', openAddMonsterModal);
+  if (viewToggle) {
+    viewToggle.addEventListener('click', toggleViewMode);
+    viewToggle.textContent = viewMode === 'gm' ? '👁 Widok: MG' : '🧙 Widok: Gracz';
+  }
+  if (rollBtn) rollBtn.addEventListener('click', battleRollDice);
+  if (ptbEndBtn) ptbEndBtn.addEventListener('click', nextTurn);
+  if (ptbActionBtn) {
+    ptbActionBtn.addEventListener('click', function() {
+      openActionModal(combatants[currentTurn]?.id);
+    });
+  }
+  if (actionClose) actionClose.addEventListener('click', closeActionModal);
+  if (toggleMap) toggleMap.addEventListener('click', toggleMapVisibility);
+  
+  // Presety kości
+  document.querySelectorAll('.dice-preset').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var input = document.getElementById('battleDiceInput');
+      if (input) input.value = this.dataset.dice;
+      battleRollDice();
+    });
+  });
+  
+  // Wybór postaci gracza
+  if (playerSelect) {
+    playerSelect.addEventListener('change', function() {
+      controlledCharacterId = this.value || null;
+      saveBattleState();
+      renderBattle();
+    });
+  }
+  
+  // Notatki
+  if (notesArea) {
+    notesArea.addEventListener('input', function(e) {
+      try { localStorage.setItem('battleNotes', e.target.value); } catch(e) {}
+    });
+    try {
+      var notes = localStorage.getItem('battleNotes');
+      if (notes) notesArea.value = notes;
+    } catch(e) {}
+  }
+  
+  // Modal akcji
+  var actionModal = document.getElementById('battleActionModal');
+  if (actionModal) {
+    actionModal.addEventListener('click', function(e) {
+      if (e.target === this) closeActionModal();
+    });
+  }
+  
+  // ESC
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') { closeActionModal(); }
+    if (e.code === 'Space' && !['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) {
+      if (combatStarted) { e.preventDefault(); nextTurn(); }
+    }
+  });
+  
+  renderBattle();
+  saveBattleState();
+  console.log('⚔️ Battle UI zainicjalizowany. Uczestników:', combatants.length);
 }
 
-function updateRoundBadge() {
-  var badge = document.getElementById('roundBadge');
-  if (!badge) return;
-  var newHtml = combatants.length > 0
-    ? '— Runda <span class="round-number">' + round + '</span> —'
-    : '— Runda 1 —';
-  var oldRound = badge.dataset.round || '1';
-  var isNewRound = parseInt(oldRound) !== round;
-  badge.innerHTML = newHtml;
-  badge.dataset.round = round;
-  if (isNewRound && round > 1) animateRoundNumber();
+// ---------- RENDER ----------
+function renderBattle() {
+  renderBattleControlBar();
+  renderBattleList();
+  renderBattleLog();
+  updateBattleCounts();
+  updatePlayerSelect();
+  if (mapVisible) renderMapSimple();
 }
 
-function animateRoundNumber() {
-  var numSpan = document.querySelector('.round-number');
-  if (numSpan) { numSpan.classList.remove('bump'); void numSpan.offsetWidth; numSpan.classList.add('bump'); }
+function renderBattleControlBar() {
+  var numEl = document.getElementById('battleRoundNum');
+  var lblEl = document.getElementById('battleRoundLbl');
+  if (!combatStarted || combatants.length === 0) {
+    if (numEl) numEl.textContent = '—';
+    if (lblEl) lblEl.textContent = 'Przed walką';
+    return;
+  }
+  if (numEl) numEl.textContent = round;
+  if (lblEl) lblEl.textContent = 'Runda ' + round;
 }
 
-function scrollToCurrentTurn() {
-  var isMobile = window.innerWidth <= 768 || ('ontouchstart' in window);
-  if (isMobile) {
-    var current = document.querySelector('.init-entry.current');
-    if (current) setTimeout(function() { current.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' }); }, 150);
+function renderBattleList() {
+  var list = document.getElementById('battleInitList');
+  if (!list) return;
+  if (combatants.length === 0) {
+    list.innerHTML = '<div class="battle-empty-hint">Brak uczestników. Dodaj graczy i przeciwników.</div>';
+    return;
+  }
+  
+  var visible = combatants;
+  if (viewMode === 'player' && controlledCharacterId) {
+    visible = combatants.filter(function(c) {
+      return c.id === controlledCharacterId || c.role === 'Wróg';
+    });
+  }
+  
+  list.innerHTML = visible.map(function(c) {
+    var isActive = c.id === combatants[currentTurn]?.id && combatStarted;
+    return renderBattleCard(c, isActive);
+  }).join('');
+  
+  list.querySelectorAll('[data-action]').forEach(function(el) {
+    el.addEventListener('click', function(e) {
+      e.stopPropagation();
+      var action = this.dataset.action;
+      var id = this.closest('.battle-card').dataset.id;
+      handleBattleAction(action, id, this);
+    });
+  });
+}
+
+function renderBattleCard(c, isActive) {
+  var isDead = c.hp <= 0;
+  var pct = c.maxHp > 0 ? Math.min(100, Math.max(0, (c.hp / c.maxHp) * 100)) : 0;
+  var barClass = pct <= 25 ? 'bad' : (pct <= 50 ? 'warn' : '');
+  var hpStatus = getHPStatus(c);
+  var isBloodied = c.hp > 0 && pct <= 50;
+  var accent = getCombatantColor(c);
+  var typeTag = c.role === 'Gracz' ? 'Gracz' : (c.role === 'Companion' ? 'Kompan' : 'Potwór');
+  
+  var canEdit = false;
+  if (viewMode === 'gm') {
+    canEdit = true;
+  } else if (viewMode === 'player' && c.id === controlledCharacterId) {
+    canEdit = true;
+  }
+  
+  var canActNow = canAct(c) && isActive && combatStarted;
+  
+  var conditionsHtml = (c.conditions || []).map(function(cond) {
+    var info = CONDITIONS[cond] || { icon: '⚡' };
+    return '<span class="battle-cond-badge" title="' + (info.desc || '') + '">' + info.icon + ' ' + cond + (canEdit ? ' <span class="x" data-action="remove-cond" data-cond="' + cond + '">✕</span>' : '') + '</span>';
+  }).join('');
+  
+  return `
+  <div class="battle-card ${isActive ? 'active' : ''} ${isDead ? 'dead' : ''}" data-id="${c.id}" style="--c-accent:${accent};">
+    <div class="battle-card-head">
+      <div class="battle-turn-marker"></div>
+      <div class="battle-card-title">
+        <h3>${c.name} <span class="type-tag">${typeTag}</span></h3>
+        <div class="sub">KP ${c.ac || '—'} · Inicj. ${c.init || '—'}</div>
+      </div>
+      <div class="battle-init-box">
+        <div class="num">${c.init || '—'}</div>
+        <div class="lbl">Inicj.</div>
+      </div>
+      ${canEdit ? '<button class="battle-btn small" data-action="add-cond" style="font-size:0.55rem;padding:2px 6px;">⚠</button>' : ''}
+      ${viewMode === 'gm' ? '<button class="battle-btn small danger" data-action="remove" style="font-size:0.55rem;padding:2px 6px;">✕</button>' : ''}
+    </div>
+    <div class="battle-card-body">
+      <div class="battle-hp-block">
+        <div class="battle-hp-top">
+          <span class="battle-hp-nums">${c.hp}/${c.maxHp}${c.tempHp > 0 ? ' <span class="temp">(+'+c.tempHp+' tymcz.)</span>' : ''}</span>
+          <span class="battle-hp-status ${isBloodied ? 'bloodied' : ''}">${hpStatus}</span>
+        </div>
+        <div class="battle-hp-bar-wrap">
+          <div class="battle-hp-bar-fill ${barClass}" style="width:${pct}%"></div>
+        </div>
+      </div>
+      ${conditionsHtml ? '<div class="battle-conditions-row">' + conditionsHtml + '</div>' : ''}
+      ${canActNow ? '<button class="battle-btn primary" data-action="open-actions" style="width:100%;justify-content:center;font-size:0.65rem;padding:6px;">🎯 Akcje</button>' : ''}
+      ${isActive && !canActNow && combatStarted ? '<div style="font-size:0.65rem;color:var(--ink-faint);text-align:center;font-style:italic;">Nie może wykonać akcji</div>' : ''}
+    </div>
+  </div>
+  `;
+}
+
+function getHPStatus(c) {
+  if (c.hp <= 0) return 'Nieprzytomny';
+  var pct = (c.hp / c.maxHp) * 100;
+  if (pct >= 100) return 'Nietknięty';
+  if (pct >= 75) return 'Lekko draśnięty';
+  if (pct >= 50) return 'Ranny';
+  if (pct >= 25) return 'Poważnie ranny';
+  return 'Bliski śmierci';
+}
+
+function updateBattleCounts() {
+  var players = combatants.filter(function(c) { return c.role === 'Gracz' || c.role === 'Companion'; });
+  var enemies = combatants.filter(function(c) { return c.role === 'Wróg'; });
+  var pcEl = document.getElementById('battlePlayerCount');
+  var enEl = document.getElementById('battleEnemyCount');
+  if (pcEl) pcEl.textContent = players.length;
+  if (enEl) enEl.textContent = enemies.length;
+}
+
+function updatePlayerSelect() {
+  var select = document.getElementById('battlePlayerSelect');
+  if (!select) return;
+  var players = combatants.filter(function(c) { return c.role === 'Gracz' || c.role === 'Companion'; });
+  var currentValue = select.value;
+  select.innerHTML = '<option value="">-- Wybierz postać --</option>';
+  players.forEach(function(p) {
+    var selected = p.id === controlledCharacterId ? 'selected' : '';
+    select.innerHTML += '<option value="' + p.id + '" ' + selected + '>' + p.name + '</option>';
+  });
+  if (currentValue && getCombatant(currentValue)) {
+    select.value = currentValue;
   }
 }
 
-function resetInit() {
-  if (combatants.length > 0 && !confirm('Wyczyścić potyczkę? Wszystkie dane zostaną usunięte!')) return;
+// ---------- AKCJE ----------
+function handleBattleAction(action, id, element) {
+  var c = getCombatant(id);
+  if (!c) return;
+  
+  switch(action) {
+    case 'remove':
+      if (confirm('Usunąć ' + c.name + '?')) {
+        removeCombatantById(id);
+      }
+      break;
+    case 'add-cond':
+      openConditionPicker(id);
+      break;
+    case 'remove-cond':
+      var condName = element.dataset.cond;
+      if (c.conditions) {
+        c.conditions = c.conditions.filter(function(x) { return x !== condName; });
+        addBattleLog(c.name + ' traci kondycję: ' + condName);
+        renderBattle();
+        saveBattleState();
+      }
+      break;
+    case 'open-actions':
+      openActionModal(id);
+      break;
+  }
+}
+
+// ---------- MODAL AKCJI ----------
+function openActionModal(combatantId) {
+  var id = combatantId || combatants[currentTurn]?.id;
+  var c = getCombatant(id);
+  
+  if (!c) {
+    alert('Brak aktywnej postaci!');
+    return;
+  }
+  
+  if (!canAct(c)) {
+    alert(c.name + ' nie może wykonać akcji (stan: ' + (c.conditions || []).join(', ') + ')');
+    return;
+  }
+  
+  var modal = document.getElementById('battleActionModal');
+  var inner = document.getElementById('battleActionInner');
+  if (!modal || !inner) return;
+  
+  modal.querySelector('.battle-modal-content').style.setProperty('--m-accent', getCombatantColor(c));
+  
+  var targets = combatants.filter(function(t) { return t.id !== c.id && t.hp > 0; });
+  var targetOptions = targets.map(function(t) {
+    return '<option value="' + t.id + '">' + t.name + ' (HP ' + t.hp + '/' + t.maxHp + ')</option>';
+  }).join('');
+  if (!targetOptions) {
+    targetOptions = '<option value="">Brak celów</option>';
+  }
+  
+  var attacks = [];
+  if (c.attacks && c.attacks.length > 0) {
+    attacks = c.attacks;
+  } else {
+    attacks = [
+      { name: 'Atak wręcz', desc: 'Podstawowy atak', damage: '1d8+3', type: 'Cięte' },
+      { name: 'Atak dystansowy', desc: 'Atak z dystansu', damage: '1d6+2', type: 'Kłute' }
+    ];
+  }
+  
+  var attacksHtml = attacks.map(function(a) {
+    return `
+    <div class="battle-action-item">
+      <div class="name">⚔️ ${a.name}</div>
+      <div class="desc">${a.desc || ''} · Obrażenia: ${a.damage || '?'} ${a.type || ''}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+        <select class="action-target">${targetOptions}</select>
+        <input type="number" class="dmg-input" placeholder="dmg" value="${parseDamage(a.damage) || 0}">
+        <button class="action-btn" data-action="attack" data-dmg="${parseDamage(a.damage) || 0}" data-type="${a.type || ''}">⚔️ Atak</button>
+      </div>
+    </div>
+    `;
+  }).join('');
+  
+  var spellsHtml = '';
+  if (c.spells && c.spells.length > 0) {
+    spellsHtml = c.spells.map(function(s) {
+      return `
+      <div class="battle-action-item">
+        <div class="name">🔮 ${s}</div>
+        <div class="desc">Zaklęcie</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+          <select class="action-target">${targetOptions}</select>
+          <input type="number" class="dmg-input" placeholder="dmg" value="0">
+          <button class="action-btn" data-action="spell">🔮 Rzuć</button>
+        </div>
+      </div>
+      `;
+    }).join('');
+  }
+  
+  inner.innerHTML = `
+    <div class="battle-modal-head"><h2>🎯 Akcje: ${c.name}</h2></div>
+    <div class="battle-modal-body">
+      <div style="margin-bottom:10px;font-size:0.85rem;color:var(--ink-dim);">
+        HP: ${c.hp}/${c.maxHp} · KP: ${c.ac} · Inicjatywa: ${c.init}
+        ${c.conditions && c.conditions.length > 0 ? ' · Stany: ' + c.conditions.join(', ') : ''}
+      </div>
+      <div style="margin-bottom:6px;font-family:var(--font-cinzel);font-size:0.8rem;color:var(--gold);">⚔️ Ataki</div>
+      ${attacksHtml}
+      ${spellsHtml ? '<div style="margin:8px 0 6px;font-family:var(--font-cinzel);font-size:0.8rem;color:var(--gold);">🔮 Zaklęcia</div>' + spellsHtml : ''}
+      <div style="margin-top:12px;display:flex;gap:8px;">
+        <button class="battle-btn" id="action-heal" style="flex:1;justify-content:center;color:#8fbf9a;border-color:#4f8a5a;">✚ Lecz (cel)</button>
+        <button class="battle-btn" id="action-close" style="flex:1;justify-content:center;">✕ Zamknij</button>
+      </div>
+    </div>
+  `;
+  
+  modal.classList.add('active');
+  actionModalOpen = true;
+  document.body.style.overflow = 'hidden';
+  
+  inner.querySelectorAll('.action-btn[data-action="attack"]').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var item = this.closest('.battle-action-item');
+      var targetSelect = item.querySelector('.action-target');
+      var dmgInput = item.querySelector('.dmg-input');
+      var targetId = targetSelect ? targetSelect.value : '';
+      var amount = parseInt(dmgInput ? dmgInput.value : 0) || parseInt(this.dataset.dmg) || 0;
+      var type = this.dataset.type || '';
+      if (!targetId) { alert('Wybierz cel!'); return; }
+      if (!amount || amount <= 0) { alert('Podaj wartość obrażeń!'); return; }
+      performAttack(c.id, targetId, amount, type);
+      closeActionModal();
+    });
+  });
+  
+  document.getElementById('action-heal').addEventListener('click', function() {
+    var targetSelect = inner.querySelector('.action-target');
+    var dmgInput = inner.querySelector('.dmg-input');
+    var targetId = targetSelect ? targetSelect.value : '';
+    var amount = parseInt(dmgInput ? dmgInput.value : 0) || 10;
+    if (!targetId) { alert('Wybierz cel!'); return; }
+    if (!amount || amount <= 0) { alert('Podaj wartość leczenia!'); return; }
+    applyHeal(targetId, amount, c.id);
+    closeActionModal();
+  });
+  
+  document.getElementById('action-close').addEventListener('click', closeActionModal);
+}
+
+function closeActionModal() {
+  var modal = document.getElementById('battleActionModal');
+  if (modal) {
+    modal.classList.remove('active');
+    document.body.style.overflow = '';
+  }
+  actionModalOpen = false;
+}
+
+function parseDamage(dmgStr) {
+  if (!dmgStr) return 0;
+  var match = dmgStr.match(/(\d+)d(\d+)([\+\-]\d+)?/);
+  if (match) {
+    var count = parseInt(match[1]) || 1;
+    var sides = parseInt(match[2]) || 6;
+    var mod = parseInt(match[3]) || 0;
+    var total = 0;
+    for (var i = 0; i < count; i++) {
+      total += Math.floor(Math.random() * sides) + 1;
+    }
+    return total + mod;
+  }
+  return parseInt(dmgStr) || 0;
+}
+
+// ---------- ATAK ----------
+function performAttack(actorId, targetId, amount, type) {
+  var target = getCombatant(targetId);
+  var actor = getCombatant(actorId);
+  if (!target || !actor) return;
+  
+  var roll = Math.floor(Math.random() * 20) + 1;
+  var advantageMod = getAttackModifier(actor, target);
+  
+  var finalRoll = roll;
+  var advText = '';
+  if (advantageMod > 0) {
+    var roll2 = Math.floor(Math.random() * 20) + 1;
+    finalRoll = Math.max(roll, roll2);
+    advText = ' (przewaga: ' + roll + ' / ' + roll2 + ')';
+  } else if (advantageMod < 0) {
+    var roll2 = Math.floor(Math.random() * 20) + 1;
+    finalRoll = Math.min(roll, roll2);
+    advText = ' (utrudnienie: ' + roll + ' / ' + roll2 + ')';
+  }
+  
+  var hit = finalRoll >= (target.ac || 10);
+  var isCrit = finalRoll === 20;
+  
+  var hitText = hit ? '✅ TRAFIONY!' : '❌ PUDŁO!';
+  var critText = isCrit ? ' 💥 KRYTYK!' : '';
+  
+  alert(
+    '🎯 ' + actor.name + ' atakuje ' + target.name + '\n' +
+    'Rzut: ' + finalRoll + advText + '\n' +
+    'KP celu: ' + target.ac + '\n' +
+    'Wynik: ' + hitText + critText + '\n' +
+    (hit ? 'Obrażenia: ' + (isCrit ? Math.floor(amount * 1.5) : amount) : '')
+  );
+  
+  if (hit) {
+    var finalDmg = amount;
+    if (isCrit) finalDmg = Math.floor(amount * 1.5);
+    applyDamage(targetId, finalDmg, type, actorId);
+    playSound('hit');
+    addBattleLog('🎯 ' + actor.name + ' trafia ' + target.name + ' za ' + finalDmg + ' obrażeń' + (isCrit ? ' 💥 KRYTYK!' : ''));
+  } else {
+    playSound('miss');
+    addBattleLog('💨 ' + actor.name + ' chybia ' + target.name + ' (' + finalRoll + ' vs KP ' + target.ac + ')');
+  }
+  
+  renderBattle();
+  saveBattleState();
+}
+
+// ---------- OBRAŻENIA ----------
+function applyDamage(id, amount, type, actorId) {
+  var c = getCombatant(id);
+  if (!c) return;
+  
+  var actualDmg = amount;
+  if (c.tempHp > 0) {
+    var absorbed = Math.min(c.tempHp, actualDmg);
+    c.tempHp -= absorbed;
+    actualDmg -= absorbed;
+  }
+  
+  var oldHp = c.hp;
+  c.hp = Math.max(0, c.hp - actualDmg);
+  c.roundDamage = (c.roundDamage || 0) + actualDmg;
+  
+  var actor = actorId ? getCombatant(actorId) : null;
+  addBattleLog('🗲 ' + c.name + ' otrzymuje ' + actualDmg + ' obrażeń' + (type ? ' (' + type + ')' : '') + (actor ? ' od ' + actor.name : '') + (c.hp <= 0 ? ' 💀' : ''));
+  
+  animateHP(id, oldHp, c.hp);
+  flashCard(id, 'flash-dmg');
+  shakeCard(id);
+  
+  if (c.hp <= 0) {
+    if (c.role === 'Gracz' || c.role === 'Companion') {
+      addBattleLog('💀 ' + c.name + ' jest nieprzytomny!');
+    } else {
+      addBattleLog('💀 ' + c.name + ' zostaje pokonany!');
+    }
+    playSound('death');
+  }
+  renderBattle();
+  saveBattleState();
+}
+
+function applyHeal(id, amount, actorId) {
+  var c = getCombatant(id);
+  if (!c) return;
+  var oldHp = c.hp;
+  c.hp = Math.min(c.maxHp, c.hp + amount);
+  var actor = actorId ? getCombatant(actorId) : null;
+  addBattleLog('✚ ' + c.name + ' odzyskuje ' + (c.hp - oldHp) + ' PW' + (actor ? ' dzięki ' + actor.name : ''));
+  if (oldHp <= 0 && c.hp > 0) {
+    addBattleLog('❤️ ' + c.name + ' odzyskuje przytomność!');
+  }
+  animateHP(id, oldHp, c.hp);
+  flashCard(id, 'flash-heal');
+  playSound('heal');
+  renderBattle();
+  saveBattleState();
+}
+
+// ---------- ANIMACJE ----------
+function animateHP(id, oldValue, newValue) {
+  var card = document.querySelector('.battle-card[data-id="' + id + '"]');
+  if (!card) return;
+  var fill = card.querySelector('.battle-hp-bar-fill');
+  var nums = card.querySelector('.battle-hp-nums');
+  if (!fill) return;
+  
+  var c = getCombatant(id);
+  if (!c) return;
+  var pct = (c.hp / c.maxHp) * 100;
+  fill.style.width = Math.min(100, Math.max(0, pct)) + '%';
+  var cls = pct <= 25 ? 'bad' : (pct <= 50 ? 'warn' : '');
+  fill.className = 'battle-hp-bar-fill ' + cls;
+  if (nums) {
+    nums.innerHTML = c.hp + '/' + c.maxHp + (c.tempHp > 0 ? ' <span class="temp">(+'+c.tempHp+' tymcz.)</span>' : '');
+  }
+}
+
+function flashCard(id, cls) {
+  var card = document.querySelector('.battle-card[data-id="' + id + '"]');
+  if (!card) return;
+  card.classList.remove('flash-dmg', 'flash-heal');
+  void card.offsetWidth;
+  card.classList.add(cls);
+  setTimeout(function() { card.classList.remove(cls); }, 600);
+}
+
+function shakeCard(id) {
+  var card = document.querySelector('.battle-card[data-id="' + id + '"]');
+  if (!card) return;
+  card.classList.remove('shake');
+  void card.offsetWidth;
+  card.classList.add('shake');
+  setTimeout(function() { card.classList.remove('shake'); }, 500);
+}
+
+// ---------- KONDYCJE ----------
+function openConditionPicker(id) {
+  var c = getCombatant(id);
+  if (!c) return;
+  
+  var modal = document.getElementById('battleActionModal');
+  var inner = document.getElementById('battleActionInner');
+  if (!modal || !inner) return;
+  
+  var chips = Object.keys(CONDITIONS).map(function(cond) {
+    var info = CONDITIONS[cond];
+    return '<span class="battle-chip" data-cond="' + cond + '" title="' + (info.desc || '') + '">' + info.icon + ' ' + cond + '</span>';
+  }).join('');
+  
+  inner.innerHTML = `
+    <div class="battle-modal-head"><h2>⚠ Dodaj kondycję dla ${c.name}</h2></div>
+    <div class="battle-modal-body">
+      <div style="display:flex;flex-wrap:wrap;gap:6px;">${chips}</div>
+      <div style="margin-top:12px;display:flex;gap:8px;">
+        <input type="number" id="cond-duration" placeholder="Czas (rundy, opcjonalnie)" style="flex:1;background:var(--ink-dark);border:1px solid var(--hairline-soft);color:var(--parchment);padding:6px 10px;font-family:var(--font-mono);font-size:0.8rem;clip-path:polygon(3px 0,100% 0,100% calc(100% - 3px),calc(100% - 3px) 100%,0 100%,0 3px);outline:none;">
+        <button class="battle-btn" id="cond-cancel">Anuluj</button>
+      </div>
+    </div>
+  `;
+  
+  modal.classList.add('active');
+  document.body.style.overflow = 'hidden';
+  
+  inner.querySelectorAll('.battle-chip').forEach(function(chip) {
+    chip.addEventListener('click', function() {
+      var cond = this.dataset.cond;
+      if (!c.conditions) c.conditions = [];
+      c.conditions.push(cond);
+      if (!c.conditionTimers) c.conditionTimers = {};
+      var duration = parseInt(document.getElementById('cond-duration').value) || null;
+      if (duration) c.conditionTimers[cond] = duration;
+      addBattleLog(c.name + ' zyskuje kondycję: ' + cond + (duration ? ' (' + duration + ' rund)' : ''));
+      closeActionModal();
+      renderBattle();
+      saveBattleState();
+    });
+  });
+  
+  document.getElementById('cond-cancel').addEventListener('click', closeActionModal);
+}
+
+// ---------- TURY ----------
+function startBattle() {
+  if (combatants.length === 0) {
+    alert('Dodaj uczestników przed rozpoczęciem walki!');
+    return;
+  }
+  combatStarted = true;
+  round = 1;
+  currentTurn = 0;
+  battleLog = [];
+  addBattleLog('⚔ Walka rozpoczęta! Runda 1.');
+  animateRound();
+  showTurnNotification(combatants[0]);
+  renderBattle();
+  saveBattleState();
+}
+
+function nextTurn() {
+  if (!combatStarted || combatants.length === 0) return;
+  
+  var current = combatants[currentTurn];
+  if (current) {
+    if (!current.flags) current.flags = {};
+    current.flags.action = false;
+    current.flags.bonus = false;
+    current.flags.reaction = false;
+    current.flags.move = false;
+    current.roundDamage = 0;
+  }
+  
+  var attempts = 0;
+  var maxAttempts = combatants.length * 2;
+  do {
+    currentTurn = (currentTurn + 1) % combatants.length;
+    attempts++;
+  } while (combatants[currentTurn] && combatants[currentTurn].hp <= 0 && attempts < maxAttempts);
+  
+  if (currentTurn === 0) {
+    round++;
+    addBattleLog('🔄 Rozpoczęcie rundy ' + round);
+    animateRound();
+    combatants.forEach(function(c) {
+      if (c.conditionTimers) {
+        var toRemove = [];
+        for (var cond in c.conditionTimers) {
+          c.conditionTimers[cond]--;
+          if (c.conditionTimers[cond] <= 0) {
+            toRemove.push(cond);
+          }
+        }
+        toRemove.forEach(function(cond) {
+          if (c.conditions) {
+            c.conditions = c.conditions.filter(function(x) { return x !== cond; });
+          }
+          delete c.conditionTimers[cond];
+          addBattleLog(c.name + ' traci kondycję: ' + cond);
+        });
+      }
+    });
+  }
+  
+  var next = combatants[currentTurn];
+  if (next) {
+    addBattleLog('▶ Tura: ' + next.name);
+    showTurnNotification(next);
+  }
+  
+  renderBattle();
+  saveBattleState();
+}
+
+function resetBattle() {
+  if (combatants.length > 0 && !confirm('Wyczyścić pole bitwy?')) return;
   combatants = [];
   currentTurn = 0;
   round = 1;
-  focusFire = [];
-  turnLog = [];
-  combatActive = false;
-  combatStats = { totalRounds: 0, totalDamage: 0, kills: 0, crits: 0, misses: 0, startTime: null, endTime: null };
-  renderInit();
-  updateFocusFire();
-  updateCombatStats();
-  syncPlayerData();
+  combatStarted = false;
+  battleLog = [];
+  renderBattle();
+  saveBattleState();
 }
 
-// ====== EKSPORT ======
-window.combatants = combatants;
-window.currentTurn = currentTurn;
-window.round = round;
-window.focusFire = focusFire;
-window.turnLog = turnLog;
-window.addCombatant = addCombatant;
-window.removeCombatant = removeCombatant;
-window.sortInit = sortInit;
-window.nextTurn = nextTurn;
-window.resetInit = resetInit;
-window.renderInit = renderInit;
-window.updateFocusFire = updateFocusFire;
-window.updateCombatStats = updateCombatStats;
-window.addTurnLog = addTurnLog;
-window.addEffect = addEffect;
-window.addEffectPopup = addEffectPopup;
-window.dealDamage = dealDamage;
-window.performAttack = performAttack;
-window.openAttackPopup = openAttackPopup;
-window.closeAttackPopup = closeAttackPopup;
-window.executeAttack = executeAttack;
-window.openAddCombatantModal = openAddCombatantModal;
-window.closeAddCombatantModal = closeAddCombatantModal;
-window.confirmAddCombatant = confirmAddCombatant;
-window.openAddFromPartyPopup = openAddFromPartyPopup;
-window.closeAddFromPartyPopup = closeAddFromPartyPopup;
-window.confirmAddFromPartyBulk = confirmAddFromPartyBulk;
-window.applyBulkInit = applyBulkInit;
-window.showInitDmg = showInitDmg;
-window.showInitCondPopup = showInitCondPopup;
-window.openTimerPopup = openTimerPopup;
-window.closeTimerPopup = closeTimerPopup;
-window.addTimerToCombatant = addTimerToCombatant;
-window.syncPlayerData = syncPlayerData;
-window.animateRoundChange = animateRoundChange;
-window.animateRoundNumber = animateRoundNumber;
-window.updateRoundBadge = updateRoundBadge;
+// ---------- ANIMACJA RUNDY ----------
+function animateRound() {
+  var seal = document.getElementById('battleRoundSeal');
+  if (!seal) return;
+  seal.classList.remove('stamp');
+  void seal.offsetWidth;
+  seal.classList.add('stamp');
+}
+
+// ---------- POWIADOMIENIE ----------
+function showTurnNotification(combatant) {
+  var banner = document.getElementById('battlePlayerBanner');
+  var nameEl = document.getElementById('battlePtbName');
+  if (!banner || !nameEl) return;
+  
+  var isPlayer = combatant.role === 'Gracz' || combatant.role === 'Companion';
+  var isControlled = combatant.id === controlledCharacterId;
+  
+  if (viewMode === 'player' && isControlled) {
+    nameEl.textContent = 'Twoja Tura, ' + combatant.name + '!';
+    banner.classList.add('active');
+    playSound('turn');
+  } else if (viewMode === 'gm') {
+    nameEl.textContent = 'Tura: ' + combatant.name + (isPlayer ? ' (Gracz)' : '');
+    banner.classList.add('active');
+  } else {
+    banner.classList.remove('active');
+  }
+}
+
+// ---------- DŹWIĘKI ----------
+function playSound(type) {
+  try {
+    var ctx = new (window.AudioContext || window.webkitAudioContext)();
+    var osc = ctx.createOscillator();
+    var gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    var now = ctx.currentTime;
+    
+    switch(type) {
+      case 'hit':
+        osc.frequency.setValueAtTime(600, now);
+        osc.frequency.exponentialRampToValueAtTime(400, now + 0.1);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+        osc.start(now); osc.stop(now + 0.1);
+        break;
+      case 'miss':
+        osc.frequency.setValueAtTime(200, now);
+        osc.frequency.exponentialRampToValueAtTime(100, now + 0.08);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+        osc.start(now); osc.stop(now + 0.08);
+        break;
+      case 'heal':
+        osc.frequency.setValueAtTime(400, now);
+        osc.frequency.exponentialRampToValueAtTime(600, now + 0.12);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+        osc.start(now); osc.stop(now + 0.12);
+        break;
+      case 'death':
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(300, now);
+        osc.frequency.exponentialRampToValueAtTime(50, now + 0.5);
+        gain.gain.setValueAtTime(0.3, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+        osc.start(now); osc.stop(now + 0.5);
+        break;
+      case 'turn':
+        osc.frequency.setValueAtTime(500, now);
+        osc.frequency.setValueAtTime(700, now + 0.04);
+        osc.frequency.setValueAtTime(900, now + 0.08);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+        osc.start(now); osc.stop(now + 0.12);
+        break;
+      case 'add':
+        osc.frequency.setValueAtTime(400, now);
+        osc.frequency.exponentialRampToValueAtTime(600, now + 0.06);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+        osc.start(now); osc.stop(now + 0.08);
+        break;
+    }
+  } catch(e) {}
+}
+
+// ---------- RZUTY ----------
+function battleRollDice() {
+  var input = document.getElementById('battleDiceInput');
+  if (!input) return;
+  var formula = input.value || '1k20';
+  var result = parseAndRoll(formula);
+  if (!result) {
+    alert('Zły format! Wpisz np. 2k8+3 lub 1d20');
+    return;
+  }
+  var resultEl = document.getElementById('battleDiceResult');
+  var formulaEl = document.getElementById('battleDiceFormula');
+  if (!resultEl || !formulaEl) return;
+  
+  resultEl.classList.add('rolling');
+  var ticks = 0;
+  var iv = setInterval(function() {
+    resultEl.textContent = Math.floor(Math.random() * result.sides * result.count) + 1;
+    ticks++;
+    if (ticks > 10) {
+      clearInterval(iv);
+      resultEl.classList.remove('rolling');
+      resultEl.textContent = result.total;
+      var modStr = result.mod ? (result.mod > 0 ? '+' + result.mod : result.mod) : '';
+      formulaEl.textContent = result.count + 'k' + result.sides + modStr + ' → [' + result.rolls.join(', ') + ']' + modStr;
+      addBattleLog('🎲 Rzut ' + result.count + 'k' + result.sides + modStr + ': <b style="color:var(--gold-bright)">' + result.total + '</b>');
+      renderBattleLog();
+    }
+  }, 50);
+}
+
+function parseAndRoll(formula) {
+  var clean = formula.toLowerCase().replace(/\s/g, '');
+  var match = clean.match(/(\d*)[kd](\d+)([\+\-]\d+)?/);
+  if (!match) return null;
+  var count = parseInt(match[1]) || 1;
+  var sides = parseInt(match[2]);
+  var mod = parseInt(match[3]) || 0;
+  var rolls = [];
+  for (var i = 0; i < count; i++) {
+    rolls.push(Math.floor(Math.random() * sides) + 1);
+  }
+  var total = rolls.reduce(function(a, b) { return a + b; }, 0) + mod;
+  return { count: count, sides: sides, mod: mod, rolls: rolls, total: total };
+}
+
+// ---------- MAPA HEX (canvas) ----------
+function initMapCanvas() {
+  var canvas = document.getElementById('battleMapCanvas');
+  if (!canvas) return;
+  var rect = canvas.parentElement.getBoundingClientRect();
+  var width = Math.min(rect.width - 20, 500);
+  canvas.width = width;
+  canvas.height = width * 0.75;
+  canvas.style.width = width + 'px';
+  canvas.style.height = (width * 0.75) + 'px';
+  
+  canvas.addEventListener('mousedown', onMapMouseDown);
+  canvas.addEventListener('mousemove', onMapMouseMove);
+  canvas.addEventListener('mouseup', onMapMouseUp);
+  canvas.addEventListener('mouseleave', onMapMouseUp);
+  
+  renderMap();
+}
+
+function toggleMapVisibility() {
+  mapVisible = !mapVisible;
+  var wrap = document.getElementById('battleMapWrap');
+  var btn = document.getElementById('battleToggleMap');
+  if (wrap) wrap.style.display = mapVisible ? 'block' : 'none';
+  if (btn) btn.textContent = mapVisible ? 'Ukryj mapę' : 'Pokaż mapę';
+  if (mapVisible) { renderMap(); renderTray(); }
+  saveBattleState();
+}
+
+function renderMap() {
+  var canvas = document.getElementById('battleMapCanvas');
+  if (!canvas || !mapVisible) return;
+  var ctx = canvas.getContext('2d');
+  var w = canvas.width;
+  var h = canvas.height;
+  
+  ctx.clearRect(0, 0, w, h);
+  
+  // Tło
+  var grad = ctx.createRadialGradient(w/2, h/2, 10, w/2, h/2, w/2);
+  grad.addColorStop(0, '#2a241a');
+  grad.addColorStop(1, '#121009');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+  
+  // Hex
+  var hexSize = Math.min(w, h) / 12;
+  var cols = 9;
+  var rows = 7;
+  var hexW = hexSize * 1.732;
+  var hexH = hexSize * 1.5;
+  var offsetX = (w - (cols - 0.5) * hexW) / 2;
+  var offsetY = (h - (rows - 0.5) * hexH) / 2;
+  
+  var positions = [];
+  for (var r = 0; r < rows; r++) {
+    for (var c = 0; c < cols; c++) {
+      var x = offsetX + c * hexW + (r % 2) * hexW / 2;
+      var y = offsetY + r * hexH * 0.75;
+      positions.push({ x: x, y: y, col: c, row: r });
+      
+      var hexX = c + (r % 2) * 0.5;
+      var hexY = r;
+      var occupant = combatants.find(function(com) {
+        return com.pos && com.pos.x === hexX && com.pos.y === hexY && com.hp > 0;
+      });
+      
+      drawHex(ctx, x, y, hexSize * 0.85, 
+        occupant ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.02)',
+        occupant ? 'rgba(201,162,75,0.2)' : 'rgba(255,255,255,0.05)'
+      );
+      
+      if (occupant) {
+        var color = getCombatantColor(occupant);
+        var radius = hexSize * 0.5;
+        var grad2 = ctx.createRadialGradient(x - radius*0.2, y - radius*0.2, 2, x, y, radius);
+        grad2.addColorStop(0, lightenColor(color, 30));
+        grad2.addColorStop(1, color);
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fillStyle = grad2;
+        ctx.fill();
+        ctx.strokeStyle = selectedToken === occupant.id ? '#e9cd85' : 'rgba(255,255,255,0.3)';
+        ctx.lineWidth = selectedToken === occupant.id ? 3 : 1.5;
+        ctx.stroke();
+        ctx.fillStyle = '#1b170f';
+        ctx.font = (hexSize * 0.35) + 'px JetBrains Mono, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(occupant.name.substring(0, 2).toUpperCase(), x, y + 1);
+      }
+    }
+  }
+  
+  mapHexCache = { positions: positions, hexSize: hexSize };
+}
+
+function drawHex(ctx, x, y, size, fill, stroke) {
+  ctx.beginPath();
+  for (var i = 0; i < 6; i++) {
+    var angle = Math.PI / 3 * i + Math.PI / 6;
+    var px = x + size * Math.cos(angle);
+    var py = y + size * Math.sin(angle);
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 0.5; ctx.stroke(); }
+}
+
+function lightenColor(color, amount) {
+  var r = parseInt(color.slice(1,2), 16) * 17;
+  var g = parseInt(color.slice(2,3), 16) * 17;
+  var b = parseInt(color.slice(3,4), 16) * 17;
+  if (color.length === 7) {
+    r = parseInt(color.slice(1,3), 16);
+    g = parseInt(color.slice(3,5), 16);
+    b = parseInt(color.slice(5,7), 16);
+  }
+  r = Math.min(255, r + amount);
+  g = Math.min(255, g + amount);
+  b = Math.min(255, b + amount);
+  return 'rgb(' + r + ',' + g + ',' + b + ')';
+}
+
+function renderTray() {
+  var tray = document.getElementById('battleMapTray');
+  if (!tray) return;
+  var unplaced = combatants.filter(function(c) {
+    return c.hp > 0 && (!c.pos || c.pos.x === undefined || c.pos.x === null);
+  });
+  if (unplaced.length === 0) {
+    tray.innerHTML = '<span style="color:var(--ink-faint);font-size:0.7rem;font-style:italic;">Wszyscy na mapie</span>';
+    return;
+  }
+  tray.innerHTML = unplaced.map(function(c) {
+    var color = getCombatantColor(c);
+    var isSelected = selectedToken === c.id;
+    return '<div class="battle-tray-token ' + (isSelected ? 'selected' : '') + '" data-id="' + c.id + '" style="background:' + color + ';">' + c.name.substring(0,2).toUpperCase() + '</div>';
+  }).join('');
+  tray.querySelectorAll('.battle-tray-token').forEach(function(el) {
+    el.addEventListener('click', function() {
+      selectedToken = (selectedToken === this.dataset.id) ? null : this.dataset.id;
+      renderMap();
+    });
+  });
+}
+
+// ---------- MAPA – EVENTY ----------
+var isDragging = false;
+var dragTokenId = null;
+var mapHexCache = {};
+
+function onMapMouseDown(e) {
+  var canvas = document.getElementById('battleMapCanvas');
+  if (!canvas) return;
+  var rect = canvas.getBoundingClientRect();
+  var scaleX = canvas.width / rect.width;
+  var scaleY = canvas.height / rect.height;
+  var mx = (e.clientX - rect.left) * scaleX;
+  var my = (e.clientY - rect.top) * scaleY;
+  
+  var hit = findTokenAt(mx, my);
+  if (hit) {
+    isDragging = true;
+    dragTokenId = hit.id;
+    selectedToken = hit.id;
+    renderMap();
+    return;
+  }
+  
+  if (selectedToken) {
+    var hex = findHexAt(mx, my);
+    if (hex) {
+      var c = getCombatant(selectedToken);
+      if (c) {
+        var occ = combatants.find(function(com) {
+          return com.pos && com.pos.x === hex.x && com.pos.y === hex.y && com.id !== selectedToken && com.hp > 0;
+        });
+        if (!occ) {
+          if (!c.pos) c.pos = {};
+          c.pos.x = hex.x;
+          c.pos.y = hex.y;
+          selectedToken = null;
+          renderMap();
+          saveBattleState();
+        }
+      }
+    }
+  }
+}
+
+function onMapMouseMove(e) {
+  if (!isDragging || !dragTokenId) return;
+  var canvas = document.getElementById('battleMapCanvas');
+  if (!canvas) return;
+  var rect = canvas.getBoundingClientRect();
+  var scaleX = canvas.width / rect.width;
+  var scaleY = canvas.height / rect.height;
+  var mx = (e.clientX - rect.left) * scaleX;
+  var my = (e.clientY - rect.top) * scaleY;
+  
+  var hex = findHexAt(mx, my);
+  if (hex) {
+    var c = getCombatant(dragTokenId);
+    if (c) {
+      var occ = combatants.find(function(com) {
+        return com.pos && com.pos.x === hex.x && com.pos.y === hex.y && com.id !== dragTokenId && com.hp > 0;
+      });
+      if (!occ) {
+        if (!c.pos) c.pos = {};
+        c.pos.x = hex.x;
+        c.pos.y = hex.y;
+        renderMap();
+      }
+    }
+  }
+}
+
+function onMapMouseUp(e) {
+  if (isDragging) {
+    isDragging = false;
+    dragTokenId = null;
+    saveBattleState();
+    renderMap();
+  }
+}
+
+function findTokenAt(mx, my) {
+  var canvas = document.getElementById('battleMapCanvas');
+  if (!canvas) return null;
+  var hexSize = mapHexCache.hexSize || 20;
+  var radius = hexSize * 0.5;
+  var positions = mapHexCache.positions || [];
+  for (var i = 0; i < positions.length; i++) {
+    var pos = positions[i];
+    var dx = mx - pos.x;
+    var dy = my - pos.y;
+    if (dx*dx + dy*dy < radius*radius) {
+      var hexX = pos.col + (pos.row % 2) * 0.5;
+      var hexY = pos.row;
+      var occupant = combatants.find(function(c) {
+        return c.pos && c.pos.x === hexX && c.pos.y === hexY && c.hp > 0;
+      });
+      if (occupant) return occupant;
+    }
+  }
+  return null;
+}
+
+function findHexAt(mx, my) {
+  var positions = mapHexCache.positions || [];
+  var hexSize = mapHexCache.hexSize || 20;
+  var radius = hexSize * 0.85;
+  for (var i = 0; i < positions.length; i++) {
+    var pos = positions[i];
+    var dx = mx - pos.x;
+    var dy = my - pos.y;
+    if (dx*dx + dy*dy < radius*radius) {
+      var hexX = pos.col + (pos.row % 2) * 0.5;
+      var hexY = pos.row;
+      return { x: hexX, y: hexY };
+    }
+  }
+  return null;
+}
+
+// ---------- DODAWANIE ----------
+function openAddCombatantModal() {
+  var modal = document.getElementById('battleActionModal');
+  var inner = document.getElementById('battleActionInner');
+  if (!modal || !inner) return;
+  modal.querySelector('.battle-modal-content').style.setProperty('--m-accent', 'var(--gold)');
+  
+  inner.innerHTML = `
+    <div class="battle-modal-head"><h2>➕ Dodaj uczestnika</h2></div>
+    <div class="battle-modal-body">
+      <div class="battle-form-grid">
+        <div class="battle-field"><label>Nazwa</label><input type="text" id="bf-name"></div>
+        <div class="battle-field"><label>Inicjatywa</label><input type="number" id="bf-init"></div>
+        <div class="battle-field"><label>HP (max)</label><input type="number" id="bf-hp" value="10"></div>
+        <div class="battle-field"><label>KP (AC)</label><input type="number" id="bf-ac" value="10"></div>
+        <div class="battle-field"><label>Rola</label>
+          <select id="bf-role">
+            <option value="Gracz">🧙 Gracz</option>
+            <option value="Companion">🐾 Companion</option>
+            <option value="Wróg" selected>⚔️ Wróg</option>
+            <option value="NPC">📜 NPC</option>
+          </select>
+        </div>
+        <div class="battle-field"><label>Awatar</label><input type="text" id="bf-avatar" value="⚔️"></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <button class="battle-btn primary" id="bf-confirm" style="flex:1;justify-content:center;">✓ Dodaj</button>
+        <button class="battle-btn" id="bf-cancel" style="flex:1;justify-content:center;">Anuluj</button>
+      </div>
+    </div>
+  `;
+  modal.classList.add('active');
+  document.body.style.overflow = 'hidden';
+  
+  document.getElementById('bf-confirm').addEventListener('click', function() {
+    var name = document.getElementById('bf-name').value.trim();
+    if (!name) { alert('Podaj nazwę!'); return; }
+    combatants.push({
+      id: newId(),
+      name: name,
+      init: parseInt(document.getElementById('bf-init').value) || 0,
+      hp: parseInt(document.getElementById('bf-hp').value) || 10,
+      maxHp: parseInt(document.getElementById('bf-hp').value) || 10,
+      tempHp: 0,
+      ac: parseInt(document.getElementById('bf-ac').value) || 10,
+      role: document.getElementById('bf-role').value,
+      avatar: document.getElementById('bf-avatar').value.trim() || '⚔️',
+      conditions: [],
+      conditionTimers: {},
+      flags: { action: false, bonus: false, reaction: false, move: false },
+      attacks: [],
+      spells: [],
+      pos: { x: null, y: null }
+    });
+    addBattleLog('➕ ' + name + ' dołącza do walki!');
+    closeActionModal();
+    renderBattle();
+    saveBattleState();
+    playSound('add');
+  });
+  document.getElementById('bf-cancel').addEventListener('click', closeActionModal);
+}
+
+function openAddFromPartyPopup() {
+  if (typeof players === 'undefined' || !players || players.length === 0) {
+    alert('Dodaj najpierw postacie do "Postaci"!');
+    return;
+  }
+  var modal = document.getElementById('battleActionModal');
+  var inner = document.getElementById('battleActionInner');
+  if (!modal || !inner) return;
+  
+  var listItems = players.map(function(p, i) {
+    var initVal = Math.floor(Math.random() * 20) + 1;
+    return '<div style="display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--hairline-soft);">' +
+      '<input type="checkbox" class="bf-party-check" data-index="' + i + '" checked>' +
+      '<span style="flex:1;font-family:var(--font-cinzel);font-size:0.85rem;color:var(--gold-bright);">' + p.name + '</span>' +
+      '<span style="font-size:0.7rem;color:var(--ink-dim);">❤️ ' + p.hp + '/' + p.maxHp + '</span>' +
+      '<input type="number" class="bf-party-init" data-index="' + i + '" value="' + initVal + '" style="width:50px;background:var(--ink-dark);border:1px solid var(--hairline-soft);color:var(--parchment);padding:3px 4px;font-family:var(--font-mono);font-size:0.7rem;clip-path:polygon(3px 0,100% 0,100% calc(100% - 3px),calc(100% - 3px) 100%,0 100%,0 3px);outline:none;">' +
+    '</div>';
+  }).join('');
+  
+  inner.innerHTML = `
+    <div class="battle-modal-head"><h2>👥 Dodaj z bazy</h2></div>
+    <div class="battle-modal-body">
+      <div style="max-height:200px;overflow-y:auto;">${listItems}</div>
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <button class="battle-btn primary" id="bf-party-confirm" style="flex:1;justify-content:center;">✓ Dodaj zaznaczonych</button>
+        <button class="battle-btn" id="bf-party-cancel" style="flex:1;justify-content:center;">Anuluj</button>
+      </div>
+    </div>
+  `;
+  modal.classList.add('active');
+  
+  document.getElementById('bf-party-confirm').addEventListener('click', function() {
+    var checked = document.querySelectorAll('.bf-party-check:checked');
+    if (checked.length === 0) { alert('Zaznacz co najmniej jedną postać!'); return; }
+    checked.forEach(function(cb) {
+      var idx = parseInt(cb.dataset.index);
+      var player = players[idx];
+      if (!player || player.hp <= 0) return;
+      var exists = combatants.some(function(c) { return c.name === player.name && c.role === player.role; });
+      if (exists) return;
+      var initInput = document.querySelector('.bf-party-init[data-index="' + idx + '"]');
+      var initVal = initInput ? parseInt(initInput.value) || 0 : 0;
+      combatants.push({
+        id: newId(),
+        name: player.name,
+        init: initVal,
+        hp: player.hp,
+        maxHp: player.maxHp,
+        tempHp: 0,
+        ac: player.ac || 10,
+        role: player.role || 'Gracz',
+        avatar: player.avatar || '🧙',
+        conditions: [],
+        conditionTimers: {},
+        flags: { action: false, bonus: false, reaction: false, move: false },
+        attacks: [],
+        spells: player.spells || [],
+        pos: { x: null, y: null }
+      });
+    });
+    closeActionModal();
+    renderBattle();
+    saveBattleState();
+    playSound('add');
+  });
+  document.getElementById('bf-party-cancel').addEventListener('click', closeActionModal);
+}
+
+function openAddMonsterModal() {
+  if (typeof MONSTERS === 'undefined' || !MONSTERS || MONSTERS.length === 0) {
+    alert('Bestiariusz jest pusty!');
+    return;
+  }
+  var modal = document.getElementById('battleActionModal');
+  var inner = document.getElementById('battleActionInner');
+  if (!modal || !inner) return;
+  
+  var list = MONSTERS.slice(0, 25).map(function(m) {
+    var crDisplay = Number.isInteger(m.cr) ? m.cr : m.cr.toFixed(1);
+    return '<button class="battle-monster-btn" data-name="' + m.name.replace(/'/g, "\\'") + '" data-cr="' + m.cr + '" data-hp="' + (m.hp || 20) + '" data-ac="' + (m.ac || 10) + '" style="background:var(--panel);border:1px solid var(--hairline-soft);padding:8px 12px;cursor:pointer;text-align:left;color:inherit;font-family:inherit;transition:all 0.2s;clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px);width:100%;margin-bottom:4px;">' +
+      '<div style="font-family:var(--font-cinzel);color:var(--gold-bright);font-size:0.85rem;">' + m.name + '</div>' +
+      '<div style="font-size:0.7rem;color:var(--ink-dim);">CR ' + crDisplay + ' · HP ' + (m.hp || 20) + ' · KP ' + (m.ac || 10) + '</div>' +
+    '</button>';
+  }).join('');
+  
+  inner.innerHTML = `
+    <div class="battle-modal-head"><h2>🐉 Dodaj potwora</h2></div>
+    <div class="battle-modal-body">
+      <div style="max-height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;">${list}</div>
+      <button class="battle-btn" id="monster-cancel" style="width:100%;justify-content:center;margin-top:10px;">Anuluj</button>
+    </div>
+  `;
+  modal.classList.add('active');
+  
+  inner.querySelectorAll('.battle-monster-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var name = this.dataset.name;
+      var hp = parseInt(this.dataset.hp) || 20;
+      var ac = parseInt(this.dataset.ac) || 10;
+      var cr = parseFloat(this.dataset.cr) || 1;
+      var exists = combatants.some(function(c) { return c.name === name && c.role === 'Wróg'; });
+      var finalName = name;
+      if (exists) {
+        var count = combatants.filter(function(c) { return c.name.startsWith(name); }).length + 1;
+        finalName = name + ' ' + count;
+      }
+      var initVal = Math.floor(Math.random() * 20) + 1 + Math.floor(cr / 2);
+      combatants.push({
+        id: newId(),
+        name: finalName,
+        init: initVal,
+        hp: hp,
+        maxHp: hp,
+        tempHp: 0,
+        ac: ac,
+        role: 'Wróg',
+        avatar: '🐉',
+        conditions: [],
+        conditionTimers: {},
+        flags: { action: false, bonus: false, reaction: false, move: false },
+        attacks: [],
+        spells: [],
+        pos: { x: null, y: null }
+      });
+      addBattleLog('🐉 ' + finalName + ' dołącza do walki! (Inicjatywa: ' + initVal + ')');
+      closeActionModal();
+      renderBattle();
+      saveBattleState();
+      playSound('add');
+    });
+  });
+  document.getElementById('monster-cancel').addEventListener('click', closeActionModal);
+}
+
+// ---------- LOG ----------
+function addBattleLog(msg) {
+  battleLog.unshift({ round: round, msg: msg });
+  if (battleLog.length > 100) battleLog.pop();
+  renderBattleLog();
+}
+
+function renderBattleLog() {
+  var container = document.getElementById('battleLogList');
+  if (!container) return;
+  if (battleLog.length === 0) {
+    container.innerHTML = '<div class="battle-log-entry" style="font-style:italic;">Walka jeszcze się nie zaczęła...</div>';
+    return;
+  }
+  container.innerHTML = battleLog.slice(0, 30).map(function(entry) {
+    return '<div class="battle-log-entry"><span class="rnd">R' + entry.round + '</span> ' + entry.msg + '</div>';
+  }).join('');
+}
+
+// ---------- USUWANIE ----------
+function removeCombatantById(id) {
+  combatants = combatants.filter(function(c) { return c.id !== id; });
+  if (currentTurn >= combatants.length) currentTurn = 0;
+  renderBattle();
+  saveBattleState();
+}
+
+// ---------- WIDOK ----------
+function toggleViewMode() {
+  viewMode = (viewMode === 'gm') ? 'player' : 'gm';
+  var btn = document.getElementById('battleViewToggle');
+  if (btn) {
+    btn.textContent = viewMode === 'gm' ? '👁 Widok: MG' : '🧙 Widok: Gracz';
+  }
+  if (viewMode === 'player' && !controlledCharacterId) {
+    var firstPC = combatants.find(function(c) { return c.role === 'Gracz'; });
+    if (firstPC) controlledCharacterId = firstPC.id;
+  }
+  renderBattle();
+  saveBattleState();
+}
+
+// ---------- ZAPIS ----------
+function saveBattleState() {
+  try {
+    localStorage.setItem('crux_battle_state', JSON.stringify({
+      combatants: combatants,
+      currentTurn: currentTurn,
+      round: round,
+      combatStarted: combatStarted,
+      battleLog: battleLog,
+      viewMode: viewMode,
+      controlledCharacterId: controlledCharacterId,
+      uidCounter: uidCounter
+    }));
+  } catch(e) {}
+}
+
+function loadBattleState() {
+  try {
+    var raw = localStorage.getItem('crux_battle_state');
+    if (!raw) return false;
+    var data = JSON.parse(raw);
+    combatants = data.combatants || [];
+    currentTurn = data.currentTurn || 0;
+    round = data.round || 1;
+    combatStarted = data.combatStarted || false;
+    battleLog = data.battleLog || [];
+    viewMode = data.viewMode || 'gm';
+    controlledCharacterId = data.controlledCharacterId || null;
+    uidCounter = data.uidCounter || 1;
+    return true;
+  } catch(e) { return false; }
+}
+
+// ---------- EKSPORT ----------
+window.initBattleUI = initBattleUI;
+window.renderBattle = renderBattle;
+window.addBattleLog = addBattleLog;
+window.getCombatant = getCombatant;
+window.applyDamage = applyDamage;
+window.applyHeal = applyHeal;
+window.removeCombatantById = removeCombatantById;
+window.playSound = playSound;
+window.toggleViewMode = toggleViewMode;
+
+// ---------- AUTO-START ----------
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', function() {
+    initBattleUI();
+  });
+} else {
+  initBattleUI();
+}
