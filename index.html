@@ -26,7 +26,7 @@
       <div class="raven">🐦‍⬛</div>
     </div>
     <h1>CRUX Toolkit</h1>
-    <p class="subtitle"><span class="highlight">ASYSTENT DLA BIEDNEJ DRUŻYNY V33 Fight Q</span></p>
+    <p class="subtitle"><span class="highlight">ASYSTENT DLA BIEDNEJ DRUŻYNY V34 MAPA Q</span></p>
     <div class="hex-deco"><span></span><span></span><span></span></div>
   </header>
 
@@ -242,19 +242,6 @@
         </div>
         <div id="battleInitList"></div>
 
-        <!-- MAPA HEX -->
-        <div class="battle-map-section">
-          <div class="battle-col-head" style="margin-top:16px;">
-            <h4>🗺 Mapa Hex</h4>
-            <button class="battle-btn small" id="battleToggleMap">Pokaż mapę</button>
-          </div>
-          <div id="battleMapWrap" style="display:none;">
-            <div class="battle-map-tray" id="battleMapTray"></div>
-            <canvas id="battleMapCanvas"></canvas>
-          </div>
-        </div>
-      </div>
-
       <!-- PRAWA KOLUMNA – PANELE -->
       <div class="battle-side-col">
         <!-- RZUTY -->
@@ -293,6 +280,123 @@
     </div>
 
   </div>
+  <!-- ===== PANEL MAPY (ZWIJANY) ===== -->
+<div class="battlemap-collapsible">
+    <button class="battlemap-toggle" id="battlemapToggle">
+    <span>🗺️ Mapa Pola Bitwy <span class="badge" id="battlemapBadge">0 żetonów</span></span>
+    <span class="toggle-icon">▼</span>
+</button>
+    <div class="battlemap-container" id="battlemapContainer">
+        <!-- Toolbar -->
+        <div class="battlemap-toolbar" id="battlemapToolbar">
+            <span class="lbl">Narzędzie:</span>
+            <button class="battlemap-btn active" data-tool="token">👆 Żetony <span class="shortcut">[T]</span></button>
+            <button class="battlemap-btn" data-tool="wall">🧱 Ściana <span class="shortcut">[W]</span></button>
+            <button class="battlemap-btn" data-tool="diff">🌿 Teren <span class="shortcut">[D]</span></button>
+            <button class="battlemap-btn" data-tool="spell">✨ Zaklęcie <span class="shortcut">[S]</span></button>
+            <button class="battlemap-btn" data-tool="ruler">📏 Miarka <span class="shortcut">[R]</span></button>
+            <button class="battlemap-btn" data-tool="erase">🧹 Gumka <span class="shortcut">[E]</span></button>
+
+            <span class="sep"></span>
+
+            <span class="lbl conf-shape" style="display:none;">Kształt:</span>
+            <select class="battlemap-btn conf-shape" id="battlemapShapeSelect" style="display:none;background:var(--bg);border:1px solid var(--hairline-soft);color:var(--gold-bright);padding:4px 8px;font-family:var(--font-mono);font-size:0.55rem;outline:none;cursor:pointer;">
+                <option value="single">Pojedynczy</option>
+                <option value="sphere">Sfera</option>
+                <option value="cube" selected>Sześcian</option>
+                <option value="cylinder">Cylinder</option>
+                <option value="cone">Stożek</option>
+                <option value="line">Linia</option>
+            </select>
+
+            <span class="lbl conf-shape" style="display:none;">Rozmiar:</span>
+            <select class="battlemap-btn conf-shape" id="battlemapSizeSelect" style="display:none;background:var(--bg);border:1px solid var(--hairline-soft);color:var(--gold-bright);padding:4px 8px;font-family:var(--font-mono);font-size:0.55rem;outline:none;cursor:pointer;">
+                <option value="5">5 ft</option>
+                <option value="10">10 ft</option>
+                <option value="15">15 ft</option>
+                <option value="20" selected>20 ft</option>
+                <option value="30">30 ft</option>
+                <option value="40">40 ft</option>
+                <option value="60">60 ft</option>
+            </select>
+
+            <span class="lbl conf-dir" style="display:none;">Kierunek:</span>
+            <select class="battlemap-btn conf-dir" id="battlemapDirSelect" style="display:none;background:var(--bg);border:1px solid var(--hairline-soft);color:var(--gold-bright);padding:4px 8px;font-family:var(--font-mono);font-size:0.55rem;outline:none;cursor:pointer;">
+                <option value="0">↑ N</option>
+                <option value="1">↗ NE</option>
+                <option value="2">↘ SE</option>
+                <option value="3">↓ S</option>
+                <option value="4">↙ SW</option>
+                <option value="5">↖ NW</option>
+            </select>
+
+            <span class="lbl conf-diff" style="display:none;">Typ:</span>
+            <select class="battlemap-btn conf-diff" id="battlemapDiffSelect" style="display:none;background:var(--bg);border:1px solid var(--hairline-soft);color:var(--gold-bright);padding:4px 8px;font-family:var(--font-mono);font-size:0.55rem;outline:none;cursor:pointer;">
+                <option value="undergrowth">Roślinność</option>
+                <option value="rubble">Gruz</option>
+                <option value="water">Woda/Błoto</option>
+                <option value="ice">Lód</option>
+            </select>
+
+            <span class="sep"></span>
+
+            <button class="battlemap-btn" id="battlemapToggleLos">👁️ LoS</button>
+            <button class="battlemap-btn" id="battlemapZoomOut">🔍-</button>
+            <button class="battlemap-btn" id="battlemapZoomReset">1:1</button>
+            <button class="battlemap-btn" id="battlemapZoomIn">🔍+</button>
+            <button class="battlemap-btn" id="battlemapClearMap">🗑️ Żetony</button>
+            <button class="battlemap-btn" id="battlemapClearTerrain">🧹 Teren</button>
+        </div>
+
+        <!-- Tray z żetonami do rozstawienia -->
+        <div class="battlemap-tray" id="battlemapTray">
+            <span class="battlemap-tray-empty">Ładowanie...</span>
+        </div>
+
+        <!-- Mapa -->
+        <div class="battlemap-frame" id="battlemapFrame">
+            <div id="battlemapGrid" style="width:100%;height:100%;"></div>
+        </div>
+
+        <!-- Lista obszarów -->
+        <div style="margin-top:12px;background:var(--panel);border:1px solid var(--hairline-soft);padding:12px;max-height:150px;overflow-y:auto;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);">
+            <div style="font-family:var(--font-cinzel);font-size:0.75rem;color:var(--gold);margin-bottom:8px;">📋 Aktywne obszary</div>
+            <div id="battlemapAreaList"></div>
+        </div>
+
+        <div style="font-size:0.6rem;color:var(--ink-faint);margin-top:8px;text-align:center;">
+            💡 <b>Wskazówki:</b> Dwuklik na żeton = edycja • Spacja + klik = ping • T/W/D/S/R/E = skróty
+        </div>
+    </div>
+</div>
+
+<!-- ===== MODAL EDYCJI ŻETONU ===== -->
+<div class="battlemap-modal-backdrop" id="battlemapTokenModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:1100;padding:16px;">
+    <div style="background:var(--bg);border:1px solid var(--gold);width:100%;max-width:460px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,0.9);clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);">
+        <h4 style="font-family:var(--font-cinzel);color:var(--gold);margin-bottom:16px;">✎ Edytuj Żeton</h4>
+        <div class="field"><label>Grafika (URL)</label><input type="text" id="bmEditImg" placeholder="https://..." style="width:100%;background:var(--panel);border:1px solid var(--hairline-soft);color:var(--ink);padding:8px 10px;font-family:var(--font-garamond);font-size:14px;outline:none;"></div>
+        <div class="field"><label>Rozmiar</label>
+            <select id="bmEditSize" style="width:100%;background:var(--panel);border:1px solid var(--hairline-soft);color:var(--ink);padding:8px 10px;font-family:var(--font-garamond);font-size:14px;outline:none;">
+                <option value="1">Średni / Mały (1 hex)</option>
+                <option value="2">Duży (3 hexy)</option>
+                <option value="3">Ogromny (7 hexów)</option>
+                <option value="4">Gigantyczny (19 hexów)</option>
+            </select>
+        </div>
+        <div class="field"><label>Promień Aury (ft)</label><input type="number" id="bmEditAura" value="0" min="0" step="5" style="width:100%;background:var(--panel);border:1px solid var(--hairline-soft);color:var(--ink);padding:8px 10px;font-family:var(--font-garamond);font-size:14px;outline:none;"></div>
+        <div class="field"><label>Elewacja (ft)</label><input type="number" id="bmEditElev" value="0" step="5" style="width:100%;background:var(--panel);border:1px solid var(--hairline-soft);color:var(--ink);padding:8px 10px;font-family:var(--font-garamond);font-size:14px;outline:none;"></div>
+        <div class="field"><label>HP (aktualne / max)</label>
+            <div style="display:flex;gap:8px;">
+                <input type="number" id="bmEditHP" placeholder="HP" style="flex:1;background:var(--panel);border:1px solid var(--hairline-soft);color:var(--ink);padding:8px 10px;font-family:var(--font-garamond);font-size:14px;outline:none;">
+                <input type="number" id="bmEditMaxHP" placeholder="Max HP" style="flex:1;background:var(--panel);border:1px solid var(--hairline-soft);color:var(--ink);padding:8px 10px;font-family:var(--font-garamond);font-size:14px;outline:none;">
+            </div>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:20px;">
+            <button class="btn primary" style="flex:1;justify-content:center;" id="bmSaveToken">✓ Zapisz</button>
+            <button class="btn" style="flex:1;justify-content:center;" id="bmCancelToken">Anuluj</button>
+        </div>
+    </div>
+</div>
 </section>
 
 <!-- MODAL: AKCJE -->
@@ -1210,6 +1314,27 @@
   </div>
 </div>
 
+<script>
+// Inicjalizacja toggle mapy po załadowaniu
+document.addEventListener('DOMContentLoaded', function() {
+    var toggleBtn = document.getElementById('battlemapToggle');
+    if (toggleBtn) {
+        toggleBtn.addEventListener('click', function() {
+            if (typeof BATTLEMAP !== 'undefined' && BATTLEMAP.toggle) {
+                BATTLEMAP.toggle();
+            } else {
+                // Fallback - ręczne przełączanie
+                var container = document.getElementById('battlemapContainer');
+                if (container) {
+                    container.classList.toggle('open');
+                    this.classList.toggle('open');
+                }
+            }
+        });
+    }
+});
+</script>
+
 <!-- ===== SKRYPTY ===== -->
 <script src="js/config/data.js"></script>
 <script src="js/core/navigation.js"></script>
@@ -1225,14 +1350,13 @@
 <script src="js/modules/spellbook.js"></script>
 <script src="js/modules/players.js"></script>
 <script src="js/modules/combat.js"></script>
-<script src="js/modules/monster-api.js"></script> 
+<script src="js/modules/monster-api.js"></script>
 <script src="js/modules/monsters.js"></script>
 <script src="js/modules/info.js"></script>
+<script src="js/modules/grimoire.js"></script>
+<script src="js/modules/battlemap.js"></script>  <!-- <-- DODAJ TUTAJ -->
 <script src="js/ui/canvas.js"></script>
 <script src="js/ui/render.js"></script>
-<script src="js/modules/grimoire.js"></script>
-<script src="js/modules/info.js"></script>
-<!--<script src="js/modules/spellbook-loader.js"></script>-->
 <script src="js/app.js"></script>
 </body>
 </html>

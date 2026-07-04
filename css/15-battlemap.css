@@ -1,0 +1,504 @@
+/* ============================================================
+   15 - BATTLEMAP - ZAAWANSOWANA MAPA HEX
+   ============================================================ */
+
+/* ---------- KONTENER MAPY ---------- */
+.battlemap-collapsible {
+    margin-top: 24px;
+    border: 1px solid var(--hairline);
+    background: var(--panel);
+    clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+    overflow: hidden;
+}
+
+.battlemap-toggle {
+    width: 100%;
+    padding: 14px 20px;
+    font-family: var(--font-cinzel);
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    background: transparent;
+    color: var(--gold);
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: background 0.25s ease;
+    touch-action: manipulation;
+}
+
+.battlemap-toggle:hover {
+    background: rgba(201, 162, 75, 0.06);
+}
+
+.battlemap-toggle .toggle-icon {
+    font-size: 1.2rem;
+    transition: transform 0.3s ease;
+}
+
+.battlemap-toggle.open .toggle-icon {
+    transform: rotate(180deg);
+}
+
+.battlemap-toggle .badge {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    color: var(--ink-faint);
+    background: rgba(0, 0, 0, 0.3);
+    padding: 2px 12px;
+    border: 1px solid var(--hairline-soft);
+    clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+    margin-left: 12px;
+}
+
+.battlemap-container {
+    display: none;
+    padding: 16px 16px 20px;
+    border-top: 1px solid var(--hairline-soft);
+}
+
+.battlemap-container.open {
+    display: block;
+}
+
+/* ---------- MAP TOOLBAR ---------- */
+.battlemap-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 8px 12px;
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid var(--hairline-soft);
+    margin-bottom: 12px;
+    clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+}
+
+.battlemap-toolbar .lbl {
+    font-family: var(--font-mono);
+    font-size: 0.55rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin-right: 4px;
+}
+
+.battlemap-toolbar .sep {
+    width: 1px;
+    height: 24px;
+    background: var(--hairline-soft);
+    margin: 0 4px;
+}
+
+.battlemap-btn {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    background: transparent;
+    color: var(--ink-dim);
+    border: 1px solid var(--hairline-soft);
+    padding: 6px 10px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+    touch-action: manipulation;
+    white-space: nowrap;
+    font-size: 0.6rem;
+}
+
+.battlemap-btn:hover {
+    border-color: var(--gold);
+    color: var(--gold-bright);
+}
+
+.battlemap-btn.active {
+    background: rgba(201, 162, 75, 0.14);
+    border-color: var(--gold);
+    color: var(--gold-bright);
+}
+
+.battlemap-btn .shortcut {
+    font-size: 0.45rem;
+    opacity: 0.5;
+    margin-left: 3px;
+}
+
+.battlemap-btn.conf-shape,
+.battlemap-btn.conf-diff,
+.battlemap-btn.conf-dir {
+    display: none;
+}
+
+.battlemap-btn.conf-shape.visible,
+.battlemap-btn.conf-diff.visible,
+.battlemap-btn.conf-dir.visible {
+    display: inline-flex;
+}
+
+/* ---------- TRAYK ---------- */
+.battlemap-tray {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 8px 10px;
+    background: rgba(0, 0, 0, 0.2);
+    border: 1px dashed var(--hairline-soft);
+    margin-bottom: 10px;
+    min-height: 44px;
+    clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+    align-items: center;
+}
+
+.battlemap-tray-empty {
+    font-size: 0.7rem;
+    color: var(--ink-faint);
+    font-style: italic;
+}
+
+.battlemap-tray-token {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 0.55rem;
+    font-weight: 700;
+    color: #1b170f;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background-size: cover;
+    background-position: center;
+    flex-shrink: 0;
+}
+
+.battlemap-tray-token:hover {
+    transform: translateY(-2px);
+}
+
+.battlemap-tray-token.selected {
+    box-shadow: 0 0 0 3px var(--gold-bright);
+    transform: scale(1.1);
+}
+
+/* ---------- RAMKA MAPY ---------- */
+.battlemap-frame {
+    background: radial-gradient(ellipse at 50% 0%, rgba(201, 162, 75, 0.06), transparent 70%), var(--bg);
+    border: 1px solid var(--hairline);
+    overflow: hidden;
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+    position: relative;
+    width: 100%;
+    height: 60vh;
+    min-height: 400px;
+    clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+}
+
+.battlemap-frame:active:not(.tool-ruler):not(.tool-draw) {
+    cursor: grabbing;
+}
+
+.battlemap-frame svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* ---------- ELEMENTY SVG ---------- */
+.battlemap-hex-cell {
+    fill: rgba(255, 255, 255, 0.025);
+    stroke: var(--hairline-soft);
+    stroke-width: 1.5;
+    cursor: pointer;
+    transition: stroke 0.15s ease;
+    pointer-events: all;
+}
+
+.battlemap-hex-cell:hover {
+    fill: rgba(201, 162, 75, 0.14);
+    stroke: var(--gold);
+}
+
+.battlemap-hex-coord {
+    font-family: var(--font-mono);
+    font-size: 7px;
+    fill: var(--ink-faint);
+    pointer-events: none;
+    opacity: 0.4;
+    text-anchor: middle;
+    dominant-baseline: central;
+}
+
+.battlemap-reach-hex {
+    fill: rgba(79, 153, 214, 0.15);
+    stroke: rgba(79, 153, 214, 0.5);
+    pointer-events: none;
+}
+
+.battlemap-area-group {
+    pointer-events: none;
+}
+
+.battlemap-area-fill {
+    stroke: none;
+}
+
+.battlemap-area-border {
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    fill: none;
+}
+
+.battlemap-area-group.pulse {
+    animation: battlemapPulse 6s infinite ease-in-out;
+}
+
+@keyframes battlemapPulse {
+    0%, 85% { filter: brightness(1); opacity: 0.85; }
+    92% { filter: brightness(1.5); opacity: 1; }
+    100% { filter: brightness(1); opacity: 0.85; }
+}
+
+.battlemap-area-type-spell .battlemap-area-fill {
+    fill: rgba(143, 110, 212, 0.25);
+}
+.battlemap-area-type-spell .battlemap-area-border {
+    stroke: rgba(143, 110, 212, 0.9);
+    stroke-dasharray: 6 4;
+}
+.battlemap-area-type-wall .battlemap-area-fill {
+    fill: #292723;
+}
+.battlemap-area-type-wall .battlemap-area-border {
+    stroke: #121009;
+    stroke-width: 5;
+}
+.battlemap-area-type-diff-undergrowth .battlemap-area-fill {
+    fill: rgba(90, 138, 74, 0.2);
+}
+.battlemap-area-type-diff-undergrowth .battlemap-area-border {
+    stroke: rgba(90, 138, 74, 0.8);
+}
+.battlemap-area-type-diff-rubble .battlemap-area-fill {
+    fill: rgba(140, 130, 110, 0.2);
+}
+.battlemap-area-type-diff-rubble .battlemap-area-border {
+    stroke: rgba(140, 130, 110, 0.8);
+}
+.battlemap-area-type-diff-water .battlemap-area-fill {
+    fill: rgba(58, 107, 140, 0.25);
+}
+.battlemap-area-type-diff-water .battlemap-area-border {
+    stroke: rgba(58, 107, 140, 0.8);
+}
+.battlemap-area-type-diff-ice .battlemap-area-fill {
+    fill: rgba(160, 210, 230, 0.2);
+}
+.battlemap-area-type-diff-ice .battlemap-area-border {
+    stroke: rgba(160, 210, 230, 0.8);
+}
+
+/* ---------- ŻETONY ---------- */
+.battlemap-token-footprint {
+    stroke: none;
+    pointer-events: none;
+    opacity: 0.25;
+}
+
+.battlemap-token-group {
+    cursor: pointer;
+    pointer-events: all;
+}
+
+.battlemap-token-ring {
+    fill: none;
+    stroke: transparent;
+    stroke-width: 3;
+    transition: stroke 0.2s;
+}
+
+.battlemap-token-group.selected .battlemap-token-ring {
+    stroke: var(--gold-bright);
+    animation: battlemapSelectPulse 1s ease-in-out infinite;
+}
+
+@keyframes battlemapSelectPulse {
+    0%, 100% { stroke-width: 3; opacity: 1; }
+    50% { stroke-width: 6; opacity: 0.6; }
+}
+
+.battlemap-token-disc {
+    stroke: rgba(255, 255, 255, 0.45);
+    stroke-width: 1.5;
+    pointer-events: none;
+}
+
+.battlemap-token-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    fill: #1b170f;
+    text-anchor: middle;
+    dominant-baseline: central;
+    pointer-events: none;
+}
+
+.battlemap-token-aura {
+    stroke-width: 2.5;
+    stroke-dasharray: 8 6;
+    pointer-events: none;
+    animation: battlemapAuraSpin 100s linear infinite;
+}
+
+@keyframes battlemapAuraSpin {
+    100% { transform: rotate(360deg); }
+}
+
+.battlemap-token-status {
+    pointer-events: none;
+}
+
+/* ---------- MIARKA ---------- */
+.battlemap-ruler-line {
+    stroke: var(--gold-bright);
+    stroke-width: 4;
+    stroke-dasharray: 8 6;
+    pointer-events: none;
+    filter: drop-shadow(0 0 4px #000);
+}
+
+.battlemap-ruler-text {
+    fill: var(--gold-bright);
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 700;
+    pointer-events: none;
+    filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.8));
+    text-anchor: middle;
+}
+
+/* ---------- PING ---------- */
+.battlemap-ping-circle {
+    fill: transparent;
+    stroke: var(--gold-bright);
+    pointer-events: none;
+    animation: battlemapPing 1.2s ease-out forwards;
+}
+
+@keyframes battlemapPing {
+    0% { r: 5; opacity: 1; stroke-width: 8; }
+    100% { r: 120; opacity: 0; stroke-width: 1; }
+}
+
+/* ---------- ELEWACJA ---------- */
+.battlemap-elev-badge {
+    pointer-events: none;
+}
+.battlemap-elev-badge rect {
+    fill: #1b170f;
+    stroke-width: 1.5;
+}
+.battlemap-elev-badge text {
+    font-family: var(--font-mono);
+    font-size: 7px;
+    fill: white;
+    font-weight: 700;
+    text-anchor: middle;
+    pointer-events: none;
+}
+
+/* ---------- HP BAR ---------- */
+.battlemap-hp-bar-bg {
+    fill: rgba(0, 0, 0, 0.7);
+    stroke: var(--hairline);
+    stroke-width: 1;
+}
+.battlemap-hp-bar-fill {
+    fill: var(--hp-green);
+    transition: width 0.2s;
+}
+.battlemap-hp-bar-text {
+    fill: white;
+    font-family: var(--font-mono);
+    font-size: 8px;
+    font-weight: 700;
+    pointer-events: none;
+    text-anchor: middle;
+}
+
+/* ---------- LoS ---------- */
+.battlemap-los-mask {
+    pointer-events: none;
+}
+
+/* ---------- RESPONSYWNOŚĆ ---------- */
+@media (max-width: 768px) {
+    .battlemap-frame {
+        height: 45vh;
+        min-height: 300px;
+    }
+    .battlemap-toolbar {
+        gap: 4px;
+        padding: 6px 8px;
+    }
+    .battlemap-btn {
+        font-size: 0.5rem;
+        padding: 4px 7px;
+    }
+    .battlemap-btn .shortcut {
+        display: none;
+    }
+    .battlemap-tray-token {
+        width: 30px;
+        height: 30px;
+        font-size: 0.45rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .battlemap-frame {
+        height: 35vh;
+        min-height: 220px;
+    }
+    .battlemap-toolbar {
+        flex-wrap: wrap;
+    }
+    .battlemap-btn {
+        font-size: 0.45rem;
+        padding: 3px 5px;
+    }
+    .battlemap-tray-token {
+        width: 26px;
+        height: 26px;
+        font-size: 0.4rem;
+    }
+    .battlemap-toggle {
+        font-size: 0.85rem;
+        padding: 10px 14px;
+    }
+}
+
+/* ---------- SKRÓTY KLAWISZOWE ---------- */
+.battlemap-shortcut-hint {
+    font-size: 0.45rem;
+    opacity: 0.5;
+    margin-left: 2px;
+    pointer-events: none;
+}
+
+.battlemap-toolbar .lbl-sm {
+    font-family: var(--font-mono);
+    font-size: 0.5rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+}

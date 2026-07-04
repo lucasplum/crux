@@ -138,7 +138,6 @@ function initBattleUI() {
   var ptbEndBtn = document.getElementById('battlePtbEndBtn');
   var ptbActionBtn = document.getElementById('battlePtbActionBtn');
   var actionClose = document.getElementById('battleActionClose');
-  var toggleMap = document.getElementById('battleToggleMap');
   var playerSelect = document.getElementById('battlePlayerSelect');
   var notesArea = document.getElementById('battleNotesArea');
   
@@ -160,7 +159,6 @@ function initBattleUI() {
     });
   }
   if (actionClose) actionClose.addEventListener('click', closeActionModal);
-  if (toggleMap) toggleMap.addEventListener('click', toggleMapVisibility);
   
   // Presety kości
   document.querySelectorAll('.dice-preset').forEach(function(btn) {
@@ -209,6 +207,15 @@ function initBattleUI() {
   
   renderBattle();
   saveBattleState();
+
+    // Inicjalizacja mapy (jeśli istnieje)
+    if (typeof BATTLEMAP !== 'undefined' && BATTLEMAP.initialized === false) {
+        BATTLEMAP.init();
+    }
+    
+    // Aktualizacja badge'a mapy przy każdej zmianie
+    updateMapBadge();
+
   console.log('⚔️ Battle UI zainicjalizowany. Uczestników:', combatants.length);
 }
 
@@ -1470,7 +1477,29 @@ function loadBattleState() {
   } catch(e) { return false; }
 }
 
+// ====== AKTUALIZACJA BADGE'A MAPY ======
+function updateMapBadge() {
+    var badge = document.getElementById('battlemapBadge');
+    if (!badge) return;
+    var count = 0;
+    if (typeof combatants !== 'undefined') {
+        count = combatants.filter(function(c) { return c.hp > 0 && c.pos && c.pos.q !== null && c.pos.q !== undefined; }).length;
+    }
+    badge.textContent = count + ' żetonów' + (count !== 1 ? 'ów' : '');
+}
+
+// Wywołaj przy renderowaniu
+var originalRenderBattle = renderBattle;
+renderBattle = function() {
+    if (typeof originalRenderBattle === 'function') originalRenderBattle();
+    updateMapBadge();
+    if (typeof BATTLEMAP !== 'undefined' && BATTLEMAP.initialized) {
+        BATTLEMAP.render();
+    }
+};
+
 // ---------- EKSPORT ----------
+window.updateMapBadge = updateMapBadge;
 window.initBattleUI = initBattleUI;
 window.renderBattle = renderBattle;
 window.addBattleLog = addBattleLog;
