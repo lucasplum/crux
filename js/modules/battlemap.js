@@ -1361,81 +1361,116 @@ var BATTLEMAP = {
     },
 
     // ====== INICJALIZACJA ======
-    init: function() {
-        if (this.initialized) return;
-
-        // Sprawdź czy combatants istnieje
-        if (typeof combatants === 'undefined') {
-            var self = this;
-            setTimeout(function() {
-                self.init();
-            }, 500);
-            return;
-        }
-
-        // Sprawdź czy kontener istnieje
-        var grid = document.getElementById('battlemapGrid');
-        if (!grid) {
-            var self2 = this;
-            setTimeout(function() {
-                self2.init();
-            }, 300);
-            return;
-        }
-
-        this.initialized = true;
-        console.log('🗺️ Battlemap inicjalizacja...');
-
-        // Ustaw domyślny stan
-        this.setTool('token');
-
-        // Eventy
-        this.initEvents();
-
-        // Przyciski modala
-        var saveBtn = document.getElementById('bmSaveToken');
-        var cancelBtn = document.getElementById('bmCancelToken');
-        if (saveBtn) {
-            saveBtn.addEventListener('click', function() {
-                BATTLEMAP.saveTokenEditor();
-            });
-        }
-        if (cancelBtn) {
-            cancelBtn.addEventListener('click', function() {
-                BATTLEMAP.closeTokenEditor();
-            });
-        }
-
-        // Zamknięcie modala kliknięciem tła
-        var modal = document.getElementById('battlemapTokenModal');
-        if (modal) {
-            modal.addEventListener('click', function(e) {
-                if (e.target === this) BATTLEMAP.closeTokenEditor();
-            });
-        }
-
-        // ESC zamyka modal
-        document.addEventListener('keydown', function(e) {
-            if (e.key === 'Escape') {
-                var modalEl = document.getElementById('battlemapTokenModal');
-                if (modalEl && modalEl.style.display === 'flex') {
-                    BATTLEMAP.closeTokenEditor();
-                }
-            }
-        });
-
-        // Pierwszy render z opóźnieniem
-        var self3 = this;
-        setTimeout(function() {
-            self3.render();
-            console.log('🗺️ Battlemap: pierwszy render wykonany');
-        }, 100);
-
-        // Drugi render po dłuższym czasie
-        setTimeout(function() {
-            self3.render();
-        }, 500);
+BATTLEMAP.init = function() {
+    if (this.initialized) {
+        console.log('🗺️ Battlemap już zainicjalizowany');
+        return;
     }
+
+    console.log('🗺️ Battlemap inicjalizacja...');
+
+    // Sprawdź czy combatants istnieje
+    if (typeof combatants === 'undefined') {
+        console.warn('🗺️ Battlemap: combatants nie istnieje, próbuję ponownie za 500ms');
+        var self = this;
+        setTimeout(function() {
+            self.init();
+        }, 500);
+        return;
+    }
+
+    // Sprawdź czy kontener istnieje
+    var grid = document.getElementById('battlemapGrid');
+    if (!grid) {
+        console.warn('🗺️ Battlemap: kontener battlemapGrid nie istnieje, próbuję ponownie za 300ms');
+        var self2 = this;
+        setTimeout(function() {
+            self2.init();
+        }, 300);
+        return;
+    }
+
+    this.initialized = true;
+
+    // Ustaw domyślny stan
+    this.setTool('token');
+
+    // Eventy
+    this.initEvents();
+
+    // Przyciski modala
+    var saveBtn = document.getElementById('bmSaveToken');
+    if (saveBtn) {
+        saveBtn.addEventListener('click', function() {
+            BATTLEMAP.saveTokenEditor();
+        });
+    }
+    var cancelBtn = document.getElementById('bmCancelToken');
+    if (cancelBtn) {
+        cancelBtn.addEventListener('click', function() {
+            BATTLEMAP.closeTokenEditor();
+        });
+    }
+
+    // Zamknięcie modala kliknięciem tła
+    var modal = document.getElementById('battlemapTokenModal');
+    if (modal) {
+        modal.addEventListener('click', function(e) {
+            if (e.target === this) BATTLEMAP.closeTokenEditor();
+        });
+    }
+
+    // ESC zamyka modal
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            var modalEl = document.getElementById('battlemapTokenModal');
+            if (modalEl && modalEl.style.display === 'flex') {
+                BATTLEMAP.closeTokenEditor();
+            }
+        }
+    });
+
+    // Renderuj
+    var self3 = this;
+    setTimeout(function() {
+        self3.render();
+        console.log('🗺️ Battlemap: render wykonany');
+    }, 100);
+
+    console.log('🗺️ Battlemap zainicjalizowany');
+};
+
+// Eksport
+window.BATTLEMAP = BATTLEMAP;
+
+// Auto-inicjalizacja po załadowaniu
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function() {
+        setTimeout(function() {
+            if (typeof BATTLEMAP !== 'undefined' && !BATTLEMAP.initialized) {
+                BATTLEMAP.init();
+            }
+        }, 300);
+    });
+} else {
+    setTimeout(function() {
+        if (typeof BATTLEMAP !== 'undefined' && !BATTLEMAP.initialized) {
+            BATTLEMAP.init();
+        }
+    }, 300);
+}
+
+// Dodatkowa inicjalizacja po pełnym załadowaniu
+window.addEventListener('load', function() {
+    setTimeout(function() {
+        if (typeof BATTLEMAP !== 'undefined' && !BATTLEMAP.initialized) {
+            BATTLEMAP.init();
+        }
+        if (typeof BATTLEMAP !== 'undefined' && BATTLEMAP.initialized) {
+            BATTLEMAP.render();
+        }
+    }, 200);
+});
 };
 
 // Eksport

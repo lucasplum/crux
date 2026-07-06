@@ -1440,24 +1440,56 @@
 </div>
 
 <script>
-// Inicjalizacja toggle mapy po załadowaniu
-document.addEventListener('DOMContentLoaded', function() {
-    var toggleBtn = document.getElementById('battlemapToggle');
-    if (toggleBtn) {
-        toggleBtn.addEventListener('click', function() {
-            if (typeof BATTLEMAP !== 'undefined' && BATTLEMAP.toggle) {
-                BATTLEMAP.toggle();
-            } else {
-                // Fallback - ręczne przełączanie
-                var container = document.getElementById('battlemapContainer');
-                if (container) {
-                    container.classList.toggle('open');
-                    this.classList.toggle('open');
-                }
-            }
-        });
+// ====== AWARYJNA INICJALIZACJA MAPY ======
+(function() {
+    console.log('🔄 Awaryjna inicjalizacja mapy...');
+    
+    function forceRender() {
+        console.log('📊 Stan: combatants=', typeof combatants, combatants ? combatants.length : 0);
+        console.log('📊 Stan: BATTLEMAP=', typeof BATTLEMAP, BATTLEMAP ? BATTLEMAP.initialized : false);
+        
+        if (typeof combatants === 'undefined') {
+            console.warn('❌ combatants nie istnieje!');
+            return false;
+        }
+        
+        if (typeof BATTLEMAP === 'undefined') {
+            console.warn('❌ BATTLEMAP nie istnieje!');
+            return false;
+        }
+        
+        if (!BATTLEMAP.initialized) {
+            console.log('🔄 Inicjalizacja BATTLEMAP...');
+            BATTLEMAP.init();
+        }
+        
+        setTimeout(function() {
+            console.log('🔄 Renderowanie mapy...');
+            BATTLEMAP.render();
+            console.log('✅ Renderowanie wykonane');
+        }, 100);
+        
+        return true;
     }
-});
+    
+    // Próba natychmiastowa
+    if (!forceRender()) {
+        // Próba po 500ms
+        setTimeout(function() {
+            if (!forceRender()) {
+                // Próba po 1s
+                setTimeout(function() {
+                    forceRender();
+                }, 500);
+            }
+        }, 500);
+    }
+    
+    // Dodatkowa próba po 2s
+    setTimeout(function() {
+        forceRender();
+    }, 2000);
+})();
 </script>
 
 <!-- ===== SKRYPTY ===== -->
