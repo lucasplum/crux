@@ -1,7 +1,6 @@
 // ============================================================
 //  BATTLEMAP - ZAAWANSOWANA MAPA HEX DLA POTYCZKI
 //  Integracja z istniejącym systemem combat.js
-//  Funkcje: Żetony, Ściany, Teren, Zaklęcia, Szkic, Miarka, Gumka, LoS, HP, Statusy, Aury, Zapisz/Wczytaj
 // ============================================================
 
 var BATTLEMAP = {
@@ -86,12 +85,12 @@ var BATTLEMAP = {
     },
 
     cubeRound: function(frac) {
-        var q = Math.round(frac.x),
-            r = Math.round(frac.y),
-            s = Math.round(frac.z);
-        var q_diff = Math.abs(q - frac.x),
-            r_diff = Math.abs(r - frac.y),
-            s_diff = Math.abs(s - frac.z);
+        var q = Math.round(frac.x);
+        var r = Math.round(frac.y);
+        var s = Math.round(frac.z);
+        var q_diff = Math.abs(q - frac.x);
+        var r_diff = Math.abs(r - frac.y);
+        var s_diff = Math.abs(s - frac.z);
         if (q_diff > r_diff && q_diff > s_diff) q = -r - s;
         else if (r_diff > s_diff) r = -q - s;
         else s = -q - r;
@@ -198,10 +197,10 @@ var BATTLEMAP = {
         var edges = new Map();
         var self = this;
         var addEdge = function(p1, p2) {
-            var x1 = p1.x.toFixed(1),
-                y1 = p1.y.toFixed(1);
-            var x2 = p2.x.toFixed(1),
-                y2 = p2.y.toFixed(1);
+            var x1 = p1.x.toFixed(1);
+            var y1 = p1.y.toFixed(1);
+            var x2 = p2.x.toFixed(1);
+            var y2 = p2.y.toFixed(1);
             var key = (x1 < x2 || (x1 === x2 && y1 < y2)) ? x1 + ',' + y1 + '-' + x2 + ',' + y2 : x2 + ',' + y2 + '-' + x1 + ',' + y1;
             if (edges.has(key)) edges.delete(key);
             else edges.set(key, { x1: x1, y1: y1, x2: x2, y2: y2 });
@@ -280,9 +279,9 @@ var BATTLEMAP = {
 
             for (var i = 0; i < dirs.length; i++) {
                 var d = dirs[i];
-                var nx = curr.x + d.dx,
-                    ny = curr.y + d.dy,
-                    nz = curr.z + d.dz;
+                var nx = curr.x + d.dx;
+                var ny = curr.y + d.dy;
+                var nz = curr.z + d.dz;
                 var key = nx + ',' + ny + ',' + nz;
                 var nOddQ = this.cubeToOddQ(nx, ny, nz);
 
@@ -500,7 +499,7 @@ var BATTLEMAP = {
                     html += '</details>';
                 }
             });
-            if (this.areas.length === 0) html = '<div style="font-size:11.5px;color:var(--ink-faint);font-style:italic;">Brak aktywnych obszarów.</div>';
+            if (this.areas.length === 0) html = '<div class="battlemap-area-empty">Brak aktywnych obszarów.</div>';
             areaListEl.innerHTML = html;
 
             // Eventy dla przycisków usuwania
@@ -619,15 +618,16 @@ var BATTLEMAP = {
             var isSelected = this.selectedToken === tok.id;
             var footprint = this.getTokenFootprint(tok.pos.q, tok.pos.r, tok.size || 1);
 
-            var cx = 0, cy = 0;
-for (var fi2 = 0; fi2 < footprint.length; fi2++) {
-    var fp = this.hexCenter(footprint[fi2].q, footprint[fi2].r);
-    cx += fp.x;
-    cy += fp.y;
-    footprints += '<polygon class="battlemap-token-footprint" points="' + this.hexPoints(fp.x, fp.y) + '" fill="' + this.getCombatantColor(tok) + '"/>';
-}
-cx /= footprint.length;
-cy /= footprint.length;
+            var cx = 0;
+            var cy = 0;
+            for (var fi2 = 0; fi2 < footprint.length; fi2++) {
+                var fp = this.hexCenter(footprint[fi2].q, footprint[fi2].r);
+                cx += fp.x;
+                cy += fp.y;
+                footprints += '<polygon class="battlemap-token-footprint" points="' + this.hexPoints(fp.x, fp.y) + '" fill="' + this.getCombatantColor(tok) + '"/>';
+            }
+            cx /= footprint.length;
+            cy /= footprint.length;
 
             var rBase = this.HEX_SIZE * 0.9;
             var rMap = { 1: rBase, 2: rBase * 1.5, 3: rBase * 2, 4: rBase * 3.3 };
@@ -635,10 +635,9 @@ cy /= footprint.length;
 
             // Aura
             if (tok.aura && tok.aura > 0) {
-    var auraR = (tok.aura / 5) * (this.HEX_SIZE * 1.732);
-    // Używamy cx, cy jako środek żetonu (obliczony wyżej)
-    auras += '<circle cx="' + cx + '" cy="' + cy + '" r="' + auraR + '" class="battlemap-token-aura" stroke="' + this.getCombatantColor(tok) + '" fill="' + this.getCombatantColor(tok) + '22" />';
-}
+                var auraR = (tok.aura / 5) * (this.HEX_SIZE * 1.732);
+                auras += '<circle cx="' + cx + '" cy="' + cy + '" r="' + auraR + '" class="battlemap-token-aura" stroke="' + this.getCombatantColor(tok) + '" fill="' + this.getCombatantColor(tok) + '22" />';
+            }
 
             // Obrazek
             var imgElement = '';
@@ -901,8 +900,8 @@ cy /= footprint.length;
 
             var h = self.getHexFromMouse(e);
             if (!h) return;
-            var q = h.q,
-                r = h.r;
+            var q = h.q;
+            var r = h.r;
 
             // Narzędzia obszarów
             if (['wall', 'diff', 'spell'].indexOf(self.activeTool) !== -1) {
@@ -1103,6 +1102,9 @@ cy /= footprint.length;
         document.getElementById('battlemapPanRight')?.addEventListener('click', function() {
             self.panMap(80, 0);
         });
+        document.getElementById('battlemapPanReset')?.addEventListener('click', function() {
+            self.resetView();
+        });
 
         // ---- Shape/Dir/Diff ----
         document.getElementById('battlemapShapeSelect')?.addEventListener('change', function() {
@@ -1122,8 +1124,12 @@ cy /= footprint.length;
         // ---- Wyczyść ----
         document.getElementById('battlemapClearMap')?.addEventListener('click', function() {
             if (!confirm('Zdjąć wszystkie żetony z mapy?')) return;
-            combatants.forEach(function(c) { if (c.pos) { c.pos.q = null;
-                    c.pos.r = null; } });
+            combatants.forEach(function(c) { 
+                if (c.pos) { 
+                    c.pos.q = null;
+                    c.pos.r = null; 
+                } 
+            });
             self.selectedToken = null;
             self.render();
             if (typeof renderBattle === 'function') renderBattle();
@@ -1167,14 +1173,22 @@ cy /= footprint.length;
             }
 
             // Strzałki do przesuwania mapy
-            if (key === 'arrowup') { e.preventDefault();
-                self.panMap(0, -80); }
-            if (key === 'arrowdown') { e.preventDefault();
-                self.panMap(0, 80); }
-            if (key === 'arrowleft') { e.preventDefault();
-                self.panMap(-80, 0); }
-            if (key === 'arrowright') { e.preventDefault();
-                self.panMap(80, 0); }
+            if (key === 'arrowup') { 
+                e.preventDefault();
+                self.panMap(0, -80); 
+            }
+            if (key === 'arrowdown') { 
+                e.preventDefault();
+                self.panMap(0, 80); 
+            }
+            if (key === 'arrowleft') { 
+                e.preventDefault();
+                self.panMap(-80, 0); 
+            }
+            if (key === 'arrowright') { 
+                e.preventDefault();
+                self.panMap(80, 0); 
+            }
 
             if (e.code === 'Space') {
                 self.isSpacePressed = true;
@@ -1204,8 +1218,10 @@ cy /= footprint.length;
                     var p = self.hexCenter(h.q, h.r);
                     self.pings.push({ id: Date.now(), x: p.x, y: p.y });
                     self.render();
-                    setTimeout(function() { self.pings.shift();
-                        self.render(); }, 1200);
+                    setTimeout(function() { 
+                        self.pings.shift(); 
+                        self.render(); 
+                    }, 1200);
                 }
                 return;
             }
@@ -1347,119 +1363,75 @@ cy /= footprint.length;
     // ====== INICJALIZACJA ======
     init: function() {
         if (this.initialized) return;
-        this.initialized = true;
 
-        // Ustaw domyślny stan
-        this.setTool('token');
-
-        // Eventy
-        this.initEvents();
-
-        // Przyciski modala
-        document.getElementById('bmSaveToken')?.addEventListener('click', function() {
-            BATTLEMAP.saveTokenEditor();
-        });
-        document.getElementById('bmCancelToken')?.addEventListener('click', function() {
-            BATTLEMAP.closeTokenEditor();
-        });
-
-        // Zamknięcie modala kliknięciem tła
-        document.getElementById('battlemapTokenModal')?.addEventListener('click', function(e) {
-            if (e.target === this) BATTLEMAP.closeTokenEditor();
-        });
-
-        // ESC zamyka modal
-        document.addEventListener('keydown', function(e) {
-            if (e.key === 'Escape') {
-                var modal = document.getElementById('battlemapTokenModal');
-                if (modal && modal.style.display === 'flex') {
-                    BATTLEMAP.closeTokenEditor();
-                }
-            }
-        });
-
-        // Pierwszy render
-        this.render();
-        console.log('🗺️ Battlemap zainicjalizowany');
-    }
-};
-
-// Eksport
-window.BATTLEMAP = BATTLEMAP;
-
-// Auto-inicjalizacja po załadowaniu
-document.addEventListener('DOMContentLoaded', function() {
-    setTimeout(function() {
-        if (typeof BATTLEMAP !== 'undefined' && !BATTLEMAP.initialized) {
-            BATTLEMAP.init();
-        }
-    }, 500);
-
-     // ====== INICJALIZACJA Z OPOŹNIENIEM ======
-    init: function() {
-        if (this.initialized) return;
-        
         // Sprawdź czy combatants istnieje
         if (typeof combatants === 'undefined') {
-            console.warn('🗺️ Battlemap: combatants nie istnieje, próbuję ponownie za 500ms');
             var self = this;
             setTimeout(function() {
                 self.init();
             }, 500);
             return;
         }
-        
+
         // Sprawdź czy kontener istnieje
         var grid = document.getElementById('battlemapGrid');
         if (!grid) {
-            console.warn('🗺️ Battlemap: kontener battlemapGrid nie istnieje, próbuję ponownie za 300ms');
             var self2 = this;
             setTimeout(function() {
                 self2.init();
             }, 300);
             return;
         }
-        
+
         this.initialized = true;
         console.log('🗺️ Battlemap inicjalizacja...');
-        
+
         // Ustaw domyślny stan
         this.setTool('token');
-        
+
         // Eventy
         this.initEvents();
-        
+
         // Przyciski modala
-        document.getElementById('bmSaveToken')?.addEventListener('click', function() {
-            BATTLEMAP.saveTokenEditor();
-        });
-        document.getElementById('bmCancelToken')?.addEventListener('click', function() {
-            BATTLEMAP.closeTokenEditor();
-        });
-        
+        var saveBtn = document.getElementById('bmSaveToken');
+        var cancelBtn = document.getElementById('bmCancelToken');
+        if (saveBtn) {
+            saveBtn.addEventListener('click', function() {
+                BATTLEMAP.saveTokenEditor();
+            });
+        }
+        if (cancelBtn) {
+            cancelBtn.addEventListener('click', function() {
+                BATTLEMAP.closeTokenEditor();
+            });
+        }
+
         // Zamknięcie modala kliknięciem tła
-        document.getElementById('battlemapTokenModal')?.addEventListener('click', function(e) {
-            if (e.target === this) BATTLEMAP.closeTokenEditor();
-        });
-        
+        var modal = document.getElementById('battlemapTokenModal');
+        if (modal) {
+            modal.addEventListener('click', function(e) {
+                if (e.target === this) BATTLEMAP.closeTokenEditor();
+            });
+        }
+
         // ESC zamyka modal
         document.addEventListener('keydown', function(e) {
             if (e.key === 'Escape') {
-                var modal = document.getElementById('battlemapTokenModal');
-                if (modal && modal.style.display === 'flex') {
+                var modalEl = document.getElementById('battlemapTokenModal');
+                if (modalEl && modalEl.style.display === 'flex') {
                     BATTLEMAP.closeTokenEditor();
                 }
             }
         });
-        
-        // Pierwszy render z opóźnieniem (czekamy aż DOM się w pełni załaduje)
+
+        // Pierwszy render z opóźnieniem
         var self3 = this;
         setTimeout(function() {
             self3.render();
             console.log('🗺️ Battlemap: pierwszy render wykonany');
         }, 100);
-        
-        // Drugi render po dłuższym czasie (na wszelki wypadek)
+
+        // Drugi render po dłuższym czasie
         setTimeout(function() {
             self3.render();
         }, 500);
