@@ -36,13 +36,9 @@
 }
 
 .card-title::before {
-  content: '';
-  display: block;
-  width: 5px;
-  height: 26px;
-  background: linear-gradient(var(--blood-bright), var(--gold));
-  border-radius: 3px;
+  display: none !important;
 }
+
 
 .card-header-row {
   display: flex;
@@ -71,7 +67,7 @@
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  background: linear-gradient(135deg, var(--blood), #5a1a14);
+  background: var(--grad-blood);
   color: #f3e7d6;
   border: 1px solid rgba(138,42,34,0.4);
   border-radius: 8px;
@@ -239,3 +235,1514 @@ select:focus, input[type="text"]:focus, input[type="number"]:focus {
 ::-webkit-scrollbar-thumb:hover { 
   background: var(--blood-bright); 
 }
+/* ============================================================
+   JEDNOLITA STYLISTYKA – OSTRE KRAWĘDZIE WSZĘDZIE
+   (przyciski, natywne selecty, inputy, checkboxy)
+   ============================================================ */
+
+/* Przyciski – znak rozpoznawczy: ścięty róg */
+.btn,
+.btn.outline,
+.char-action-btn,
+.monster-card-btn,
+.size-btn,
+.filter-group button,
+.tab-btn {
+  border-radius: 0;
+  clip-path: var(--cut-sm);
+}
+
+/* Podkręcony przycisk główny: żywsza czerwień + złota włosowa obwódka */
+.btn {
+  border: 1px solid rgba(233,205,133,0.30);
+  box-shadow: inset 0 1px 0 rgba(255,214,170,0.18), 0 2px 14px var(--blood-glow);
+}
+.btn:hover {
+  box-shadow: inset 0 1px 0 rgba(255,214,170,0.25), 0 4px 26px var(--blood-glow);
+}
+
+/* Natywne selecty – jednolity wygląd (Obszary, edytor, modale) */
+.tab-section select,
+.field select,
+.form-group select,
+.modal-input[type="select"],
+select.modal-input {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 30px 10px 12px;
+  background:
+    linear-gradient(45deg, transparent 50%, var(--gold-dim) 50%) calc(100% - 16px) 55% / 6px 6px no-repeat,
+    linear-gradient(135deg, transparent 50%, var(--gold-dim) 50%) calc(100% - 10px) 55% / 6px 6px no-repeat,
+    var(--ink-dark);
+  border: 1px solid var(--hairline);
+  color: var(--parchment);
+  font-family: var(--font-garamond);
+  font-size: 0.95rem;
+  clip-path: var(--cut-sm);
+  cursor: pointer;
+  transition: border-color var(--transition-fast);
+}
+.tab-section select:hover,
+.field select:hover,
+.form-group select:hover {
+  border-color: var(--gold);
+}
+.tab-section select:focus,
+.field select:focus,
+.form-group select:focus {
+  outline: none;
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold-glow);
+}
+.tab-section select option,
+.field select option,
+.form-group select option {
+  background: var(--ink-dark);
+  color: var(--parchment);
+}
+
+/* Inputy i tekstarea w formularzach – ten sam charakter */
+.field input,
+.field textarea,
+.form-group input,
+.form-group textarea {
+  border-radius: 0;
+  clip-path: var(--cut-sm);
+}
+
+/* Checkboxy – kwadratowe, złote zaznaczenie */
+.checkbox-group input[type="checkbox"],
+.edit-tab-content input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  background: var(--ink-dark);
+  border: 1px solid var(--hairline);
+  clip-path: polygon(2px 0, 100% 0, 100% calc(100% - 2px), calc(100% - 2px) 100%, 0 100%, 0 2px);
+  cursor: pointer;
+  position: relative;
+  vertical-align: middle;
+}
+.checkbox-group input[type="checkbox"]:checked,
+.edit-tab-content input[type="checkbox"]:checked {
+  background: var(--gold);
+  border-color: var(--gold-bright);
+}
+.checkbox-group input[type="checkbox"]:checked::after,
+.edit-tab-content input[type="checkbox"]:checked::after {
+  content: '✕';
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-dark);
+}
+
+/* Grupy filtrów – cięcie tylko na triggerze (NIE na kontenerze:
+   clip-path na .grimoire-select przycina rozwijaną listę opcji!) */
+.filter-group .grimoire-select .select-trigger,
+.filter-group .grimoire-search {
+  clip-path: var(--cut-sm);
+}
+
+/* Równe wysokości kolumn filtrów (Grimuar/Bestiariusz/Obszary) */
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.filter-group > label {
+  min-height: 1.2em;
+}
+.filter-group .grimoire-select .select-trigger,
+.filter-group .grimoire-search,
+.filter-group button.btn {
+  min-height: 44px;
+}
+
+/* Wyniki wyszukiwania podręcznika – odstępy w pionie */
+#infoSearchResults .info-item {
+  margin-bottom: 12px;
+}
+#infoSearch .grimoire-search,
+#infoSearch {
+  width: 100%;
+}
+
+/* Kafelki postaci: nazwa nie zmienia wysokości kafelka */
+.player-tile-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ============================================================
+   KREATOR EDYCJI POSTACI (kroki)
+   ============================================================ */
+.wizard-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 14px;
+}
+.wizard-step-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  background: var(--ink-dark);
+  border: 1px solid var(--hairline-soft);
+  color: var(--ink-dim);
+  font-family: var(--font-cinzel);
+  font-size: 0.62rem;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  clip-path: var(--cut-sm);
+  transition: all var(--transition-fast);
+  min-height: 34px;
+}
+.wizard-step-chip .step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  background: var(--hairline-soft);
+  color: var(--parchment-dim);
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+}
+.wizard-step-chip:hover {
+  border-color: var(--gold);
+  color: var(--gold-bright);
+}
+.wizard-step-chip.active {
+  background: var(--grad-blood);
+  border-color: rgba(233,205,133,0.35);
+  color: #f3e7d6;
+}
+.wizard-step-chip.done .step-num {
+  background: var(--gold);
+  color: var(--ink-dark);
+}
+.wizard-nav {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.wizard-step-label {
+  align-self: center;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  color: var(--ink-faint);
+  letter-spacing: 0.08em;
+  flex: 1;
+  text-align: center;
+}
+
+/* Sloty czarów w karcie postaci */
+.slot-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 1px solid var(--hairline-soft);
+  background: var(--ink-dark);
+}
+
+/* Modern Spell Slots Grid & Toolbar */
+.spell-slots-container {
+  margin-top: 10px;
+}
+.spell-slots-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: rgba(18, 15, 10, 0.9);
+  border: 1px solid var(--hairline);
+  padding: 8px 12px;
+  margin-bottom: 14px;
+  clip-path: var(--cut-sm);
+}
+.slots-summary-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-cinzel);
+  font-size: 0.82rem;
+  color: var(--gold-bright);
+}
+.slots-actions-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.slots-tool-btn {
+  background: rgba(26, 21, 14, 0.9);
+  border: 1px solid var(--hairline);
+  color: var(--parchment-dim);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  padding: 5px 11px;
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  clip-path: polygon(3px 0, 100% 0, 100% calc(100% - 3px), calc(100% - 3px) 100%, 0 100%, 0 3px);
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+.slots-tool-btn:hover {
+  border-color: var(--gold);
+  color: var(--gold-bright);
+  background: rgba(201, 162, 75, 0.12);
+}
+.slots-tool-btn.primary {
+  background: rgba(201, 162, 75, 0.18);
+  border-color: var(--gold);
+  color: var(--gold-bright);
+}
+.slots-add-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+}
+.slots-add-select {
+  background: #14110a !important;
+  border: 1px solid var(--hairline) !important;
+  border-right: none !important;
+  color: var(--gold-bright) !important;
+  font-family: 'JetBrains Mono', monospace !important;
+  font-size: 0.72rem !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 2px 8px !important;
+  width: auto !important;
+  min-width: 90px !important;
+  max-width: 110px !important;
+  border-radius: 0 !important;
+  outline: none !important;
+  cursor: pointer;
+}
+.slots-add-group .slots-tool-btn {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.spell-slots-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 240px));
+  gap: 14px;
+}
+.spell-slot-card {
+  background: rgba(22, 18, 12, 0.95);
+  border: 1px solid var(--hairline);
+  clip-path: var(--cut-sm);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 190px;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+.spell-slot-card:hover {
+  border-color: rgba(201,162,75,0.45);
+}
+.spell-slot-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--hairline-soft);
+  padding-bottom: 6px;
+}
+.spell-slot-level-name {
+  font-family: var(--font-cinzel);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--gold-bright);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.spell-slot-badge {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  padding: 2px 7px;
+  background: rgba(201,162,75,0.15);
+  border: 1px solid var(--hairline);
+  border-radius: 2px;
+  color: var(--parchment);
+}
+.spell-slot-badge.empty {
+  background: rgba(138,42,34,0.2);
+  border-color: rgba(138,42,34,0.4);
+  color: #ff9999;
+}
+.spell-slot-pips-area {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  min-height: 32px;
+}
+.spell-slot-crystal {
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  cursor: pointer;
+  background: rgba(15, 12, 8, 0.8);
+  border: 1px solid var(--hairline);
+  clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+  color: var(--ink-faint);
+  transition: all 0.2s ease;
+}
+.spell-slot-crystal.available {
+  background: linear-gradient(135deg, #c9a24b, #8a6a24);
+  border-color: #ffde82;
+  box-shadow: 0 0 10px rgba(201,162,75,0.5);
+  color: #120e06;
+}
+.spell-slot-crystal:hover {
+  transform: scale(1.18);
+  border-color: var(--gold-bright);
+}
+.spell-slot-card-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: auto;
+  border-top: 1px dashed var(--hairline-soft);
+  padding-top: 6px;
+}
+.spell-slot-micro-btn {
+  background: transparent;
+  border: 1px solid var(--hairline-soft);
+  color: var(--ink-dim);
+  font-size: 0.7rem;
+  padding: 2px 6px;
+  cursor: pointer;
+  clip-path: var(--cut-sm);
+  transition: all 0.15s;
+}
+.spell-slot-micro-btn:hover {
+  border-color: var(--gold);
+  color: var(--parchment);
+}
+
+
+/* ============================================================
+   POPRAWKI UX ROUND 2
+   ============================================================ */
+
+/* Popup stanów – spójne cięte przyciski */
+.cond-popup-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 12px;
+  min-height: 40px;
+  background: var(--ink-dark);
+  border: 1px solid var(--hairline);
+  color: var(--parchment-dim);
+  font-family: var(--font-cinzel);
+  font-size: 0.68rem;
+  letter-spacing: 0.03em;
+  clip-path: var(--cut-sm);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+.cond-popup-btn:hover { border-color: var(--gold); color: var(--gold-bright); }
+.cond-popup-btn.active {
+  background: var(--grad-blood);
+  border-color: rgba(233,205,133,0.4);
+  color: #f3e7d6;
+}
+
+/* Modal inputów (dodawanie postaci, timery, kości) – ciemne, cięte */
+.modal-input,
+.timer-add input,
+.timer-add select,
+.dice-custom input {
+  background: var(--ink-dark) !important;
+  border: 1px solid var(--hairline) !important;
+  color: var(--parchment) !important;
+  border-radius: 0 !important;
+  clip-path: var(--cut-sm);
+  font-family: var(--font-garamond);
+  min-height: 44px;
+}
+.modal-input:focus,
+.timer-add input:focus,
+.dice-custom input:focus {
+  outline: none;
+  border-color: var(--gold) !important;
+}
+
+/* Timer "dodaj" – rząd */
+.timer-add { display: flex; gap: 6px; align-items: center; }
+.timer-add input { flex: 1; }
+.timer-add select { min-width: 96px; }
+.timer-add button {
+  min-height: 44px; min-width: 44px;
+  background: var(--grad-blood);
+  color: #f3e7d6;
+  border: 1px solid rgba(233,205,133,0.3);
+  clip-path: var(--cut-sm);
+  cursor: pointer;
+  font-size: 1rem;
+}
+.timer-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px; margin-bottom: 6px;
+  background: var(--ink-dark);
+  border: 1px solid var(--hairline-soft);
+  clip-path: var(--cut-sm);
+}
+.timer-name { flex: 1; font-family: var(--font-cinzel); font-size: 0.75rem; color: var(--parchment); }
+.timer-time { font-family: var(--font-mono); font-size: 0.68rem; color: var(--gold); }
+.timer-remove { cursor: pointer; color: var(--red); padding: 4px 6px; }
+
+/* Kości – przyciski cięte, wynik bez bieli */
+.dice-btns button {
+  background: var(--ink-dark);
+  border: 1px solid var(--hairline);
+  color: var(--parchment);
+  clip-path: var(--cut-sm);
+  min-height: 40px;
+  font-family: var(--font-cinzel);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+.dice-btns button:hover { border-color: var(--gold); color: var(--gold-bright); }
+.dice-btns button.d20 { background: var(--grad-blood); color: #f3e7d6; border-color: rgba(233,205,133,0.35); }
+.dice-custom { display: flex; gap: 6px; }
+.dice-custom input { flex: 1; }
+.dice-custom button {
+  min-height: 44px; min-width: 64px;
+  background: var(--grad-blood);
+  color: #f3e7d6;
+  border: 1px solid rgba(233,205,133,0.3);
+  clip-path: var(--cut-sm);
+  cursor: pointer;
+  font-family: var(--font-cinzel);
+}
+.dice-result { color: var(--gold-bright); font-family: var(--font-mono); }
+.dice-desc { color: var(--ink-dim); }
+
+/* Stylowany modal potwierdzenia (zamiast confirm()) */
+.crux-confirm-overlay {
+  position: fixed; inset: 0; z-index: 3000;
+  background: rgba(0,0,0,0.8);
+  backdrop-filter: blur(3px);
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px;
+}
+.crux-confirm-box {
+  background: var(--bg);
+  border: 1px solid var(--gold);
+  max-width: 420px; width: 100%;
+  padding: 22px;
+  clip-path: var(--cut-md);
+  box-shadow: 0 20px 50px rgba(0,0,0,0.9);
+}
+.crux-confirm-box .crux-confirm-msg {
+  font-family: var(--font-garamond);
+  font-size: 0.95rem;
+  color: var(--parchment);
+  white-space: pre-line;
+  margin-bottom: 18px;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+.crux-confirm-actions { display: flex; gap: 8px; }
+.crux-confirm-actions .btn { flex: 1; }
+
+/* Sloty czarów – większe cele dotykowe */
+.slot-pip { width: 18px; height: 18px; }
+.slot-row .char-action-btn { min-height: 36px; }
+
+/* Awatary – cięte zamiast kółek w modalkach */
+.avatar-btn {
+  border-radius: 0 !important;
+  clip-path: var(--cut-sm);
+  background: var(--ink-dark);
+  border: 1px solid var(--hairline-soft);
+  min-width: 36px; min-height: 36px;
+}
+.avatar-btn.active { border-color: var(--gold); background: var(--gold-glow); }
+
+/* Podpowiedzi zaklęć (Obszary) – ciemny panel z cięciem */
+.spell-suggestions {
+  background: var(--panel-raised) !important;
+  border: 1px solid var(--gold) !important;
+  clip-path: var(--cut-sm);
+  box-shadow: 0 16px 40px rgba(0,0,0,0.8);
+}
+.spell-suggestions .spell-suggestion {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--hairline-soft);
+  cursor: pointer;
+}
+.spell-suggestions .spell-suggestion:hover,
+.spell-suggestions .spell-suggestion.active {
+  background: var(--gold-glow);
+}
+
+/* Generatory NPC/skarbu */
+.gen-tool-card {
+  padding: 16px 20px;
+}
+.gen-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.gen-header-desc {
+  font-size: 0.78rem;
+  color: var(--ink-faint);
+  margin: 0;
+  font-family: var(--font-garamond);
+}
+.gen-ctrl-inline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.gen-select-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gen-select-box label {
+  font-family: var(--font-cinzel);
+  font-size: 0.72rem;
+  color: var(--gold-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+.gen-tier-select {
+  background: rgba(18,14,9,0.95) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23c9a24b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") no-repeat calc(100% - 10px) center !important;
+  color: var(--gold-bright) !important;
+  border: 1px solid var(--hairline) !important;
+  font-family: var(--font-cinzel) !important;
+  font-size: 0.76rem !important;
+  padding: 6px 30px 6px 12px !important;
+  clip-path: var(--cut-sm);
+  min-height: 38px;
+  cursor: pointer;
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+.gen-tier-select:hover, .gen-tier-select:focus {
+  border-color: var(--gold) !important;
+  box-shadow: 0 0 12px var(--gold-glow);
+}
+.gen-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--font-cinzel);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: linear-gradient(135deg, rgba(35,28,18,0.95), rgba(20,16,10,0.98));
+  border: 1px solid var(--gold);
+  color: var(--gold-bright);
+  padding: 8px 18px;
+  min-height: 38px;
+  clip-path: var(--cut-sm);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+.gen-action-btn:hover {
+  background: var(--grad-blood);
+  color: #fff;
+  border-color: #ff6b6b;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(138,42,34,0.4);
+}
+@media (max-width: 640px) {
+  .gen-header-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .gen-ctrl-inline {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .gen-action-btn {
+    width: 100%;
+  }
+}
+
+
+.gen-card {
+  background: linear-gradient(180deg, rgba(28,24,18,0.95), rgba(18,16,9,0.98));
+  border: 1px solid var(--hairline);
+  box-shadow: 0 4px 18px rgba(0,0,0,0.4);
+  clip-path: var(--cut-sm);
+  padding: 16px;
+  animation: fadeIn 0.25s ease-out;
+}
+.gen-card .gen-name {
+  font-family: var(--font-cinzel);
+  font-size: 1.15rem;
+  color: var(--gold-bright);
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--hairline-soft);
+  padding-bottom: 8px;
+}
+.gen-card .gen-name span { font-size: 0.75rem; color: var(--ink-dim); font-weight: 400; }
+.gen-row {
+  display: flex; gap: 12px; align-items: baseline;
+  padding: 7px 0; border-bottom: 1px dashed var(--hairline-soft);
+}
+.gen-row:last-child { border-bottom: none; }
+.gen-row .gen-label {
+  font-family: var(--font-mono); font-size: 0.65rem;
+  color: var(--gold-dim); text-transform: uppercase; letter-spacing: 0.06em;
+  min-width: 110px; flex-shrink: 0;
+}
+.gen-row .gen-val {
+  font-family: var(--font-garamond); font-size: 0.98rem; color: var(--parchment); font-weight: 500; line-height: 1.35;
+}
+.gen-badge-tag {
+  display: inline-block;
+  background: rgba(201,162,75,0.12);
+  border: 1px solid var(--hairline);
+  color: var(--gold-bright);
+  padding: 2px 8px;
+  font-size: 0.8rem;
+  font-family: var(--font-cinzel);
+  border-radius: 2px;
+}
+.gen-quote-box {
+  background: rgba(14,12,8,0.6);
+  border-left: 3px solid var(--gold);
+  padding: 8px 12px;
+  margin: 6px 0;
+  font-style: italic;
+  color: var(--parchment);
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+
+/* Skarby / Loot styling */
+.loot-coins-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 10px 0 14px;
+}
+.coin-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(21,18,14,0.9);
+  border: 1px solid var(--hairline);
+  padding: 6px 12px;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--parchment);
+}
+.coin-badge.coin-gp { border-color: rgba(233,205,133,0.4); color: var(--gold-bright); background: rgba(201,162,75,0.1); }
+.coin-badge.coin-sp { border-color: rgba(180,180,180,0.3); color: #d6d6d6; }
+.coin-badge.coin-cp { border-color: rgba(184,115,51,0.4); color: #e28a50; }
+.coin-badge.coin-pp { border-color: rgba(150,220,255,0.4); color: #bde4ff; }
+
+.gen-loot-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+.gen-loot-item {
+  background: rgba(21,18,14,0.7);
+  border: 1px solid var(--hairline-soft);
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: border-color 0.2s ease;
+}
+.gen-loot-item:hover {
+  border-color: var(--gold);
+}
+.gen-loot-item .loot-item-name {
+  font-family: var(--font-cinzel);
+  font-size: 0.92rem;
+  color: var(--gold-bright);
+  font-weight: 600;
+}
+.gen-loot-item .loot-item-desc {
+  font-family: var(--font-garamond);
+  font-size: 0.92rem;
+  color: var(--parchment-dim);
+  line-height: 1.4;
+  margin: 0;
+}
+.gen-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* Kreator edycji: stała wysokość formularza (kroki nie skaczą) */
+#editFormContainer {
+  height: 56vh;
+}
+
+/* Modal dodawania postaci – spójna stylistyka */
+.add-player-simple {
+  max-width: 460px;
+}
+.add-player-simple .popup-title {
+  font-family: var(--font-cinzel);
+  color: var(--gold);
+}
+.add-player-simple .modal-input {
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+/* ============================================================
+   ROUND 3 – OSTRE KRAWĘDZIE GLOBALNIE, MOCNIEJSZA CZERWIEŃ
+   ============================================================ */
+
+/* Jedna reguła zabija wszystkie zaokrąglenia na kontrokach i panelach */
+.card,
+.popup-content,
+.modal-box,
+.battle-modal-content,
+.canvas-controls,
+.canvas-ctrl-btn,
+.grimoire-search,
+.modal-input,
+.avatar-url-input,
+.form-group input,
+.form-group select,
+.form-group textarea,
+.field input,
+.field select,
+.info-item,
+.toggle,
+.toggle-slider,
+.unit,
+checkbox,
+input[type="checkbox"],
+input[type="number"],
+input[type="text"],
+input[type="password"],
+textarea {
+  border-radius: 0 !important;
+}
+
+/* Stylizacja strzałek w polach numerycznych (Gothic Steppers) */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  filter: invert(0.85) sepia(0.8) hue-rotate(15deg);
+  opacity: 0.65;
+  cursor: pointer;
+  height: 24px;
+  transition: opacity 0.15s, filter 0.15s;
+}
+
+input[type="number"]::-webkit-inner-spin-button:hover,
+input[type="number"]::-webkit-outer-spin-button:hover {
+  opacity: 1;
+  filter: invert(0.95) sepia(1) saturate(3) hue-rotate(10deg);
+}
+
+input[type="number"] {
+  color-scheme: dark;
+}
+
+/* Główny przycisk: mocniejszy blask i wyraźniejsza złota obwódka */
+.btn {
+  border-color: rgba(233,205,133,0.45);
+  box-shadow: inset 0 1px 0 rgba(255,224,190,0.28), 0 2px 16px var(--blood-glow);
+}
+.btn:hover {
+  box-shadow: inset 0 1px 0 rgba(255,224,190,0.35), 0 4px 30px var(--blood-glow);
+}
+.nav-btn.active,
+.bottom-nav-btn.active {
+  box-shadow: 0 0 22px var(--blood-glow), inset 0 1px 0 rgba(255,224,190,0.3);
+}
+
+/* Toggle (Pokaż hexcount) – kwadratowy */
+.toggle {
+  clip-path: var(--cut-sm);
+}
+.toggle-slider {
+  clip-path: var(--cut-sm);
+}
+
+/* ============================================================
+   OBSZARY – dwukolumnowy układ stabilny na każdej szerokości
+   ============================================================ */
+.spells-layout,
+.card.spells-layout.visible {
+  display: grid;
+  grid-template-columns: minmax(280px, 360px) 1fr;
+  gap: 22px;
+  align-items: start;
+}
+.spells-layout .spell-side {
+  min-width: 0;
+}
+.spells-layout .canvas-wrapper {
+  min-width: 0;
+  margin-top: 0;
+}
+.spell-search {
+  margin-bottom: 18px; /* linia pod szukajką nie nachodzi na "Kształt" */
+}
+@media (max-width: 900px) {
+  .spells-layout {
+    grid-template-columns: 1fr;
+  }
+  .spells-layout .canvas-wrapper {
+    order: -1; /* na wąskich ekranach canvas nad sterami */
+  }
+}
+
+/* ============================================================
+   STANY PUSTE (filtry bez wyników) – tematyczny moduł
+   ============================================================ */
+.crux-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 46px 24px;
+  background: var(--panel);
+  border: 1px dashed var(--hairline);
+  clip-path: var(--cut-md);
+}
+.crux-empty .crux-empty-icon {
+  font-size: 2.6rem;
+  display: block;
+  margin-bottom: 10px;
+  filter: grayscale(0.3);
+}
+.crux-empty h3 {
+  font-family: var(--font-cinzel);
+  font-size: 1rem;
+  color: var(--gold);
+  letter-spacing: 0.05em;
+  margin: 0 0 6px;
+}
+.crux-empty p {
+  font-family: var(--font-garamond);
+  font-size: 0.85rem;
+  color: var(--ink-dim);
+  margin: 0 auto 14px;
+  max-width: 420px;
+}
+
+/* Kreator dodawania postaci */
+.add-step {
+  min-height: 120px;
+}
+
+/* ============================================================
+   KREATOR EDYCJI POSTACI – szlif (round 3)
+   ============================================================ */
+.edit-player-popup {
+  max-width: 940px;
+  background: var(--bg);
+  border: 1px solid var(--gold);
+  clip-path: var(--cut-md);
+}
+.edit-player-popup .popup-title {
+  font-family: var(--font-cinzel);
+  font-size: 1.05rem;
+  color: var(--gold);
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--hairline-soft);
+  margin-bottom: 14px;
+}
+#addPlayerPopup .popup-content,
+.edit-player-popup .popup-content {
+  background: var(--bg);
+}
+#editFormContainer .form-section {
+  background: var(--ink-dark);
+  border: 1px solid var(--hairline-soft);
+  clip-path: var(--cut-sm);
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+#editFormContainer .form-section-title {
+  color: var(--gold);
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  margin-bottom: 12px;
+}
+.wizard-steps .wizard-step-chip {
+  font-size: 0.66rem;
+  padding: 8px 14px;
+}
+.checkbox-group label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  background: var(--bg);
+  border: 1px solid var(--hairline-soft);
+  clip-path: polygon(3px 0, 100% 0, 100% calc(100% - 3px), calc(100% - 3px) 100%, 0 100%, 0 3px);
+  margin: 0 6px 6px 0;
+  cursor: pointer;
+  font-family: var(--font-garamond);
+  font-size: 0.85rem;
+  color: var(--parchment-dim);
+}
+.checkbox-group label:hover { border-color: var(--gold); color: var(--parchment); }
+
+/* Obszary: szukajka z pełną ramką (bez "linii" pod spodem) */
+#spellSearch {
+  border: 1px solid var(--hairline) !important;
+  border-bottom: 1px solid var(--hairline) !important;
+  background: var(--ink-dark);
+  clip-path: var(--cut-sm);
+}
+#spellSearch:focus {
+  border-color: var(--gold);
+  outline: none;
+}
+
+/* Hexcount zawsze w górnej belce canvasu */
+.canvas-hexcount {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--gold-bright);
+  letter-spacing: 0.04em;
+  min-width: 150px;
+  text-align: center;
+}
+
+/* Globalnie: żaden przycisk nie ma zaokrągleń */
+button {
+  border-radius: 0 !important;
+}
+.size-btn,
+.dist-btn,
+.distance-table button,
+.tabs button,
+.canvas-ctrl-btn {
+  clip-path: var(--cut-sm);
+  border-radius: 0 !important;
+}
+
+/* ============================================================
+   MODAL Nowa postać – te same wymiary kroków, orientacja = ekran
+   ============================================================ */
+.add-player-simple {
+  width: min(720px, 94vw);
+  max-height: 92vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+.add-player-simple .add-step {
+  min-height: 236px;   /* każdy krok ten sam rozmiar modala */
+}
+.add-hint {
+  font-size: 0.65rem;
+  color: var(--ink-faint);
+  margin: 8px 0 0;
+  font-family: var(--font-garamond);
+  font-style: italic;
+}
+.add-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+/* Poziomy ekran => modal poziomy: awatar obok pól, szerszy */
+@media (orientation: landscape) and (min-width: 700px) {
+  .add-player-simple {
+    width: min(860px, 92vw);
+  }
+  .add-player-simple .add-step[data-step="2"] .avatar-section {
+    display: grid;
+    grid-template-columns: 150px 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+}
+/* Pionowy ekran => modal pionowy, jedna kolumna */
+@media (orientation: portrait) {
+  .add-player-simple {
+    width: 94vw;
+    max-width: 480px;
+  }
+  .add-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Labele w modalach – jednolite */
+.popup-content .form-group > label {
+  display: block;
+  font-family: var(--font-cinzel);
+  font-size: 0.66rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 6px;
+}
+.popup-content .form-group {
+  margin-bottom: 12px;
+}
+.popup-content .modal-input {
+  width: 100%;
+}
+
+/* ============================================================
+   EDYCJA POSTACI – szlif round 4 (układ kolumnowy, szerokie textarea)
+   ============================================================ */
+.edit-player-popup {
+  width: min(1040px, 95vw);
+}
+.edit-player-popup .form-group input,
+.edit-player-popup .form-group select,
+.edit-player-popup .form-group textarea {
+  width: 100%;
+  box-sizing: border-box;
+  display: block;
+  min-height: 44px;
+  background: var(--ink-dark);
+  border: 1px solid var(--hairline);
+  color: var(--parchment);
+  font-family: var(--font-garamond);
+  font-size: 0.95rem;
+  padding: 8px 12px;
+}
+.edit-player-popup .form-group textarea {
+  min-height: 85px;
+  resize: vertical;
+  line-height: 1.45;
+}
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+.form-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+@media (max-width: 680px) {
+  .form-grid-2,
+  .form-grid-3 {
+    grid-template-columns: 1fr;
+  }
+}
+.edit-player-popup .checkbox-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+/* Zakładki trybów w Obszarach */
+.spell-mode-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 14px;
+  background: var(--ink-dark);
+  padding: 4px;
+  border: 1px solid var(--hairline-soft);
+}
+.spell-mode-btn {
+  flex: 1;
+  padding: 8px 12px;
+  font-family: var(--font-cinzel);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  background: transparent;
+  color: var(--parchment-dim);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.spell-mode-btn:hover {
+  color: var(--parchment);
+  border-color: var(--hairline-soft);
+}
+.spell-mode-btn.active {
+  background: rgba(201,162,75,0.2);
+  color: var(--gold-bright);
+  border-color: var(--gold);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+}
+.spell-selected-badge {
+  background: rgba(168,124,255,0.1);
+  border: 1px solid rgba(168,124,255,0.3);
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.spell-selected-title {
+  font-family: var(--font-cinzel);
+  font-size: 0.88rem;
+  color: #c4a8ff;
+  font-weight: 600;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.spell-selected-sub {
+  font-size: 0.75rem;
+  color: var(--parchment-dim);
+  font-style: italic;
+}
+
+/* Przełącznik logowania / roli (MG vs Gracz) */
+.crux-auth-corner {
+  position: absolute;
+  top: 14px;
+  right: 68px;
+  z-index: 100;
+}
+.crux-auth-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(27, 23, 15, 0.9);
+  border: 1px solid var(--hairline);
+  color: var(--gold-bright);
+  font-family: var(--font-cinzel);
+  font-size: 0.74rem;
+  padding: 6px 14px;
+  cursor: pointer;
+  height: 40px;
+  box-sizing: border-box;
+  transition: all 0.2s ease;
+  backdrop-filter: blur(4px);
+}
+.crux-auth-btn:hover {
+  border-color: var(--gold);
+  background: var(--gold-glow);
+  transform: scale(1.02);
+}
+.crux-auth-role-tag {
+  font-size: 0.62rem;
+  padding: 2px 6px;
+  background: rgba(201,162,75,0.22);
+  border: 1px solid var(--gold-dim);
+  border-radius: 2px;
+  font-family: var(--font-mono);
+}
+.char-private-section {
+  background: rgba(26,20,12,0.85);
+  border: 1px dashed var(--hairline);
+  padding: 18px;
+  text-align: center;
+  color: var(--parchment-dim);
+  font-family: var(--font-cinzel);
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  margin-top: 12px;
+}
+.char-familiars-box {
+  background: rgba(18,14,10,0.8);
+  border: 1px solid var(--hairline-soft);
+  padding: 12px 14px;
+  margin-top: 14px;
+}
+.char-familiar-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(201,162,75,0.15);
+  border: 1px solid var(--hairline);
+  padding: 4px 10px;
+  font-size: 0.78rem;
+  color: var(--parchment);
+  cursor: pointer;
+  margin: 4px 6px 4px 0;
+  transition: all 0.2s;
+}
+.char-familiar-chip:hover {
+  background: rgba(201,162,75,0.3);
+  border-color: var(--gold);
+}
+.player-ownership-pill {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 2px;
+  margin-bottom: 5px;
+  width: fit-content;
+}
+.player-ownership-pill.mine {
+  background: rgba(107, 255, 158, 0.15);
+  border: 1px solid rgba(107, 255, 158, 0.4);
+  color: #6bff9e;
+}
+.player-ownership-pill.companion {
+  background: rgba(201, 162, 75, 0.18);
+  border: 1px solid rgba(201, 162, 75, 0.4);
+  color: var(--gold-bright);
+}
+.char-familiar-owner-notice {
+  background: rgba(201, 162, 75, 0.12);
+  border: 1px solid var(--hairline-soft);
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  font-size: 0.8rem;
+  color: var(--parchment);
+  font-family: var(--font-cinzel);
+}
+
+
+@media (max-width: 600px) {
+  .crux-auth-corner {
+    position: static;
+    margin: 8px 0 0 auto;
+  }
+}
+
+/* Pusty kontener podpowiedzi = niewidoczny (jego ramka wyglądała jak linia pod szukajką) */
+.spell-suggestions:not(.active) {
+  display: none !important;
+}
+
+/* ============================================================
+   CRUX TOAST NOTIFICATIONS
+   ============================================================ */
+.crux-toast-container {
+  position: fixed;
+  bottom: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+  max-width: 90vw;
+  width: auto;
+}
+
+.crux-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--panel-raised);
+  border: 1px solid var(--gold);
+  color: var(--parchment);
+  padding: 10px 18px;
+  clip-path: var(--cut-sm);
+  box-shadow: 0 8px 30px rgba(0,0,0,0.85);
+  font-family: var(--font-cinzel);
+  font-size: 0.85rem;
+  letter-spacing: 0.03em;
+  transition: all 0.3s ease;
+  animation: cruxToastIn 0.25s ease;
+}
+
+@keyframes cruxToastIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.crux-toast.hide {
+  opacity: 0;
+  transform: translateY(12px);
+}
+
+.crux-toast-icon {
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.crux-toast-success { border-color: var(--green); color: #c4fcd5; }
+.crux-toast-warn { border-color: var(--gold-bright); color: #fff3c9; }
+.crux-toast-error { border-color: var(--red); color: #ffd2d2; }
+
+/* Przycisk wyciszenia w nagłówku */
+.sound-toggle-btn {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  background: rgba(27, 23, 15, 0.7);
+  border: 1px solid var(--hairline);
+  color: var(--gold-bright);
+  font-size: 1.1rem;
+  cursor: pointer;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  backdrop-filter: blur(4px);
+  z-index: 100;
+}
+
+.sound-toggle-btn:hover {
+  border-color: var(--gold);
+  background: var(--gold-glow);
+  transform: scale(1.08);
+}
+
+.sound-toggle-btn.muted {
+  opacity: 0.6;
+  filter: grayscale(1);
+}
+
+/* Mini pasek inicjatywy nad mapą bitewną */
+.battlemap-mini-init-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: rgba(18, 16, 9, 0.95);
+  border: 1px solid var(--hairline);
+  padding: 6px 12px;
+  margin-bottom: 8px;
+  clip-path: var(--cut-sm);
+  box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+  width: 100%;
+}
+
+.battlemap-mini-init-title {
+  font-family: var(--font-cinzel);
+  font-size: 0.72rem;
+  color: var(--gold);
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.battlemap-mini-init-list {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding: 2px 0;
+}
+.battlemap-mini-init-list::-webkit-scrollbar {
+  display: none;
+}
+
+.battlemap-mini-chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  font-family: var(--font-mono);
+  color: var(--parchment-dim);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.battlemap-mini-chip:hover {
+  border-color: var(--gold);
+  color: var(--parchment);
+}
+
+.battlemap-mini-chip.active-turn {
+  background: rgba(201, 162, 75, 0.18);
+  border-color: var(--gold-bright);
+  color: var(--gold-bright);
+  box-shadow: 0 0 10px var(--gold-glow);
+  font-weight: 600;
+}
+
+.battlemap-mini-chip.is-enemy {
+  border-left: 3px solid var(--red);
+}
+
+.battlemap-mini-chip.is-player {
+  border-left: 3px solid var(--gold);
+}
+
+.battlemap-mini-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.battlemap-mini-actions .battlemap-btn {
+  padding: 4px 8px;
+  min-height: 26px;
+  font-size: 0.68rem;
+}
+
+/* Kalkulator trudności starcia (CR Encounter Builder) */
+.encounter-difficulty-badge {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.encounter-diff-trivial { background: rgba(100, 100, 100, 0.25); color: #aaa; border: 1px solid #666; }
+.encounter-diff-easy { background: rgba(107, 255, 158, 0.15); color: #6bff9e; border: 1px solid rgba(107, 255, 158, 0.4); }
+.encounter-diff-medium { background: rgba(201, 162, 75, 0.18); color: var(--gold-bright); border: 1px solid var(--gold); }
+.encounter-diff-hard { background: rgba(232, 120, 58, 0.2); color: #ff9e6b; border: 1px solid #e8783a; }
+.encounter-diff-deadly { background: rgba(168, 36, 24, 0.35); color: #ff6b6b; border: 1px solid var(--red); box-shadow: 0 0 10px rgba(168,36,24,0.3); }
+

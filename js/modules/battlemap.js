@@ -16,6 +16,8 @@ var BATTLEMAP = {
     panX: 0,
     panY: 0,
     zoom: 1,
+    minZoom: 0.2,
+    maxZoom: 3,
     pings: [],
     isSpacePressed: false,
     losEnabled: false,
@@ -345,15 +347,21 @@ var BATTLEMAP = {
         var inverse = ctm.inverse();
         if (!inverse) return null;
 
+        // matrixTransform daje punkt w układzie ZEWNĘTRZNYM svg (bez <g>).
+        // Heksy rysowane są w układzie WEWNĘTRZNYM g: translate(pan) scale(zoom),
+        // więc trzeba je sprowadzić: inner = (outer − pan) / zoom.
+        // Bez tego tokeny/linijka/pingi trafiały w złe heksy przy zoom ≠ 1.
         var worldPt = pt.matrixTransform(inverse);
+        var innerX = (worldPt.x - this.panX) / this.zoom;
+        var innerY = (worldPt.y - this.panY) / this.zoom;
 
         var closest = null;
         var minDist = Infinity;
         for (var c = 0; c < this.HEX_COLS; c++) {
             for (var r = 0; r < this.HEX_ROWS; r++) {
                 var pos = this.hexCenter(c, r);
-                var dx = pos.x - worldPt.x;
-                var dy = pos.y - worldPt.y;
+                var dx = pos.x - innerX;
+                var dy = pos.y - innerY;
                 var d = dx * dx + dy * dy;
                 if (d < minDist) {
                     minDist = d;
@@ -378,10 +386,7 @@ var BATTLEMAP = {
                         size: c.size || 1,
                         aura: c.aura || 0,
                         elevation: c.elevation || 0,
-                        img: c.img || '',
-                        hp: c.hp,
-                        maxHp: c.maxHp,
-                        conditions: c.conditions || []
+                        img: c.img || ''
                     };
                 }) : [],
                 version: '1.0',
@@ -389,29 +394,83 @@ var BATTLEMAP = {
             };
             localStorage.setItem('battlemap_scene', JSON.stringify(data));
             if (typeof addBattleLog === 'function') addBattleLog('💾 Scena zapisana');
-            alert('✅ Scena zapisana!');
+            if (typeof showToast === 'function') showToast('✅ Scena zapisana!', 'success');
+            else alert('✅ Scena zapisana!');
         } catch (e) {
             console.error('Błąd zapisu sceny:', e);
-            alert('❌ Błąd zapisu: ' + e.message);
+            if (typeof showToast === 'function') showToast('❌ Błąd zapisu: ' + e.message, 'error');
+            else alert('❌ Błąd zapisu: ' + e.message);
         }
+    },
+
+    applyShapes: function(data) {
+        // Obszary
+        this.areas = (Array.isArray(data.areas) ? data.areas : []).filter(function(a) {
+            return a && ['wall', 'diff', 'spell'].indexOf(a.type) > -1 &&
+                ['single', 'sphere', 'cube', 'cone', 'line', 'cylinder'].indexOf(a.shape) > -1;
+        }).map(function(a, i) {
+            return Object.assign({}, a, {
+                id: toNum(a.id, Date.now() + i), q: toNum(a.q, 0), r: toNum(a.r, 0), size: toNum(a.size, 5),
+                flavor: /^\w+$/.test(a.flavor) ? a.flavor : ''
+            });
+        });
+
+        // Szkice
+        this.drawings = (Array.isArray(data.drawings) ? data.drawings : []).filter(function(d) {
+            return d && Array.isArray(d.points);
+        }).map(function(d, i) {
+            return {
+                id: toNum(d.id, Date.now() + i),
+                color: /^#[0-9a-f]{3,8}$/i.test(d.color) ? d.color : '#e9cd85',
+                points: d.points.map(function(p) { return { x: toNum(p && p.x, 0), y: toNum(p && p.y, 0) }; })
+            };
+        });
+    },
+
+    // Teren i szkice zapisują się same po każdej zmianie (scena z przycisku "Zapisz" jest osobno)
+    liveSaved: null,
+
+    saveLiveMap: function() {
+        if (this.liveSaved === null) return; // przed wczytaniem nie nadpisujemy zapisu
+        var json = JSON.stringify({ areas: this.areas, drawings: this.drawings });
+        if (json === this.liveSaved) return;
+        this.liveSaved = json;
+        try { localStorage.setItem('battlemap_live', json); } catch (e) { reportSaveError('teren mapy', e); }
+    },
+
+    loadLiveMap: function() {
+        try {
+            var data = JSON.parse(localStorage.getItem('battlemap_live') || 'null');
+            if (data) this.applyShapes(data);
+        } catch (e) { console.error('Błąd odczytu terenu:', e); }
+        this.liveSaved = JSON.stringify({ areas: this.areas, drawings: this.drawings });
+    },
+
+    isVisible: function() {
+        var frame = document.getElementById('battlemapFrame');
+        return !!frame && frame.getClientRects().length > 0;
+    },
+
+    isWall: function(q, r) {
+        var self = this;
+        return this.areas.some(function(a) {
+            return a.type === 'wall' && self.getHexesInArea(a).some(function(h) { return h.q === q && h.r === r; });
+        });
     },
 
     loadScene: function() {
         try {
             var raw = localStorage.getItem('battlemap_scene');
             if (!raw) {
-                alert('Brak zapisanej sceny!');
+                if (typeof showToast === 'function') showToast('Brak zapisanej sceny!', 'warn');
+                else alert('Brak zapisanej sceny!');
                 return;
             }
             var data = JSON.parse(raw);
 
-            // Wczytaj obszary
-            this.areas = data.areas || [];
+            this.applyShapes(data);
 
-            // Wczytaj szkice
-            this.drawings = data.drawings || [];
-
-            // Wczytaj pozycje żetonów
+            // Wczytaj pozycje i wygląd żetonów (HP i stany zostają bieżące)
             if (data.combatants && typeof combatants !== 'undefined') {
                 data.combatants.forEach(function(saved) {
                     var c = combatants.find(function(cc) { return cc.id === saved.id; });
@@ -425,9 +484,7 @@ var BATTLEMAP = {
                         c.aura = saved.aura || c.aura || 0;
                         c.elevation = saved.elevation || c.elevation || 0;
                         c.img = saved.img || c.img || '';
-                        if (saved.hp !== undefined) c.hp = saved.hp;
-                        if (saved.maxHp !== undefined) c.maxHp = saved.maxHp;
-                        if (saved.conditions) c.conditions = saved.conditions;
+                        Object.assign(c, normalizeCombatant(c));
                     }
                 });
                 if (typeof renderBattle === 'function') renderBattle();
@@ -436,17 +493,20 @@ var BATTLEMAP = {
 
             this.render();
             if (typeof addBattleLog === 'function') addBattleLog('📂 Scena wczytana');
-            alert('✅ Scena wczytana!');
+            if (typeof showToast === 'function') showToast('✅ Scena wczytana!', 'success');
+            else alert('✅ Scena wczytana!');
         } catch (e) {
             console.error('Błąd odczytu sceny:', e);
-            alert('❌ Błąd odczytu: ' + e.message);
+            if (typeof showToast === 'function') showToast('❌ Błąd odczytu: ' + e.message, 'error');
+            else alert('❌ Błąd odczytu: ' + e.message);
         }
     },
 
     // ====== RENDER MAPY ======
     render: function() {
-        var container = document.getElementById('battlemapContainer');
-        if (!container || container.style.display === 'none') return;
+        var frame = document.getElementById('battlemapFrame');
+        if (!frame) return;
+        this.saveLiveMap();
 
         var tray = document.getElementById('battlemapTray');
         var grid = document.getElementById('battlemapGrid');
@@ -467,8 +527,8 @@ var BATTLEMAP = {
                 tray.innerHTML = unplaced.map(function(c) {
                     var color = self.getCombatantColor(c);
                     var isSelected = self.selectedToken === c.id;
-                    var imgStyle = c.img ? 'background-image:url(\'' + c.img + '\'); color:transparent;' : 'background-color:' + color + ';';
-                    return '<div class="battlemap-tray-token ' + (isSelected ? 'selected' : '') + '" data-id="' + c.id + '" style="' + imgStyle + '" title="' + c.name + '">' + self.initials(c.name) + '</div>';
+                    var imgStyle = c.img ? 'background-image:url(\'' + escapeHtml(c.img.replace(/[\\'"()\s]/g, function(ch) { return '%' + ch.charCodeAt(0).toString(16).padStart(2, '0'); })) + '\'); color:transparent;' : 'background-color:' + color + ';';
+                    return '<div class="battlemap-tray-token ' + (isSelected ? 'selected' : '') + '" data-id="' + c.id + '" style="' + imgStyle + '" title="' + escapeHtml(c.name) + '">' + escapeHtml(self.initials(c.name)) + '</div>';
                 }).join('');
             }
         }
@@ -519,26 +579,112 @@ var BATTLEMAP = {
 
         var defs = `
             <defs>
-                <pattern id="wallTex" width="40" height="40" patternUnits="userSpaceOnUse">
-                    <rect width="40" height="40" fill="#292723"/>
-                    <path d="M0,15 L40,15 M0,30 L40,30 M15,0 L15,15 M25,15 L25,30 M10,30 L10,40 M30,30 L30,40" stroke="#121009" stroke-width="3"/>
+                <!-- Filtr głębi i cienia dla murów kamiennych -->
+                <filter id="wallElevation" x="-20%" y="-20%" width="140%" height="140%">
+                    <feDropShadow dx="2" dy="4" stdDeviation="3.5" flood-color="#000000" flood-opacity="0.85"/>
+                </filter>
+
+                <!-- Realistyczny wzór ciosanego muru kamiennego (Ashlar Masonry z góry) -->
+                <pattern id="wallStoneTex" width="46" height="46" patternUnits="userSpaceOnUse">
+                    <!-- Spoiwo bazowe i zaprawa -->
+                    <rect width="46" height="46" fill="#1b1814"/>
+                    
+                    <!-- Rząd 1 kamieni z fazowanymi krawędziami -->
+                    <rect x="1" y="1" width="21" height="13" fill="#2d2720" stroke="#453d33" stroke-width="0.8"/>
+                    <rect x="24" y="1" width="21" height="13" fill="#26211a" stroke="#3b342b" stroke-width="0.8"/>
+                    
+                    <!-- Rząd 2 kamieni (przesunięcie wozówki) -->
+                    <rect x="1" y="16" width="10" height="13" fill="#28231c" stroke="#3d362d" stroke-width="0.8"/>
+                    <rect x="13" y="16" width="21" height="13" fill="#322b22" stroke="#483f34" stroke-width="0.8"/>
+                    <rect x="36" y="16" width="9" height="13" fill="#29241e" stroke="#3c352c" stroke-width="0.8"/>
+                    
+                    <!-- Rząd 3 kamieni -->
+                    <rect x="1" y="31" width="27" height="14" fill="#252019" stroke="#393228" stroke-width="0.8"/>
+                    <rect x="30" y="31" width="15" height="14" fill="#2e2821" stroke="#443c31" stroke-width="0.8"/>
+
+                    <!-- Ciemne rowki zaprawy murarskiej -->
+                    <path d="M0,15 L46,15 M0,30 L46,30 M23,0 L23,15 M12,15 L12,30 M35,15 L35,30 M29,30 L29,46" stroke="#0a0806" stroke-width="2.2"/>
+                    
+                    <!-- Tekstura i spękania granitu -->
+                    <path d="M4,4 L8,7 M18,22 L24,24 M6,37 L11,40 M38,38 L42,35" stroke="#14110d" stroke-width="0.8" opacity="0.75"/>
+                    <circle cx="16" cy="7" r="0.7" fill="#14110d"/>
+                    <circle cx="34" cy="7" r="0.8" fill="#14110d"/>
+                    <circle cx="24" cy="22" r="0.7" fill="#14110d"/>
                 </pattern>
-                <pattern id="diffTex" width="30" height="30" patternUnits="userSpaceOnUse" patternTransform="rotate(25)">
-                    <rect width="30" height="30" fill="rgba(90,138,74,0.15)"/>
-                    <path d="M0,30 Q15,0 30,30" fill="none" stroke="rgba(90,138,74,0.6)" stroke-width="2"/>
-                    <circle cx="10" cy="15" r="2" fill="rgba(90,138,74,0.8)"/>
+                <pattern id="wallTex" width="46" height="46" patternUnits="userSpaceOnUse">
+                    <use href="#wallStoneTex"/>
                 </pattern>
-                <pattern id="rubbleTex" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                    <rect width="20" height="20" fill="rgba(140,130,110,0.15)"/>
-                    <path d="M2,2 L8,4 L6,8 Z M12,12 L18,10 L16,16 Z" fill="rgba(140,130,110,0.6)"/>
+
+                <!-- Trudny teren: Gęsta roślinność, pnącza i mchy (Top-down) -->
+                <pattern id="diffTex" width="48" height="48" patternUnits="userSpaceOnUse" patternTransform="rotate(15)">
+                    <!-- Podłoże leśnego mchu -->
+                    <rect width="48" height="48" fill="#132612"/>
+                    <!-- Warstwa 1: ciemne pnącza i korzenie -->
+                    <path d="M0,24 Q14,8 28,26 T48,20 M10,0 Q24,18 20,38 T36,48 M4,40 Q22,34 38,10" fill="none" stroke="#1d421a" stroke-width="2.6" stroke-linecap="round"/>
+                    <!-- Warstwa 2: soczyste łodygi i liście -->
+                    <path d="M0,12 Q18,32 36,16 T48,36 M6,4 Q24,12 30,32" fill="none" stroke="#3b7a2b" stroke-width="1.8" stroke-linecap="round"/>
+                    <!-- Kępki listowia i mchu -->
+                    <circle cx="14" cy="18" r="4.2" fill="#4e9938" opacity="0.9"/>
+                    <circle cx="18" cy="15" r="3.6" fill="#67ba4d" opacity="0.85"/>
+                    <circle cx="11" cy="22" r="3" fill="#367026" opacity="0.95"/>
+                    
+                    <circle cx="34" cy="32" r="4.8" fill="#448731" opacity="0.9"/>
+                    <circle cx="38" cy="28" r="3.8" fill="#5fb046" opacity="0.85"/>
+                    <circle cx="30" cy="36" r="3.2" fill="#2d5e20" opacity="0.95"/>
+
+                    <circle cx="38" cy="10" r="3.2" fill="#58a340" opacity="0.85"/>
+                    <circle cx="8" cy="38" r="3.5" fill="#3c752c" opacity="0.9"/>
+                    <circle cx="26" cy="4" r="2.8" fill="#6bc252" opacity="0.8"/>
+                    
+                    <!-- Drobne listki paproci i jagody -->
+                    <ellipse cx="22" cy="26" rx="2" ry="4" fill="#7ed962" transform="rotate(40 22 26)" opacity="0.85"/>
+                    <ellipse cx="42" cy="42" rx="2" ry="4" fill="#7ed962" transform="rotate(-30 42 42)" opacity="0.85"/>
+                    <circle cx="27" cy="19" r="1.2" fill="#a42820"/>
+                    <circle cx="16" cy="32" r="1.1" fill="#b83228"/>
                 </pattern>
-                <pattern id="waterTex" width="40" height="40" patternUnits="userSpaceOnUse">
-                    <rect width="40" height="40" fill="rgba(58,107,140,0.25)"/>
-                    <path d="M0,20 Q10,10 20,20 T40,20" fill="none" stroke="rgba(58,107,140,0.6)" stroke-width="2"/>
+
+                <!-- Trudny teren: Gruz i odłamki kamienne -->
+                <pattern id="rubbleTex" width="36" height="36" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+                    <rect width="36" height="36" fill="#1c1813"/>
+                    <polygon points="4,4 15,2 12,15 2,11" fill="#3c3429" stroke="#0e0c09" stroke-width="1.2"/>
+                    <polygon points="20,19 32,15 28,30 18,26" fill="#483f32" stroke="#0e0c09" stroke-width="1.2"/>
+                    <polygon points="23,4 30,7 28,13 21,10" fill="#302920" stroke="#0e0c09" stroke-width="1"/>
+                    <circle cx="9" cy="27" r="2.5" fill="#5a4e3e" stroke="#14110d" stroke-width="0.8"/>
+                    <circle cx="28" cy="34" r="1.8" fill="#443a2e"/>
                 </pattern>
-                <pattern id="iceTex" width="30" height="30" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
-                    <rect width="30" height="30" fill="rgba(160,210,230,0.2)"/>
-                    <path d="M0,0 L30,30 M30,0 L0,30" stroke="rgba(160,210,230,0.5)" stroke-width="1"/>
+
+                <!-- Trudny teren: Woda / Głębina z falami i kaustyką (Top-down) -->
+                <pattern id="waterTex" width="52" height="52" patternUnits="userSpaceOnUse">
+                    <!-- Głębia toni wodnej -->
+                    <rect width="52" height="52" fill="#0d263a"/>
+                    <!-- Ciemniejsze prądy podwodne -->
+                    <path d="M0,16 Q13,8 26,16 T52,16 M0,38 Q13,30 26,38 T52,38" fill="none" stroke="#123d5c" stroke-width="6" opacity="0.6"/>
+                    <!-- Złociste i błękitne refleksy kaustyki -->
+                    <path d="M-5,14 Q8,2 24,14 T55,14 M-5,32 Q10,22 28,32 T55,32 M-5,48 Q12,40 30,48 T55,48" fill="none" stroke="#2b75a8" stroke-width="2.2" stroke-linecap="round"/>
+                    <path d="M2,13 Q16,5 30,13 T56,13 M4,31 Q18,23 34,31 T56,31" fill="none" stroke="#52b3e8" stroke-width="1.2" opacity="0.75" stroke-linecap="round"/>
+                    <!-- Błyski światła na powierzchni wody -->
+                    <ellipse cx="18" cy="12" rx="5" ry="1.4" fill="#a2e2ff" opacity="0.55" transform="rotate(-5 18 12)"/>
+                    <ellipse cx="42" cy="30" rx="6" ry="1.6" fill="#a2e2ff" opacity="0.55" transform="rotate(8 42 30)"/>
+                    <ellipse cx="12" cy="42" rx="4" ry="1.2" fill="#8ed4f8" opacity="0.45"/>
+                    <circle cx="34" cy="20" r="1.4" fill="#d6f4ff" opacity="0.8"/>
+                    <circle cx="48" cy="46" r="1.2" fill="#d6f4ff" opacity="0.7"/>
+                </pattern>
+
+                <!-- Trudny teren: Płyta lodowa z krystalicznymi spękaniami (Top-down) -->
+                <pattern id="iceTex" width="46" height="46" patternUnits="userSpaceOnUse" patternTransform="rotate(18)">
+                    <!-- Baza mroźnego błękitu lodu -->
+                    <rect width="46" height="46" fill="#183648"/>
+                    <!-- Pęknięcia wewnętrzne i kryształy -->
+                    <polygon points="6,6 20,4 26,18 10,22" fill="#224c66" stroke="#488ca8" stroke-width="0.8" opacity="0.6"/>
+                    <polygon points="24,24 40,20 44,36 28,40" fill="#20465e" stroke="#488ca8" stroke-width="0.8" opacity="0.6"/>
+                    <!-- Ostre szczeliny i spękania lodu (biało-cyan) -->
+                    <path d="M0,18 L14,14 L24,24 L34,16 L46,26 M14,14 L18,0 M24,24 L22,46 M34,16 L46,6" fill="none" stroke="#bfeaff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M4,38 L16,32 L22,42 M32,34 L40,42" fill="none" stroke="#90d4f5" stroke-width="1.1" stroke-linecap="round"/>
+                    <!-- Fasetowane odłamki i lśnienia -->
+                    <polygon points="12,12 17,9 15,16" fill="#e8f8ff" opacity="0.85"/>
+                    <polygon points="32,22 37,19 35,26" fill="#e8f8ff" opacity="0.75"/>
+                    <circle cx="28" cy="10" r="1.3" fill="#ffffff"/>
+                    <circle cx="8" cy="28" r="1.2" fill="#ffffff"/>
                 </pattern>
             </defs>
         `;
@@ -643,15 +789,14 @@ var BATTLEMAP = {
             var imgElement = '';
             if (tok.img) {
                 defsExtra += '<clipPath id="bmcp-' + tok.id + '"><circle cx="' + cx + '" cy="' + cy + '" r="' + r + '"/></clipPath>';
-                imgElement = '<image href="' + tok.img + '" x="' + (cx - r) + '" y="' + (cy - r) + '" width="' + (r * 2) + '" height="' + (r * 2) + '" preserveAspectRatio="xMidYMid slice" clip-path="url(#bmcp-' + tok.id + ')" pointer-events="none" />';
+                imgElement = '<image href="' + escapeHtml(tok.img) + '" x="' + (cx - r) + '" y="' + (cy - r) + '" width="' + (r * 2) + '" height="' + (r * 2) + '" preserveAspectRatio="xMidYMid slice" clip-path="url(#bmcp-' + tok.id + ')" pointer-events="none" />';
             }
 
-            // Statusy
+            // Statusy (polskie klucze z rejestru CONDITIONS w combat.js)
             var statusIcons = '';
             if (tok.conditions && tok.conditions.length > 0) {
-                var emojiMap = { 'Blinded': '👁️', 'Charmed': '💗', 'Deafened': '🔇', 'Frightened': '😨', 'Grappled': '🤝', 'Incapacitated': '💫', 'Invisible': '👻', 'Paralyzed': '🧊', 'Petrified': '🪨', 'Poisoned': '☠️', 'Prone': '⬇️', 'Restrained': '⛓️', 'Stunned': '💥', 'Unconscious': '💀' };
                 var icons = tok.conditions.map(function(cond) {
-                    return emojiMap[cond] || '⚡';
+                    return (typeof getStateEmoji === 'function') ? getStateEmoji(cond) : '⚡';
                 }).join(' ');
                 statusIcons = '<text class="battlemap-token-status" x="' + (cx - r + 6) + '" y="' + (cy - r + 14) + '" font-size="10" pointer-events="none">' + icons + '</text>';
             }
@@ -683,7 +828,7 @@ var BATTLEMAP = {
                 '<circle class="battlemap-token-ring" cx="' + cx + '" cy="' + cy + '" r="' + (r + 4) + '"></circle>' +
                 '<circle class="battlemap-token-disc" cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + this.getCombatantColor(tok) + '"></circle>' +
                 imgElement +
-                '<text class="battlemap-token-label" x="' + cx + '" y="' + (cy + 1) + '" ' + (tok.img ? 'fill="transparent"' : '') + '>' + (!tok.img ? this.initials(tok.name) : '') + '</text>' +
+                '<text class="battlemap-token-label" x="' + cx + '" y="' + (cy + 1) + '" ' + (tok.img ? 'fill="transparent"' : '') + '>' + (!tok.img ? escapeHtml(this.initials(tok.name)) : '') + '</text>' +
                 statusIcons +
                 elevBadge +
                 hpBar +
@@ -762,8 +907,9 @@ var BATTLEMAP = {
             '</g>' +
             '</svg>';
 
-        // Aktualizacja badge'a
+        // Aktualizacja badge'a i mini-paska inicjatywy
         this.updateBadge();
+        this.renderMiniInitBar();
     },
 
     updateBadge: function() {
@@ -777,9 +923,67 @@ var BATTLEMAP = {
         badge.textContent = count + ' żeton' + (count === 1 ? '' : 'ów');
     },
 
+    renderMiniInitBar: function() {
+        var bar = document.getElementById('battlemapMiniInitBar');
+        if (!bar) return;
+        if (typeof combatants === 'undefined' || combatants.length === 0) {
+            bar.innerHTML = '<span style="font-size:0.75rem;color:var(--ink-faint);font-family:var(--font-cinzel);">⚔️ Brak potyczki — dodaj postaci lub potwory w Trackerze</span>';
+            return;
+        }
+
+        var rNum = (typeof round !== 'undefined') ? round : 1;
+        var curTurn = (typeof currentTurn !== 'undefined') ? currentTurn : 0;
+        var self = this;
+
+        var chipsHtml = combatants.map(function(c, idx) {
+            var isActive = idx === curTurn;
+            var isPlayer = c.role === 'Gracz' || c.role === 'Companion';
+            var roleCls = isPlayer ? 'is-player' : 'is-enemy';
+            var activeCls = isActive ? 'active-turn' : '';
+            var hpText = c.hp + '/' + (c.maxHp || c.hp);
+            return '<div class="battlemap-mini-chip ' + roleCls + ' ' + activeCls + '" data-id="' + c.id + '" title="' + escapeHtml(c.name) + ' · HP: ' + hpText + ', KP: ' + c.ac + '">' +
+                '<span>' + escapeHtml(c.avatar || '⚔️') + '</span>' +
+                '<b>' + escapeHtml(c.name) + '</b>' +
+                '<span style="opacity:0.8;font-size:0.7rem;">' + hpText + '</span>' +
+            '</div>';
+        }).join('');
+
+        bar.innerHTML =
+            '<div class="battlemap-mini-init-title">⚔️ Runda <b>' + rNum + '</b></div>' +
+            '<div class="battlemap-mini-init-list">' + chipsHtml + '</div>' +
+            '<div class="battlemap-mini-actions">' +
+                '<button class="battlemap-btn" id="bmMiniNextBtn" title="Następna tura">Następna ›</button>' +
+                '<button class="battlemap-btn primary" id="bmMiniTurnBtn" title="Otwórz pełnoekranowy ekran tury">🎬 Tura</button>' +
+            '</div>';
+
+        bar.querySelectorAll('.battlemap-mini-chip').forEach(function(chip) {
+            chip.addEventListener('click', function() {
+                var id = this.dataset.id;
+                self.selectedToken = (self.selectedToken === id) ? null : id;
+                self.render();
+            });
+        });
+
+        var nextBtn = bar.querySelector('#bmMiniNextBtn');
+        if (nextBtn) {
+            nextBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                if (typeof nextTurn === 'function') nextTurn();
+            });
+        }
+
+        var turnBtn = bar.querySelector('#bmMiniTurnBtn');
+        if (turnBtn) {
+            turnBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                if (typeof openTurnScreen === 'function') openTurnScreen();
+            });
+        }
+    },
+
     // ====== ZOOM I PAN ======
     adjustZoom: function(factor, cx, cy) {
-        var newZoom = Math.min(Math.max(this.zoom * factor, 0.2), 3);
+        var newZoom = Math.min(Math.max(this.zoom * factor, this.minZoom), this.maxZoom);
         if (newZoom === this.zoom) return;
 
         var svg = document.getElementById('battlemapSvg');
@@ -792,6 +996,8 @@ var BATTLEMAP = {
             if (ctm) {
                 var inverse = ctm.inverse();
                 if (inverse) {
+                    // UWAGA: getScreenCTM() na <svg> NIE zawiera transformu potomnego <g>,
+                    // więc worldPt jest w układzie ZEWNĘTRZNYM i wzór niżej jest poprawny.
                     var worldPt = pt.matrixTransform(inverse);
                     this.panX = worldPt.x - (worldPt.x - this.panX) * (newZoom / this.zoom);
                     this.panY = worldPt.y - (worldPt.y - this.panY) * (newZoom / this.zoom);
@@ -910,14 +1116,22 @@ var BATTLEMAP = {
                 var dir = parseInt(document.getElementById('battlemapDirSelect')?.value) || 0;
                 var flavor = document.getElementById('battlemapDiffSelect')?.value || 'undergrowth';
 
-                if (self.activeTool === 'wall' && shape === 'single') {
-                    var occupied = combatants.some(function(c) { return c.pos && c.pos.q === q && c.pos.r === r && c.hp > 0; });
+                var area = { id: Date.now(), type: self.activeTool, flavor: flavor, shape: shape, size: size, dir: dir, q: q, r: r };
+                if (self.activeTool === 'wall') {
+                    var wallHexes = self.getHexesInArea(area);
+                    var occupied = combatants.some(function(c) {
+                        if (!c.pos || c.pos.q === null || c.pos.q === undefined || c.hp <= 0) return false;
+                        return self.getTokenFootprint(c.pos.q, c.pos.r, c.size || 1).some(function(fp) {
+                            return wallHexes.some(function(h) { return h.q === fp.q && h.r === fp.r; });
+                        });
+                    });
                     if (occupied) {
-                        alert('Nie można postawić ściany na zajętym polu!');
+                        if (typeof showToast === 'function') showToast('Nie można postawić ściany na zajętym polu!', 'warn');
+                        else alert('Nie można postawić ściany na zajętym polu!');
                         return;
                     }
                 }
-                self.areas.push({ id: Date.now(), type: self.activeTool, flavor: flavor, shape: shape, size: size, dir: dir, q: q, r: r });
+                self.areas.push(area);
                 if (typeof addBattleLog === 'function') addBattleLog('🏗️ Dodano obszar: ' + self.activeTool + ' na ' + q + ',' + r);
                 self.render();
                 return;
@@ -971,18 +1185,18 @@ var BATTLEMAP = {
                     var c = self.getCombatant(self.selectedToken);
                     if (c) {
                         var footprint = self.getTokenFootprint(q, r, c.size || 1);
-                        var hitWall = footprint.some(function(fp) {
-                            return self.areas.some(function(a) { return a.type === 'wall' && a.shape === 'single' && a.q === fp.q && a.r === fp.r; });
-                        });
+                        var hitWall = footprint.some(function(fp) { return self.isWall(fp.q, fp.r); });
                         if (hitWall) {
-                            alert('Brak miejsca (Ściana)!');
+                            if (typeof showToast === 'function') showToast('Brak miejsca (Ściana)!', 'warn');
+                            else alert('Brak miejsca (Ściana)!');
                             return;
                         }
 
                         var isReachable = self.reachableHexes.some(function(h) { return h.q === q && h.r === r; });
                         if (!isReachable && c.pos && c.pos.q !== null && c.pos.q !== undefined) {
-                            alert('To pole jest poza zasięgiem ruchu!');
-                            return;
+                            if (typeof showToast === 'function') {
+                                showToast('⚠️ Ruch poza standardowym zasięgiem (' + (c.speed || 30) + ' ft)', 'warn');
+                            }
                         }
 
                         if (!c.pos) c.pos = {};
@@ -1151,9 +1365,11 @@ var BATTLEMAP = {
             self.loadScene();
         });
 
-        // ---- Klawisze ----
+        // ---- Klawisze (faza capture - flaga Spacji ustawia się PRZED combat.js) ----
         document.addEventListener('keydown', function(e) {
             if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+            // Skróty działają tylko przy widocznej mapie (nie przejmują Spacji i strzałek w innych zakładkach)
+            if (!self.isVisible() || e.ctrlKey || e.metaKey || e.altKey) return;
             var key = e.key.toLowerCase();
 
             if (key === 't' || key === '1') self.setTool('token');
@@ -1201,14 +1417,14 @@ var BATTLEMAP = {
                 self.render();
                 if (typeof renderBattle === 'function') renderBattle();
             }
-        });
+        }, true);
 
         document.addEventListener('keyup', function(e) {
             if (e.code === 'Space') {
                 self.isSpacePressed = false;
                 if (frame) frame.classList.remove('tool-ping');
             }
-        });
+        }, true);
 
         // ---- Przeciąganie ----
         var dragStart = function(e) {
@@ -1218,9 +1434,9 @@ var BATTLEMAP = {
                     var p = self.hexCenter(h.q, h.r);
                     self.pings.push({ id: Date.now(), x: p.x, y: p.y });
                     self.render();
-                    setTimeout(function() { 
-                        self.pings.shift(); 
-                        self.render(); 
+                    setTimeout(function() {
+                        self.pings.shift();
+                        self.render();
                     }, 1200);
                 }
                 return;
@@ -1233,6 +1449,25 @@ var BATTLEMAP = {
                 self.render();
                 return;
             }
+            if (e.touches && e.touches.length === 2) {
+                self.isPinching = true;
+                self.isDragging = false;
+                var pt1 = e.touches[0];
+                var pt2 = e.touches[1];
+                self.pinchStartDist = Math.hypot(pt2.pageX - pt1.pageX, pt2.pageY - pt1.pageY);
+                self.pinchStartZoom = self.zoom;
+                var fRect = frame.getBoundingClientRect();
+                self.pinchCenter = {
+                    x: ((pt1.clientX + pt2.clientX) / 2) - fRect.left,
+                    y: ((pt1.clientY + pt2.clientY) / 2) - fRect.top
+                };
+                return;
+            }
+            // Panowanie chwytaniem TYLKO gdy narzędzie niczego nie maluje/ustawia.
+            // Inaczej rysowanie/klknięcie przesuwało mapę (i psuło placement przy zoomie).
+            var paintTools = ['draw', 'wall', 'diff', 'spell', 'erase'];
+            if (paintTools.indexOf(self.activeTool) > -1) return;
+            if (self.activeTool === 'token' && self.selectedToken) return; // placement, nie pan
             self.isDragging = true;
             self.isDraggingMap = false;
             self.startMouseX = e.pageX || (e.touches && e.touches[0] && e.touches[0].pageX);
@@ -1241,7 +1476,12 @@ var BATTLEMAP = {
             self.startPanY = self.panY;
         };
 
-        var dragEnd = function() {
+        var dragEnd = function(e) {
+            if (self.isPinching) {
+                if (!e || !e.touches || e.touches.length < 2) {
+                    self.isPinching = false;
+                }
+            }
             self.isDragging = false;
             if (self.isMeasuring) {
                 self.isMeasuring = false;
@@ -1250,9 +1490,22 @@ var BATTLEMAP = {
         };
 
         var dragMove = function(e) {
+            if (self.isPinching && e.touches && e.touches.length === 2) {
+                e.preventDefault();
+                var mt1 = e.touches[0];
+                var mt2 = e.touches[1];
+                var dist = Math.hypot(mt2.pageX - mt1.pageX, mt2.pageY - mt1.pageY);
+                if (self.pinchStartDist > 0 && dist > 0) {
+                    var factor = dist / self.pinchStartDist;
+                    var targetZoom = Math.max(self.minZoom, Math.min(self.maxZoom, self.pinchStartZoom * factor));
+                    var step = targetZoom / self.zoom;
+                    self.adjustZoom(step, self.pinchCenter.x, self.pinchCenter.y);
+                }
+                return;
+            }
             if (self.isMeasuring && self.activeTool === 'ruler') {
                 self.measureCurrent = self.getHexFromMouse(e);
-                self.render();
+                self.requestRender();
                 return;
             }
             if (!self.isDragging) return;
@@ -1264,18 +1517,11 @@ var BATTLEMAP = {
             var walkY = pageY - self.startMouseY;
             if (Math.abs(walkX) > 5 || Math.abs(walkY) > 5) self.isDraggingMap = true;
 
-            var svg = document.getElementById('battlemapSvg');
-            if (svg) {
-                var rect = svg.getBoundingClientRect();
-                var scaleX = rect.width / (self.HEX_SIZE * 1.5 * (self.HEX_COLS - 1) + self.HEX_SIZE * 2 + 12);
-                var scaleY = rect.height / (self.HEX_SIZE * Math.sqrt(3) * (self.HEX_ROWS + 0.5) + 12);
-                self.panX = self.startPanX + walkX / scaleX;
-                self.panY = self.startPanY + walkY / scaleY;
-            } else {
-                self.panX = self.startPanX + walkX;
-                self.panY = self.startPanY + walkY;
-            }
-            self.render();
+            // SVG nie ma viewBox: jednostki użytkownika = px elementu,
+            // więc pan 1:1 z kursorem (stare dzielniki "scaleX" dawały dryf).
+            self.panX = self.startPanX + walkX;
+            self.panY = self.startPanY + walkY;
+            self.requestRender();
         };
 
         if (frame) {
@@ -1288,7 +1534,10 @@ var BATTLEMAP = {
         document.addEventListener('touchmove', dragMove, { passive: false });
 
         if (frame) {
+            // Zoom tylko z Ctrl/Cmd (scroll bez Ctrl przewija stronę).
+            // Trackpad pinch też przychodzi jako wheel+ctrlKey - działa automatycznie.
             frame.addEventListener('wheel', function(e) {
+                if (!e.ctrlKey && !e.metaKey) return;
                 e.preventDefault();
                 var rect = frame.getBoundingClientRect();
                 var mouseX = e.clientX - rect.left;
@@ -1298,9 +1547,20 @@ var BATTLEMAP = {
         }
     },
 
+    // ====== RENDER Z THROTTLINGIEM (pan/zoom bez przebudowy SVG co mousemove) ======
+    _renderQueued: false,
+    requestRender: function() {
+        if (this._renderQueued) return;
+        this._renderQueued = true;
+        var self = this;
+        requestAnimationFrame(function() {
+            self._renderQueued = false;
+            self.render();
+        });
+    },
+
     // ====== EDYTOR ŻETONU ======
-    openTokenEditor: function(id) {
-        var c = this.getCombatant(id);
+    openTokenEditor: function(id) {        var c = this.getCombatant(id);
         if (!c) return;
         this.editingTokenId = id;
 
@@ -1315,11 +1575,11 @@ var BATTLEMAP = {
         document.getElementById('bmEditMaxHP').value = c.maxHp || 0;
 
         // Statusy
-        var statusMap = { '☠️': 'Zatruty', '🔥': 'Płonący', '🛡️': 'Tarcza', '💤': 'Nieprzytomny', '👁️': 'Niewidzialny', '🕸️': 'Unieruchomiony', '🩸': 'Krwawiący', '✨': 'Błogosławieństwo' };
+        var statusMap = { '☠️': 'Zatruty', '🔥': 'Płonący', '🛡️': 'Tarcza', '💀': 'Nieprzytomny', '👻': 'Niewidzialny', '⛓️': 'Unieruchomiony', '🩸': 'Krwawiący', '✨': 'Błogosławieństwo' };
         document.querySelectorAll('.status-chip').forEach(function(chip) {
             var val = chip.dataset.val;
             var condName = statusMap[val] || val;
-            chip.classList.toggle('active', c.conditions && c.conditions.includes(condName));
+            chip.classList.toggle('active', !!(c.conditions && c.conditions.indexOf(condName) !== -1));
         });
 
         modal.style.display = 'flex';
@@ -1340,12 +1600,12 @@ var BATTLEMAP = {
             c.hp = parseInt(document.getElementById('bmEditHP').value) || c.hp || 0;
             c.maxHp = parseInt(document.getElementById('bmEditMaxHP').value) || c.maxHp || c.hp || 10;
 
-            // Statusy
-            var statusMap = { '☠️': 'Zatruty', '🔥': 'Płonący', '🛡️': 'Tarcza', '💤': 'Nieprzytomny', '👁️': 'Niewidzialny', '🕸️': 'Unieruchomiony', '🩸': 'Krwawiący', '✨': 'Błogosławieństwo' };
+            // Statusy - emoji na kanoniczne polskie nazwy stanów
+            var statusMap = { '☠️': 'Zatruty', '🔥': 'Płonący', '🛡️': 'Tarcza', '💀': 'Nieprzytomny', '👻': 'Niewidzialny', '⛓️': 'Unieruchomiony', '🩸': 'Krwawiący', '✨': 'Błogosławieństwo' };
             if (!c.conditions) c.conditions = [];
             document.querySelectorAll('.status-chip.active').forEach(function(chip) {
                 var condName = statusMap[chip.dataset.val] || chip.dataset.val;
-                if (!c.conditions.includes(condName)) c.conditions.push(condName);
+                if (c.conditions.indexOf(condName) === -1) c.conditions.push(condName);
             });
             document.querySelectorAll('.status-chip:not(.active)').forEach(function(chip) {
                 var condName = statusMap[chip.dataset.val] || chip.dataset.val;
@@ -1353,6 +1613,7 @@ var BATTLEMAP = {
             });
 
             if (typeof renderBattle === 'function') renderBattle();
+            if (typeof checkConcentration === 'function') checkConcentration(c);
             if (typeof saveBattleState === 'function') saveBattleState();
             if (typeof addBattleLog === 'function') addBattleLog('✎ Zaktualizowano żeton: ' + c.name);
             this.render();
@@ -1361,7 +1622,7 @@ var BATTLEMAP = {
     },
 
     // ====== INICJALIZACJA ======
-BATTLEMAP.init = function() {
+    init: function() {
     if (this.initialized) {
         console.log('🗺️ Battlemap już zainicjalizowany');
         return;
@@ -1391,12 +1652,21 @@ BATTLEMAP.init = function() {
     }
 
     this.initialized = true;
+    this.loadLiveMap();
 
     // Ustaw domyślny stan
     this.setTool('token');
 
     // Eventy
     this.initEvents();
+
+    // Klikanie w chipy statusów w edytorze
+    document.querySelectorAll('.status-chip').forEach(function(chip) {
+        chip.addEventListener('click', function() {
+            this.classList.toggle('active');
+            if (typeof playSound === 'function') playSound('state');
+        });
+    });
 
     // Przyciski modala
     var saveBtn = document.getElementById('bmSaveToken');
@@ -1438,61 +1708,7 @@ BATTLEMAP.init = function() {
     }, 100);
 
     console.log('🗺️ Battlemap zainicjalizowany');
+    }
 };
 
-// Eksport
 window.BATTLEMAP = BATTLEMAP;
-
-// Auto-inicjalizacja po załadowaniu
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function() {
-        setTimeout(function() {
-            if (typeof BATTLEMAP !== 'undefined' && !BATTLEMAP.initialized) {
-                BATTLEMAP.init();
-            }
-        }, 300);
-    });
-} else {
-    setTimeout(function() {
-        if (typeof BATTLEMAP !== 'undefined' && !BATTLEMAP.initialized) {
-            BATTLEMAP.init();
-        }
-    }, 300);
-}
-
-// Dodatkowa inicjalizacja po pełnym załadowaniu
-window.addEventListener('load', function() {
-    setTimeout(function() {
-        if (typeof BATTLEMAP !== 'undefined' && !BATTLEMAP.initialized) {
-            BATTLEMAP.init();
-        }
-        if (typeof BATTLEMAP !== 'undefined' && BATTLEMAP.initialized) {
-            BATTLEMAP.render();
-        }
-    }, 200);
-});
-};
-
-// Eksport
-window.BATTLEMAP = BATTLEMAP;
-
-// Auto-inicjalizacja po załadowaniu
-document.addEventListener('DOMContentLoaded', function() {
-    setTimeout(function() {
-        if (typeof BATTLEMAP !== 'undefined' && !BATTLEMAP.initialized) {
-            BATTLEMAP.init();
-        }
-    }, 300);
-});
-
-// Dodatkowa inicjalizacja po pełnym załadowaniu
-window.addEventListener('load', function() {
-    setTimeout(function() {
-        if (typeof BATTLEMAP !== 'undefined' && !BATTLEMAP.initialized) {
-            BATTLEMAP.init();
-        }
-        if (typeof BATTLEMAP !== 'undefined' && BATTLEMAP.initialized) {
-            BATTLEMAP.render();
-        }
-    }, 200);
-});

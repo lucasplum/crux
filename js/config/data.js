@@ -5,6 +5,65 @@
 // ---- STAŁE ----
 const BASE_DISTANCES = [5, 10, 15, 20, 25, 30, 40, 60, 90, 120, 150, 300];
 
+// ---- SZKOŁY MAGII (klucz z JSON -> nazwa wyświetlana) ----
+var SCHOOL_PL = {
+  'wywoływanie': 'Wywoływanie',
+  'odpychanie': 'Wzbronienie',
+  'przywoływanie': 'Przywoływanie',
+  'nekromancja': 'Nekromancja',
+  'uroki': 'Uroki',
+  'przemiany': 'Przemiany',
+  'wieszczenie': 'Wieszczenie',
+  'iluzje': 'Iluzje'
+};
+
+// ---- BEZPIECZNE WSTAWIANIE TEKSTU DO HTML ----
+function escapeHtml(text) {
+  return String(text === null || text === undefined ? '' : text)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+// Argument tekstowy do atrybutu onclick: onclick="fn(${jsArg(nazwa)})"
+// (samo escapeHtml nie wystarcza: &#39; wraca do ' zanim ruszy JavaScript)
+function jsArg(text) {
+  return escapeHtml(JSON.stringify(String(text === null || text === undefined ? '' : text)));
+}
+
+// Nieudany zapis (np. pełna pamięć przeglądarki) - komunikat najwyżej raz na minutę
+var lastSaveErrorAt = 0;
+function reportSaveError(what, err) {
+  console.error('Błąd zapisu (' + what + '):', err);
+  if (Date.now() - lastSaveErrorAt < 60000 || typeof showToast !== 'function') return;
+  lastSaveErrorAt = Date.now();
+  var full = err && (err.name === 'QuotaExceededError' || err.name === 'NS_ERROR_DOM_QUOTA_REACHED');
+  showToast('⚠️ Nie zapisano: ' + what + (full ? ' — pamięć przeglądarki jest pełna' : '') + '. Wyeksportuj sesję do pliku (Postacie → Eksport).', 'error', 9000);
+}
+
+// ---- NORMALIZACJA DANYCH Z ZAPISÓW / IMPORTU ----
+function toNum(value, fallback) {
+  var n = typeof value === 'number' ? value : parseFloat(value);
+  return isFinite(n) ? n : fallback;
+}
+
+function toTextList(value) {
+  if (!Array.isArray(value)) return [];
+  return value.filter(function(x) { return typeof x === 'string' || typeof x === 'number'; }).map(String);
+}
+
+function toNumMap(value) {
+  var out = {};
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return out;
+  Object.keys(value).forEach(function(k) {
+    var n = toNum(value[k], null);
+    if (n !== null) out[k] = n;
+  });
+  return out;
+}
+
 // ---- POMOCNICZE DLA RINGU ----
 function ring(q0, r0, rad) {
   var seen = new Set(), cells = [];

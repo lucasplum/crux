@@ -51,80 +51,163 @@
     clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
 }
 
+/* ============================================================
+   ZUNIFIKOWANA KONSOLA HUD MAPY BITEWNEJ
+   ============================================================ */
+.battlemap-hud-console {
+    background: linear-gradient(180deg, rgba(28, 23, 16, 0.98), rgba(16, 13, 9, 0.98));
+    border: 1px solid var(--hairline);
+    clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+    margin-bottom: 12px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.7);
+}
+
+.battlemap-hud-console .battlemap-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    background: transparent;
+    border-bottom: 1px solid var(--hairline-soft);
+    flex-wrap: wrap;
+    gap: 10px;
+    clip-path: none;
+    border: none;
+    border-bottom: 1px solid var(--hairline-soft);
+}
+
+.battlemap-header-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-cinzel);
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--gold-bright);
+    letter-spacing: 0.05em;
+}
+
 .battlemap-header-actions {
     display: flex;
-    gap: 4px;
+    align-items: center;
+    gap: 6px;
     flex-wrap: wrap;
 }
 
-/* ---------- TOOLBAR ---------- */
+.bm-header-sep {
+    width: 1px;
+    height: 22px;
+    background: var(--hairline-soft);
+    margin: 0 4px;
+}
+
+.bm-zoom-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid var(--hairline-soft);
+    padding: 2px;
+    clip-path: polygon(3px 0, 100% 0, 100% calc(100% - 3px), calc(100% - 3px) 100%, 0 100%, 0 3px);
+}
+
 .battlemap-toolbar {
     display: flex;
     align-items: center;
-    gap: 3px;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+    background: rgba(12, 10, 7, 0.65);
     flex-wrap: wrap;
-    padding: 6px 8px;
-    background: rgba(0, 0, 0, 0.2);
-    border: 1px solid var(--hairline-soft);
-    margin-bottom: 10px;
-    clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+    margin-bottom: 0;
+    border: none;
+    clip-path: none;
 }
 
-.battlemap-toolbar .sep {
-    width: 1px;
-    height: 20px;
-    background: var(--hairline-soft);
-    margin: 0 3px;
-    flex-shrink: 0;
+.bm-tools-shelf {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
 }
 
-.battlemap-toolbar .lbl {
-    font-family: var(--font-mono);
-    font-size: 0.5rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--ink-faint);
-    margin-right: 2px;
-    flex-shrink: 0;
+.bm-context-shelf {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
 }
 
 .battlemap-btn {
-    font-family: var(--font-mono);
-    font-size: 0.55rem;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
-    background: transparent;
-    color: var(--ink-dim);
-    border: 1px solid transparent;
-    padding: 4px 8px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    clip-path: polygon(3px 0, 100% 0, 100% calc(100% - 3px), calc(100% - 3px) 100%, 0 100%, 0 3px);
-    touch-action: manipulation;
-    white-space: nowrap;
-    font-size: 0.55rem;
-    min-height: 26px;
+    font-family: var(--font-cinzel);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    padding: 6px 11px;
+    min-height: 32px;
+    background: rgba(26, 21, 14, 0.95);
+    border: 1px solid var(--hairline);
+    color: var(--parchment-dim);
     display: inline-flex;
     align-items: center;
-    gap: 3px;
+    justify-content: center;
+    gap: 5px;
+    clip-path: polygon(3px 0, 100% 0, 100% calc(100% - 3px), calc(100% - 3px) 100%, 0 100%, 0 3px);
+    transition: all 0.18s ease;
+    cursor: pointer;
+    white-space: nowrap;
 }
 
 .battlemap-btn:hover {
-    border-color: var(--hairline);
+    border-color: var(--gold);
     color: var(--gold-bright);
-    background: rgba(201, 162, 75, 0.06);
+    background: rgba(201, 162, 75, 0.14);
+    transform: translateY(-1px);
 }
 
 .battlemap-btn.active {
-    background: rgba(201, 162, 75, 0.14);
-    border-color: var(--gold);
+    background: linear-gradient(135deg, rgba(201, 162, 75, 0.28), rgba(138, 42, 34, 0.24));
+    border-color: var(--gold-bright);
     color: var(--gold-bright);
+    box-shadow: 0 0 12px var(--gold-glow);
+    font-weight: 700;
+}
+
+.battlemap-btn.primary {
+    background: linear-gradient(135deg, rgba(168, 42, 34, 0.9), rgba(95, 20, 16, 0.95)) !important;
+    border-color: rgba(233, 205, 133, 0.5) !important;
+    color: #f3e7d6 !important;
+}
+.battlemap-btn.primary:hover {
+    border-color: var(--gold-bright) !important;
+    box-shadow: 0 0 10px rgba(201, 162, 75, 0.4) !important;
 }
 
 .battlemap-btn .shortcut {
-    font-size: 0.4rem;
-    opacity: 0.4;
-    margin-left: 1px;
+    font-family: var(--font-mono);
+    font-size: 0.52rem;
+    padding: 1px 4px;
+    background: rgba(0, 0, 0, 0.55);
+    border: 1px solid var(--hairline-soft);
+    color: var(--gold-dim);
+    margin-left: 3px;
+    clip-path: polygon(2px 0, 100% 0, 100% calc(100% - 2px), calc(100% - 2px) 100%, 0 100%, 0 2px);
+}
+
+.battlemap-tool-select {
+    background: var(--ink-dark);
+    border: 1px solid var(--hairline);
+    color: var(--gold-bright);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    padding: 4px 8px;
+    outline: none;
+    cursor: pointer;
+    clip-path: polygon(3px 0, 100% 0, 100% calc(100% - 3px), calc(100% - 3px) 100%, 0 100%, 0 3px);
+    min-height: 32px;
+}
+.battlemap-tool-select:hover {
+    border-color: var(--gold);
 }
 
 .battlemap-btn.conf-shape,
@@ -135,9 +218,9 @@
     background: var(--bg);
     border: 1px solid var(--hairline-soft);
     color: var(--gold-bright);
-    padding: 3px 6px;
-    font-size: 0.5rem;
-    min-height: 24px;
+    padding: 4px 8px;
+    font-size: 0.68rem;
+    min-height: 32px;
     cursor: pointer;
     outline: none;
 }
@@ -150,11 +233,11 @@
 }
 
 .battlemap-btn.conf-draw[type="color"] {
-    width: 24px;
-    height: 24px;
-    padding: 0;
+    width: 32px;
+    height: 32px;
+    padding: 2px;
     border: 1px solid var(--hairline-soft);
-    background: none;
+    background: var(--ink-dark);
     cursor: pointer;
 }
 
@@ -541,11 +624,16 @@
 }
 
 .battlemap-area-type-spell .battlemap-area-fill {
-    fill: rgba(143, 110, 212, 0.2);
+    display: none !important;
+    fill: none !important;
 }
 .battlemap-area-type-spell .battlemap-area-border {
-    stroke: rgba(143, 110, 212, 0.8);
-    stroke-dasharray: 5 3;
+    stroke: #c4a8ff;
+    stroke-width: 3.5;
+    stroke-dasharray: 8 5;
+    stroke-linecap: round;
+    animation: spellMarch 1.2s linear infinite;
+    filter: drop-shadow(0 0 6px #9d6eff);
 }
 .battlemap-area-type-wall .battlemap-area-fill {
     fill: #292723;
@@ -855,3 +943,170 @@
         height: 28px;
     }
 }
+/* ============================================================
+   MAPA – POPRAWKI WYGLĄDU (narzędzia, żetony)
+   ============================================================ */
+
+/* Pasek narzędzi: wyraźne, dotykowe przyciski zamiast=półprzezroczystych */
+.battlemap-toolbar .battlemap-btn {
+    background: var(--ink-dark);
+    border-color: var(--hairline-soft);
+    color: var(--parchment-dim);
+    font-size: 0.62rem;
+    min-height: 34px;
+    padding: 6px 10px;
+    gap: 5px;
+}
+.battlemap-toolbar .battlemap-btn:hover {
+    background: var(--gold-glow);
+    border-color: var(--gold);
+    color: var(--gold-bright);
+}
+.battlemap-toolbar .battlemap-btn.active {
+    background: var(--grad-blood);
+    border-color: rgba(233,205,133,0.4);
+    color: #f3e7d6;
+}
+.battlemap-toolbar .battlemap-btn.primary {
+    background: var(--grad-blood);
+    color: #f3e7d6;
+    border-color: rgba(233,205,133,0.35);
+}
+
+/* Żetony: cień, czytelny krążek, spokojna obwódka */
+.battlemap-token-group {
+    filter: drop-shadow(0 3px 5px rgba(0,0,0,0.65));
+}
+.battlemap-token-disc {
+    stroke: rgba(0,0,0,0.55);
+    stroke-width: 2;
+}
+.battlemap-token-label {
+    font-weight: 700;
+    paint-order: stroke;
+    stroke: rgba(0,0,0,0.5);
+    stroke-width: 2px;
+}
+
+/* Kronika walki – sztywny limit, nie wysuwa mapy */
+#battleLogList {
+    max-height: 200px;
+}
+.battle-side-panel:has(#battleLogList) {
+    min-height: 0;
+}
+
+/* ============================================================
+   OBSZARY NA MAPIE – wygodniejsze wstawianie (round 3)
+   ============================================================ */
+
+/* Każdy heks obszaru ma delikatną krawędź - spójna siatka w środku strefy */
+.battlemap-area-fill {
+    stroke: rgba(0, 0, 0, 0.22);
+    stroke-width: 1;
+}
+
+/* Zaklęcie: fiolet z poświatą i wyraźną przerywaną granicą */
+.battlemap-area-type-spell {
+    filter: drop-shadow(0 0 10px rgba(168, 124, 255, 0.75));
+}
+.battlemap-area-type-spell .battlemap-area-fill {
+    display: none !important;
+    fill: none !important;
+}
+.battlemap-area-type-spell .battlemap-area-border {
+    stroke: #c4a8ff !important;
+    stroke-width: 3.5 !important;
+    stroke-dasharray: 8 5 !important;
+    stroke-linecap: round !important;
+    animation: spellMarch 1.2s linear infinite !important;
+}
+@keyframes spellMarch {
+    to {
+        stroke-dashoffset: -26;
+    }
+}
+
+/* Ściana: autentyczne mury kamienne z góry z trójwymiarową głębią */
+.battlemap-area-type-wall .battlemap-area-fill {
+    fill: url(#wallStoneTex);
+    stroke: #0e0c08;
+    stroke-width: 1.5;
+    filter: url(#wallElevation);
+}
+.battlemap-area-type-wall .battlemap-area-border {
+    stroke: #665842;
+    stroke-width: 5;
+    stroke-linecap: square;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.9));
+}
+
+/* Trudny teren: roślinność, gruz, woda, lód */
+.battlemap-area-type-diff-undergrowth .battlemap-area-fill { fill: url(#diffTex); }
+.battlemap-area-type-diff-undergrowth .battlemap-area-border {
+    stroke: rgba(120, 175, 95, 0.85);
+    stroke-dasharray: 4 3;
+    stroke-width: 2.5;
+}
+.battlemap-area-type-diff-rubble .battlemap-area-fill { fill: url(#rubbleTex); }
+.battlemap-area-type-diff-rubble .battlemap-area-border {
+    stroke: rgba(190, 175, 140, 0.8);
+    stroke-dasharray: 4 3;
+    stroke-width: 2.5;
+}
+.battlemap-area-type-diff-water .battlemap-area-fill { fill: url(#waterTex); }
+.battlemap-area-type-diff-water .battlemap-area-border {
+    stroke: rgba(70, 150, 210, 0.85);
+    stroke-dasharray: 6 3;
+    stroke-width: 2.5;
+}
+.battlemap-area-type-diff-ice .battlemap-area-fill { fill: url(#iceTex); }
+.battlemap-area-type-diff-ice .battlemap-area-border {
+    stroke: rgba(180, 230, 255, 0.9);
+    stroke-dasharray: 4 4;
+    stroke-width: 2.5;
+}
+.battlemap-area-type-diff-brush .battlemap-area-fill { fill: rgba(70, 120, 60, 0.22); }
+.battlemap-area-type-diff-brush .battlemap-area-border {
+    stroke: rgba(100, 160, 85, 0.8);
+    stroke-dasharray: 2 4;
+    stroke-width: 3;
+}
+
+/* Szkice: kontrast do tła (ciemna poświata pod linią) */
+.battlemap-sketch-path {
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* ============================================================
+   POTYCZKA – prawa kolumna taktyczna (spójna kaskada)
+   ============================================================ */
+.battle-side-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-self: start;
+  position: sticky;
+  top: 10px;
+  width: 100%;
+}
+.battle-side-col .battle-side-panel {
+  min-width: 0;
+  margin-bottom: 0;
+  width: 100%;
+}
+.battle-side-col textarea {
+  min-height: 80px;
+  max-height: 140px;
+}
+.battle-dice-row input {
+  min-width: 0;
+}
+@media (max-width: 1024px) {
+  .battle-side-col {
+    position: static;
+  }
+}
+

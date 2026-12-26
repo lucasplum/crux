@@ -11,7 +11,7 @@ var GRIMOIRE = {
 
 // ---------- KOLORY I IKONY SZKÓŁ ----------
 var GRIMOIRE_SCHOOLS = {
-  "Odpychanie": {
+  "Wzbronienie": {
     color: "#4a90e2",
     icon: `<svg viewBox="0 0 184.25 184.25"><path d="M58.07 20.72c-1.95-.09-3.92.35-5.65 1.28-.02.01-.05.02-.07.03-.01 0-.02.01-.03.02a.77.77 0 0 0-.4.75v.02c0 .03.01.06.02.1 0 .02.01.05.02.07.02.07.06.13.1.19 0 0 0 .01.01.02.05.07.12.13.19.19.15.11.33.15.51.14s.06 0 .09-.02h.02c2.05-.48 4.32-.09 6.1 1.05 1.77 1.14 3.07 3.04 3.5 5.11.28 1.37.21 2.84-.08 4.28s-.78 2.86-1.29 4.3c-2.24 6.23-4.8 12.42-6.53 18.92s-2.61 13.39-1.36 20.09c1.56 8.33 6.48 15.96 13.43 20.78 5.74 3.99 12.78 6 19.75 5.74.07 4.34.22 8.67.44 13-8.38.44-16.71 1.85-24.75 4.24a97.8 97.8 0 0 0 25.31 4.68c.33 4.47.73 8.93 1.22 13.38-8.98.31-17.92 1.77-26.54 4.32 8.93 2.92 18.28 4.51 27.67 4.76.69 5.14 1.49 10.28 2.39 15.39.99-5.11 1.86-10.23 2.62-15.38 9.44-.24 18.84-1.84 27.81-4.77-8.63-2.56-17.58-4.02-26.58-4.33.54-4.45.97-8.91 1.34-13.38 8.57-.44 17.09-2 25.25-4.67-8.01-2.38-16.29-3.78-24.63-4.23q.36-6.495.48-12.99c6.78.13 13.58-1.88 19.16-5.76 6.95-4.82 11.87-12.45 13.43-20.78 1.25-6.7.37-13.59-1.36-20.09-1.73-6.49-4.29-12.68-6.52-18.92-.52-1.44-1.01-2.86-1.3-4.3s-.37-2.91-.09-4.28c.43-2.07 1.73-3.97 3.51-5.11 1.76-1.13 4.01-1.52 6.05-1.06.36.11.74-.05.92-.38a.78.78 0 0 0-.23-1.01c-.02-.02-.05-.03-.08-.05s-.05-.03-.08-.04c-2.79-1.52-6.22-1.72-9.17-.55-2.98 1.18-5.34 3.71-6.33 6.77-.6 1.86-.7 3.82-.51 5.71.19 1.88.64 3.7 1.11 5.47 1.55 5.88 3.41 11.63 4.41 17.52 1 5.88 1.11 12-.77 17.55a25.4 25.4 0 0 1-9.44 12.57c-3.72 2.59-8.17 4.13-12.69 4.43-.35-20.17-2.45-40.3-6.31-60.1a379 379 0 0 0-5.75 60.14c-4.72-.2-9.39-1.76-13.27-4.47-4.36-3.04-7.72-7.53-9.43-12.57-1.88-5.55-1.78-11.67-.79-17.55 1-5.89 2.87-11.64 4.42-17.52.47-1.77.91-3.58 1.1-5.47s.11-3.85-.5-5.71c-.99-3.05-3.37-5.59-6.34-6.77-1.12-.44-2.3-.69-3.49-.74Z"/></svg>`
   },
@@ -62,101 +62,84 @@ var DAMAGE_TYPE_MAP = {
   'thunder': 'dźwięk'
 };
 
-// ---------- ŁADOWANIE ----------
+// ---------- ŁADOWANIE (współdzielone przez SpellData - jeden fetch na plik) ----------
+function detectDamageFromDesc(text) {
+  var t = String(text || '').toLowerCase();
+  var rules = [
+    ['fire', /ogień|ogni|ognist|fire/], ['cold', /zimn|mroz|cold|ice/],
+    ['lightning', /elektrycz|piorun|lightning/], ['thunder', /dźwięk|grzmot|thunder/],
+    ['acid', /kwas|acid/], ['poison', /truj|trucizn|poison/],
+    ['necrotic', /nekrotycz|nekroz|necrotic/], ['radiant', /promienist|święt|radiant/],
+    ['psychic', /psychicz|psychic/], ['force', /moc \(|siły|force/],
+    ['bludgeoning', /obuchow|bludgeon/], ['piercing', /kłut|piercing/], ['slashing', /cięt|slashing/]
+  ];
+  for (var i = 0; i < rules.length; i++) {
+    if (rules[i][1].test(t)) return rules[i][0];
+  }
+  return '';
+}
+
+function detectAttackSave(spell) {
+  var pl = String(spell.desc_pl || '') + ' ' + String(spell.desc_en || '');
+  if (/rzut na trafienie|spell attack|atak czarem/i.test(pl)) return 'Atak czarem';
+  var m = pl.match(/Rzut obronny[^.]*?([ZSI][ąę].{0,12}?)DC\s*(\d+)/i) || pl.match(/DC\s*(\d+)\s*([A-Z][a-z]+)/);
+  if (/rzut obronny|saving throw/i.test(pl)) {
+    var dc = pl.match(/DC\s*(\d+)/i);
+    return dc ? ('Rzut obronny DC ' + dc[1]) : 'Rzut obronny';
+  }
+  if (/dotyk|touch/i.test(pl) && /atak|attack/i.test(pl)) return 'Atak w zwarciu';
+  return '—';
+}
+
 function loadGrimoireSpells(callback) {
-  if (GRIMOIRE.spells.length > 0) {
-    if (callback) callback(GRIMOIRE.spells);
-    return;
-  }
-  if (GRIMOIRE.loading) {
-    setTimeout(function() { loadGrimoireSpells(callback); }, 100);
-    return;
-  }
-  GRIMOIRE.loading = true;
-  var levels = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
-  var loaded = 0;
-  var total = levels.length;
-  var results = [];
+  SpellData.load(function(rawSpells) {
+    if (GRIMOIRE.spells.length > 0) {
+      if (callback) callback(GRIMOIRE.spells);
+      return;
+    }
+    var schoolMap = {
+      'wywoływanie': 'Wywoływanie',
+      'przywoływanie': 'Przywoływanie',
+      'wieszczenie': 'Wieszczenie',
+      'nekromancja': 'Nekromancja',
+      'uroki': 'Uroki',
+      'iluzje': 'Iluzje',
+      'odpychanie': 'Wzbronienie',
+      'przemiany': 'Przemiany'
+    };
+    GRIMOIRE.spells = rawSpells.map(function(s) {
+      var schoolName = schoolMap[(s.school || '').toLowerCase()] || s.school || 'Nieznana';
+      var color = GRIMOIRE_SCHOOLS[schoolName] ? GRIMOIRE_SCHOOLS[schoolName].color : '#888';
 
-  levels.forEach(function(level) {
-    var urls = [
-      'data/spells/level-' + level + '.json',
-      'level-' + level + '.json'
-    ];
-    tryLoadGrimoireUrl(urls, 0, function(data) {
-      if (data && Array.isArray(data)) {
-        data.forEach(function(s) {
-          var schoolMap = {
-            'wywoływanie': 'Wywoływanie',
-            'przywoływanie': 'Przywoływanie',
-            'wieszczenie': 'Wieszczenie',
-            'nekromancja': 'Nekromancja',
-            'uroki': 'Uroki',
-            'iluzje': 'Iluzje',
-            'odpychanie': 'Odpychanie',
-            'przemiany': 'Przemiany'
-          };
-          var schoolName = schoolMap[(s.school || '').toLowerCase()] || s.school || 'Nieznana';
-          var color = GRIMOIRE_SCHOOLS[schoolName] ? GRIMOIRE_SCHOOLS[schoolName].color : '#888';
+      // Typ obrażeń - heurystyka po opisie (plik nie ma jawnych pól obrażeń)
+      var dmgKey = detectDamageFromDesc((s.desc_pl || '') + ' ' + (s.desc_en || ''));
 
-          // Mapowanie typu obrażeń
-          var dmgType = s.damage_type || s.damage_effect || '';
-          var dmgDisplay = DAMAGE_TYPE_MAP[dmgType.toLowerCase()] || dmgType || '—';
-
-          // Komponenty z notą materialną
-          var components = s.components || '—';
-          var materialNote = s.material_note || '';
-          var materialNoteEn = s.material_note_en || '';
-
-          results.push({
-            id: s.name_en ? s.name_en.toLowerCase().replace(/\s+/g, '-') : 'spell-' + Date.now(),
-            namePl: s.name_pl || s.name_en || '?',
-            nameEn: s.name_en || s.name_pl || '?',
-            levelNum: s.level || 0,
-            level: s.level === 0 ? 'Sztuczka' : (s.level + '. Krąg'),
-            school: schoolName,
-            color: color,
-            time: s.casting || '1 akcja',
-            rangeArea: s.range || '—',
-            compShort: s.components || '—',
-            components: components,
-            duration: s.duration || '—',
-            attackSave: s.attack_save || s.damage_type || 'Brak',
-            damageEffect: dmgDisplay,
-            descPl: s.desc_pl || '<p>Brak opisu</p>',
-            descEn: s.desc_en || '<p>No description</p>',
-            source: s.source || 'PHB',
-            materialNote: materialNote,
-            materialNoteEn: materialNoteEn,
-            classes: s.classes || []
-          });
-        });
-      }
-      loaded++;
-      if (loaded === total) {
-        GRIMOIRE.spells = results;
-        GRIMOIRE.loading = false;
-        console.log('📖 Załadowano zaklęć:', results.length);
-        if (callback) callback(GRIMOIRE.spells);
-      }
+      return {
+        id: s.name_en ? s.name_en.toLowerCase().replace(/[^a-z0-9]+/g, '-') : 'spell-' + Math.random().toString(36).slice(2),
+        namePl: s.name_pl || s.name_en || '?',
+        nameEn: s.name_en || s.name_pl || '?',
+        levelNum: s.level || 0,
+        level: s.level === 0 ? 'Sztuczka' : (s.level + '. Krąg'),
+        school: schoolName,
+        color: color,
+        time: s.casting || '1 akcja',
+        rangeArea: s.range || '—',
+        compShort: s.components || '—',
+        components: s.components || '—',
+        duration: s.duration || '—',
+        attackSave: detectAttackSave(s),
+        damageEffect: dmgKey ? (DAMAGE_TYPE_MAP[dmgKey] || dmgKey) : '—',
+        descPl: s.desc_pl || '<p>Brak opisu</p>',
+        descEn: s.desc_en || '<p>No description</p>',
+        source: s.source || 'PHB',
+        classes: s.classes || []
+      };
     });
+    GRIMOIRE.loaded = true;
+    if (callback) callback(GRIMOIRE.spells);
   });
 }
 
-function tryLoadGrimoireUrl(urls, idx, callback) {
-  if (idx >= urls.length) { callback(null); return; }
-  fetch(urls[idx])
-    .then(function(r) {
-      if (!r.ok) throw new Error('Not found');
-      return r.json();
-    })
-    .then(function(data) { callback(data); })
-    .catch(function() {
-      tryLoadGrimoireUrl(urls, idx + 1, callback);
-    });
-}
-
-// ---------- KONWERSJA ZASIĘGU ----------
 // ---------- KONWERSJA ZASIĘGU ----------
 function convertRange(rangeStr) {
   if (!rangeStr || rangeStr === '—') {
@@ -201,6 +184,7 @@ function renderGrimoire() {
   var searchTerm = document.getElementById('grimoireSearch') ? document.getElementById('grimoireSearch').value.toLowerCase() : '';
   var levelFilter = document.getElementById('grimoireLevel') ? document.getElementById('grimoireLevel').dataset.value : 'Wszystkie';
   var schoolFilter = document.getElementById('grimoireSchool') ? document.getElementById('grimoireSchool').dataset.value : 'Wszystkie';
+  var classFilter = document.getElementById('grimoireClass') ? document.getElementById('grimoireClass').dataset.value : 'Wszystkie';
   var sortFilter = document.getElementById('grimoireSort') ? document.getElementById('grimoireSort').dataset.value : 'level-asc';
 
   loadGrimoireSpells(function(spells) {
@@ -208,7 +192,8 @@ function renderGrimoire() {
       var matchName = s.namePl.toLowerCase().includes(searchTerm) || s.nameEn.toLowerCase().includes(searchTerm);
       var matchLevel = levelFilter === 'Wszystkie' || s.levelNum.toString() === levelFilter;
       var matchSchool = schoolFilter === 'Wszystkie' || s.school === schoolFilter;
-      return matchName && matchLevel && matchSchool;
+      var matchClass = classFilter === 'Wszystkie' || (s.classes || []).indexOf(classFilter) > -1;
+      return matchName && matchLevel && matchSchool && matchClass;
     });
 
     // ---------- SORTOWANIE ----------
@@ -238,10 +223,11 @@ function renderGrimoire() {
     if (countEl) countEl.textContent = filtered.length + ' zaklęć';
 
     if (filtered.length === 0) {
-      container.innerHTML = '<div class="grimoire-empty"><span>📜</span>Magia zawiodła... Nie znaleziono takich zaklęć.</div>';
-      container.style.minHeight = '200px';
+      container.innerHTML = getGrimoireEmptyStateHtml();
+      container.style.minHeight = '240px';
       return;
     }
+
 
     container.innerHTML = filtered.map(function(s) {
       var color = s.color || '#c9a24b';
@@ -252,8 +238,8 @@ function renderGrimoire() {
       return `
         <button class="grimoire-tile" style="--spell-color: ${color}" data-id="${s.id}">
           <div class="tile-icon">${iconSvg}</div>
-          <h3>${s.namePl}</h3>
-          <span class="en-name">${s.nameEn}</span>
+          <h3>${escapeHtml(s.namePl)}</h3>
+          <span class="en-name">${escapeHtml(s.nameEn)}</span>
           <div class="tile-tags">
             <span class="tile-tag">${s.school}</span>
             <span class="tile-tag">${tagLevel}</span>
@@ -295,15 +281,15 @@ function openGrimoireModal(spell) {
     <div class="modal-header">
       <div class="hdr-icon">${iconSvg}</div>
       <div class="hdr-text">
-        <h2>${spell.namePl}</h2>
-        <div class="en-title">${spell.nameEn}</div>
+        <h2>${escapeHtml(spell.namePl)}</h2>
+        <div class="en-title">${escapeHtml(spell.nameEn)}</div>
       </div>
     </div>
     <div class="modal-body">
       <div class="detail-tags">
         <span class="detail-tag">${spell.school}</span>
         <span class="detail-tag">${tagLevel}</span>
-        ${spell.classes && spell.classes.length > 0 ? spell.classes.slice(0, 3).map(function(c) { return '<span class="detail-tag secondary">' + c + '</span>'; }).join('') : ''}
+        ${spell.classes && spell.classes.length > 0 ? spell.classes.slice(0, 4).map(function(c) { return '<span class="detail-tag secondary">' + escapeHtml(c) + '</span>'; }).join('') : ''}
       </div>
       <div class="detail-grid">
         <div class="detail-box"><div class="lbl">Poziom</div><div class="val">${spell.level}</div></div>
@@ -315,17 +301,98 @@ function openGrimoireModal(spell) {
         <div class="detail-box"><div class="lbl">Atak / Rzut</div><div class="val">${spell.attackSave}</div></div>
         <div class="detail-box"><div class="lbl">Obrażenia / Efekt</div><div class="val effect">${spell.damageEffect}</div></div>
       </div>
-      ${spell.materialNote ? '<div class="mat-note">' + spell.materialNote + '</div>' : ''}
       <div class="desc-section">
         <div class="desc-pl">${spell.descPl}</div>
         <div class="desc-en">${spell.descEn}</div>
       </div>
-      <div class="src-footer">Źródło: ${spell.source}</div>
+      <div class="grimoire-modal-actions" style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;">
+        <button class="btn primary" id="btnGrimoireCast" style="flex:1;min-width:140px;">⚔️ Rzuć czar w walce</button>
+        <button class="btn outline" id="btnGrimoireArea" style="flex:1;min-width:140px;">📐 Sprawdź obszar</button>
+      </div>
+      <div class="src-footer" style="margin-top:12px;">Źródło: ${spell.source}</div>
     </div>
   `;
 
+  var castBtn = box.querySelector('#btnGrimoireCast');
+  if (castBtn) {
+    castBtn.addEventListener('click', function() {
+      castGrimoireSpell(spell);
+    });
+  }
+
+  var areaBtn = box.querySelector('#btnGrimoireArea');
+  if (areaBtn) {
+    areaBtn.addEventListener('click', function() {
+      showGrimoireSpellArea(spell);
+    });
+  }
+
   modal.classList.add('active');
   document.body.style.overflow = 'hidden';
+}
+
+function showGrimoireSpellArea(spell) {
+  closeGrimoireModal();
+  if (typeof switchTab === 'function') {
+    switchTab('spells');
+  } else {
+    var spellsTab = document.querySelector('.nav-btn[data-tab="spells"]');
+    if (spellsTab) spellsTab.click();
+  }
+
+  var input = document.getElementById('spellSearch');
+  if (input) input.value = spell.namePl;
+
+  if (typeof setSpellFromData === 'function') {
+    setSpellFromData({
+      desc_pl: spell.descPl,
+      desc_en: spell.descEn,
+      range: spell.rangeArea
+    });
+  }
+  if (typeof showToast === 'function') {
+    showToast('Kalkulator obszaru: ' + spell.namePl, 'info');
+  }
+}
+
+function castGrimoireSpell(spell) {
+  var casterName = 'Postać';
+  var slotDeducted = false;
+
+  // Rzucającym jest postać, której trwa tura (przed startem walki nie wiadomo kto)
+  if (typeof combatants !== 'undefined' && combatStarted) {
+    var activeCombatant = combatants[currentTurn];
+    if (activeCombatant) {
+      casterName = activeCombatant.name;
+      var slot = spendSpellSlot(activeCombatant, spell.levelNum);
+      if (!slot.ok) return;
+      slotDeducted = slot.spent;
+    }
+  }
+
+  var slotInfo = (spell.levelNum > 0) ? (slotDeducted ? ' (zużyto slot ' + spell.levelNum + '. kręgu)' : ' (Poz. ' + spell.level + ')') : ' (Sztuczka)';
+  var logMsg = '✨ ' + casterName + ' rzuca: ' + spell.namePl + slotInfo;
+
+  if (typeof addBattleLog === 'function') {
+    addBattleLog(logMsg);
+  }
+  if (typeof playSound === 'function') {
+    playSound('crit');
+  }
+  if (typeof showToast === 'function') {
+    showToast(logMsg, 'success');
+  }
+
+  closeGrimoireModal();
+
+  if (typeof combatants !== 'undefined' && combatants.length > 0) {
+    if (typeof switchTab === 'function') {
+      switchTab('combat');
+    } else {
+      var combatTab = document.querySelector('.nav-btn[data-tab="combat"]');
+      if (combatTab) combatTab.click();
+    }
+  }
 }
 
 function closeGrimoireModal() {
@@ -352,35 +419,52 @@ function initGrimoireSelects() {
     schoolContainer.innerHTML = schoolHtml;
   }
 
+  // UWAGA: tylko selekty KSIĘGI. Wcześniej łapaliśmy wszystkie .grimoire-select
+  // na stronie, co dublowało listenery z filtrami bestiariusza (monsters.js
+  // binduje własne) - dropdown otwierał się i natychmiast się zamykał.
   document.querySelectorAll('.grimoire-select').forEach(function(select) {
-    var trigger = select.querySelector('.select-trigger');
-    var options = select.querySelectorAll('.option');
+    if (select.closest('.monster-filters')) return; // bestiariusz binduje się sam
+    bindGrimoireSelect(select);
+  });
 
-    trigger.addEventListener('click', function(e) {
-      e.stopPropagation();
-      var isOpen = select.classList.contains('open');
-      document.querySelectorAll('.grimoire-select').forEach(function(s) { s.classList.remove('open'); });
-      if (!isOpen) select.classList.add('open');
-    });
+  // Zamknij selecty przy kliknięciu w tło
+  document.addEventListener('click', function() {
+    document.querySelectorAll('.grimoire-select').forEach(function(s) { s.classList.remove('open'); });
+  });
+}
 
-    options.forEach(function(opt) {
+// Podłącza zachowanie (otwieranie + wybór opcji) do jednego selecta
+function bindGrimoireSelect(select) {
+  if (!select || select.dataset.bound === '1') return;
+  select.dataset.bound = '1';
+
+  var trigger = select.querySelector('.select-trigger');
+
+  trigger.addEventListener('click', function(e) {
+    e.stopPropagation();
+    var isOpen = select.classList.contains('open');
+    document.querySelectorAll('.grimoire-select').forEach(function(s) { s.classList.remove('open'); });
+    if (!isOpen) select.classList.add('open');
+  });
+
+  function bindOptions() {
+    select.querySelectorAll('.option:not([data-bound])').forEach(function(opt) {
+      opt.dataset.bound = '1';
       opt.addEventListener('click', function(e) {
         e.stopPropagation();
-        options.forEach(function(o) { o.classList.remove('selected'); });
+        select.querySelectorAll('.option').forEach(function(o) { o.classList.remove('selected'); });
         this.classList.add('selected');
         var value = this.dataset.value;
         select.dataset.value = value;
 
         var content = select.querySelector('.trigger-content');
         var label = this.textContent.trim();
-        
-        // Dla szkoły – pokaż ikonę
+
         if (select.id === 'grimoireSchool' && value !== 'Wszystkie') {
           var icon = GRIMOIRE_SCHOOLS[value] ? GRIMOIRE_SCHOOLS[value].icon : '';
           var color = GRIMOIRE_SCHOOLS[value] ? GRIMOIRE_SCHOOLS[value].color : '#888';
           content.innerHTML = `<span class="select-icon" style="color:${color};">${icon}</span><span class="text">${value}</span>`;
         } else {
-          // Dla poziomu i sortowania – pokaż sam tekst
           var displayText = label;
           if (select.id === 'grimoireLevel') {
             displayText = value === '0' ? 'Sztuczki' : (value === 'Wszystkie' ? 'Wszystkie' : value + '. Krąg');
@@ -392,12 +476,12 @@ function initGrimoireSelects() {
         renderGrimoire();
       });
     });
-  });
+  }
+  bindOptions();
 
-  // Zamknij selecty przy kliknięciu w tło
-  document.addEventListener('click', function() {
-    document.querySelectorAll('.grimoire-select').forEach(function(s) { s.classList.remove('open'); });
-  });
+  // Dla opcji dodanych później (np. klasy po załadowaniu danych)
+  var observer = new MutationObserver(bindOptions);
+  observer.observe(select.querySelector('.select-options') || select, { childList: true, subtree: true });
 }
 
 // ---------- INICJALIZACJA ----------
@@ -408,6 +492,24 @@ function initGrimoire() {
   }
 
   initGrimoireSelects();
+
+  // Filtr klas - opcje z danych (po załadowaniu czarów)
+  loadGrimoireSpells(function(spells) {
+    var classContainer = document.getElementById('grimoireClassOptions');
+    if (classContainer) {
+      var seen = {};
+      var list = [];
+      spells.forEach(function(s) {
+        (s.classes || []).forEach(function(c) {
+          if (!seen[c]) { seen[c] = true; list.push(c); }
+        });
+      });
+      list.sort(function(a, b) { return a.localeCompare(b, 'pl'); });
+      classContainer.innerHTML = '<div class="option selected" data-value="Wszystkie">Wszystkie</div>' +
+        list.map(function(c) { return '<div class="option" data-value="' + escapeHtml(c) + '">' + escapeHtml(c) + '</div>'; }).join('');
+      // opcje podłącza bindGrimoireSelect przez MutationObserver
+    }
+  });
 
   var modal = document.getElementById('grimoireModal');
   if (modal) {
@@ -423,6 +525,77 @@ function initGrimoire() {
   renderGrimoire();
 }
 
+// ---------- ZABAWNE STANY PUSTE GRYMUARU ----------
+var GRIMOIRE_EMPTY_MESSAGES = [
+  {
+    icon: '🔮',
+    title: 'Zwój spłonął w rękach maga...',
+    desc: 'Arcymag chyba zapomniał wpisać tego czaru do biblioteki. Sprawdź pisownię albo poluzuj filtry kręgu magii!'
+  },
+  {
+    icon: '🧙‍♂️',
+    title: 'Wypalona mana i pusty grymuar!',
+    desc: 'Ktoś niechcący rozlał eliksir niewidzialności na tę kartę księgi. Żadne zaklęcie nie pasuje do obecnych kryteriów.'
+  },
+  {
+    icon: '🐸',
+    title: 'Błąd w inkantacji!',
+    desc: 'Zamiast potężnego czaru wyszła ropucha, która uciekła z twoimi wynikami. Zresetuj filtry, zanim zamieni cię w traszkę!'
+  },
+  {
+    icon: '📜',
+    title: 'Biblioteka w Candlekeep rozkłada ręce...',
+    desc: 'Nawet najstarsi mędrcy z Wybrzeża Mieczy nie słyszeli o takim czarze w tej szkole. Spróbuj poszukać w innym kręgu.'
+  },
+  {
+    icon: '🐱',
+    title: 'Chowaniec zjadł tę kartkę!',
+    desc: 'Magiczny kot lub kruk postanowił zrobić sobie przekąskę z twojej księgi. Wyczyść filtry, by odtworzyć karty zaklęć.'
+  },
+  {
+    icon: '✨',
+    title: 'Struny Splotu milczą...',
+    desc: 'Bogini Mystra kręci z dezaprobatą głową — taka kombinacja szkoły, kręgu i klasy nie istnieje w oficjalnym panteonie.'
+  }
+];
+
+function getGrimoireEmptyStateHtml() {
+  var msg = GRIMOIRE_EMPTY_MESSAGES[Math.floor(Math.random() * GRIMOIRE_EMPTY_MESSAGES.length)];
+  return `
+    <div class="crux-empty" style="grid-column:1/-1;">
+      <span class="crux-empty-icon">${msg.icon}</span>
+      <h3>${msg.title}</h3>
+      <p>${msg.desc}</p>
+      <button type="button" class="btn outline" onclick="resetGrimoireFilters()">✕ Wyczyść filtry</button>
+    </div>
+  `;
+}
+
+function resetGrimoireFilters() {
+  var searchInput = document.getElementById('grimoireSearch');
+  if (searchInput) searchInput.value = '';
+
+  ['grimoireLevel', 'grimoireSchool', 'grimoireClass'].forEach(function(id) {
+    var sel = document.getElementById(id);
+    if (!sel) return;
+    sel.dataset.value = 'Wszystkie';
+    var content = sel.querySelector('.trigger-content');
+    if (content) content.innerHTML = '<span class="text">Wszystkie</span>';
+    sel.querySelectorAll('.option').forEach(function(opt) {
+      opt.classList.toggle('selected', opt.dataset.value === 'Wszystkie');
+    });
+  });
+
+  var sortSel = document.getElementById('grimoireSort');
+  if (sortSel) {
+    sortSel.dataset.value = 'level-asc';
+    var content = sortSel.querySelector('.trigger-content');
+    if (content) content.innerHTML = '<span class="text">Poziom (rosnąco)</span>';
+  }
+
+  renderGrimoire();
+}
+
 // ---------- EKSPORT ----------
 window.GRIMOIRE = GRIMOIRE;
 window.renderGrimoire = renderGrimoire;
@@ -431,6 +604,10 @@ window.closeGrimoireModal = closeGrimoireModal;
 window.initGrimoire = initGrimoire;
 window.GRIMOIRE_SCHOOLS = GRIMOIRE_SCHOOLS;
 window.DAMAGE_TYPE_MAP = DAMAGE_TYPE_MAP;
+window.castGrimoireSpell = castGrimoireSpell;
+window.showGrimoireSpellArea = showGrimoireSpellArea;
+window.resetGrimoireFilters = resetGrimoireFilters;
+window.getGrimoireEmptyStateHtml = getGrimoireEmptyStateHtml;
 
 // ---------- AUTO-START ----------
 if (document.readyState === 'loading') {

@@ -1,6 +1,7 @@
 [
   {
     "name": "Behir",
+    "nameEn": "Behir",
     "cr": 7,
     "type": "Potwór (Behir)",
     "hp": 120,
@@ -22,6 +23,7 @@
   },
   {
     "name": "Golem Kamienny",
+    "nameEn": "Stone Golem",
     "cr": 7,
     "type": "Konstrukt (Stone Golem)",
     "hp": 150,
@@ -42,6 +44,7 @@
   },
   {
     "name": "Młody Smok Miedziany",
+    "nameEn": "Young Copper Dragon",
     "cr": 7,
     "type": "Smok (Young Copper Dragon)",
     "hp": 119,
@@ -63,6 +66,7 @@
   },
   {
     "name": "Nocny Koszmar",
+    "nameEn": "Nightmare",
     "cr": 7,
     "type": "Potwór (Nightmare)",
     "hp": 105,
@@ -83,6 +87,7 @@
   },
   {
     "name": "Giant Ape",
+    "nameEn": "Giant Ape",
     "cr": 7,
     "type": "Bestia (Giant Ape)",
     "hp": 157,

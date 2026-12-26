@@ -1,6 +1,7 @@
 [
   {
     "name": "Chimera",
+    "nameEn": "Chimera",
     "cr": 6,
     "type": "Potwór (Chimera)",
     "hp": 114,
@@ -23,6 +24,7 @@
   },
   {
     "name": "Golem Żelazny",
+    "nameEn": "Iron Golem",
     "cr": 6,
     "type": "Konstrukt (Iron Golem)",
     "hp": 120,
@@ -43,6 +45,7 @@
   },
   {
     "name": "Władca Mumii",
+    "nameEn": "Mummy Lord",
     "cr": 6,
     "type": "Nieumarły (Mummy Lord)",
     "hp": 97,
@@ -63,6 +66,7 @@
   },
   {
     "name": "Meduza",
+    "nameEn": "Medusa",
     "cr": 6,
     "type": "Potwór (Medusa)",
     "hp": 85,
@@ -84,6 +88,7 @@
   },
   {
     "name": "Sfinks Gynosphinx",
+    "nameEn": "Gynosphinx",
     "cr": 6,
     "type": "Potwór (Gynosphinx)",
     "hp": 95,
@@ -104,6 +109,7 @@
   },
   {
     "name": "Elemental Ognia",
+    "nameEn": "Fire Elemental",
     "cr": 6,
     "type": "Elemental (Fire Elemental)",
     "hp": 102,
@@ -124,6 +130,7 @@
   },
   {
     "name": "Mamut",
+    "nameEn": "Mammoth",
     "cr": 6,
     "type": "Bestia (Mammoth)",
     "hp": 126,

@@ -6,9 +6,10 @@
 
 .player-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
     gap: 20px;
     padding: 4px;
+    align-items: stretch;
 }
 
 .player-tile {
@@ -27,6 +28,62 @@
     animation: tileIn 0.5s ease forwards;
     transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
     clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.player-tile.is-my-hero {
+    border-color: #55c87a !important;
+    box-shadow: 0 0 16px rgba(85,200,122,0.25), 0 18px 40px -20px rgba(0,0,0,0.7) !important;
+}
+
+.player-tile.is-my-companion {
+    border-color: var(--gold) !important;
+    box-shadow: 0 0 14px var(--gold-glow), 0 18px 40px -20px rgba(0,0,0,0.7) !important;
+}
+
+.player-tile-ribbon {
+    position: absolute;
+    top: 14px;
+    left: 68px;
+    right: 58px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 8px;
+    font-family: var(--font-cinzel);
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    clip-path: var(--cut-sm);
+    z-index: 2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+}
+
+.player-tile-ribbon.mine {
+    background: rgba(18, 48, 26, 0.92);
+    border: 1px solid #55c87a;
+    color: #7aff9b;
+    box-shadow: 0 0 10px rgba(85,200,122,0.3);
+}
+
+.player-tile-ribbon.companion {
+    background: rgba(45, 32, 12, 0.92);
+    border: 1px solid var(--gold);
+    color: var(--gold-bright);
+    box-shadow: 0 0 10px var(--gold-glow);
+}
+
+.player-tile-ribbon.other-companion {
+    background: rgba(28, 22, 14, 0.88);
+    border: 1px solid var(--hairline);
+    color: var(--parchment-dim);
 }
 
 .player-tile:hover {
@@ -114,6 +171,10 @@
 .player-tile-body {
     padding: 16px 16px 18px;
     background: #1b170f;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
 }
 
 .player-tile-name {

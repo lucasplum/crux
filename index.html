@@ -2,8 +2,13 @@
 <html lang="pl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="CRUX Toolkit — narzędzia Mistrza Podziemi: tracker potyczki, bestiariusz, grimuar zaklęć, mapa hex i karty postaci.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⬡</text></svg>">
 <title>⬡ CRUX Toolkit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;800;900&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/main.css">
 </head>
 <body>
@@ -16,6 +21,14 @@
 <div class="app">
   <!-- ===== HEADER ===== -->
   <header>
+    <div class="crux-auth-corner" id="cruxAuthCorner">
+      <button type="button" class="crux-auth-btn" id="cruxAuthBtn" onclick="openAuthModal()" title="Zmień rolę / profil gracza">
+        <span id="cruxAuthRoleIcon">👑</span>
+        <span id="cruxAuthRoleLabel">Mistrz Gry</span>
+        <span class="crux-auth-role-tag" id="cruxAuthRoleTag">MG</span>
+      </button>
+    </div>
+    <button id="soundToggleBtn" class="sound-toggle-btn" onclick="toggleSound()" title="Dźwięk włączony">🔊</button>
     <div class="raven-stage">
       <div class="raven-orbit"></div>
       <div class="raven-orbit orbit-2"></div>
@@ -26,8 +39,7 @@
       <div class="raven">🐦‍⬛</div>
     </div>
     <h1>CRUX Toolkit</h1>
-    <p class="subtitle"><span class="highlight">ASYSTENT DLA BIEDNEJ DRUŻYNY V34 MAPA Q</span></p>
-    <div class="hex-deco"><span></span><span></span><span></span></div>
+    <p class="subtitle"><span class="highlight">ASYSTENT DLA BIEDNEJ DRUŻYNY V38</span></p>
   </header>
 
   <!-- ===== NAWIGACJA ===== -->
@@ -54,16 +66,22 @@
     </button>
     <button class="nav-btn" data-tab="info">
         <span class="nav-icon">📖</span>
-        <span class="nav-label">Info</span>
+        <span class="nav-label">Zasady</span>
     </button>
     <button class="nav-btn" data-tab="spellbook">
-        <span class="nav-icon">📖</span>
+        <span class="nav-icon">✨</span>
         <span class="nav-label">Księga</span>
     </button>
 </nav>
 
   <!-- ===== TAB: KALKULATORY ===== -->
   <section class="tab-section active" data-tab="tools">
+    <div class="grimoire-container">
+      <div class="grimoire-masthead">
+        <h2>🧮 Narzędzia i Kalkulatory</h2>
+        <span class="grimoire-count">Hexy · Odległość · Rozmiary · Generatory</span>
+      </div>
+
     <div class="card">
       <div class="card-title">📏 Przelicznik odległości</div>
       <div class="converter">
@@ -90,72 +108,10 @@
         <div class="unit"><div class="val">0</div><div class="lbl">hexów</div></div>
       </div>
     </div>
-  </section>
-
-  <!-- ===== TAB: OBSZARY ===== -->
-  <section class="tab-section" data-tab="spells">
-    <div class="card">
-      <div class="card-title">🔮 Obszary</div>
-      <input type="text" class="spell-search" id="spellSearch" placeholder="🔍 Szukaj zaklęcia... (np. Kula Ognia)" autocomplete="off">
-      <div id="spellSuggestions" class="spell-suggestions"></div>
-
-      <div class="spell-controls">
-        <div class="ctrl-group">
-          <label>Kształt</label>
-          <select id="shape">
-            <option value="sphere">● Sfera</option>
-            <option value="cone">▲ Stożek</option>
-            <option value="line">━ Linia</option>
-            <option value="cube">■ Sześcian</option>
-          </select>
-        </div>
-        <div class="ctrl-group">
-          <label>Zasięg (ft)</label>
-          <select id="spellSize">
-            <option value="5">5</option><option value="10">10</option><option value="15">15</option>
-            <option value="20" selected>20</option><option value="30">30</option><option value="60">60</option>
-            <option value="90">90</option><option value="120">120</option>
-          </select>
-        </div>
-      </div>
-      <div class="spell-controls">
-        <div class="ctrl-group">
-          <label>Kierunek</label>
-          <select id="direction">
-            <option value="0">0° (↑)</option><option value="1">30° (↗)</option><option value="2">60° (↗)</option>
-            <option value="3">90° (→)</option><option value="4">120° (↘)</option><option value="5">150° (↘)</option>
-            <option value="6">180° (↓)</option><option value="7">210° (↙)</option><option value="8">240° (↙)</option>
-            <option value="9">270° (←)</option><option value="10">300° (↖)</option><option value="11">330° (↖)</option>
-          </select>
-        </div>
-        <div class="ctrl-group" id="originRow" style="display:none;">
-          <label>Punkt startowy</label>
-          <select id="cubeOrigin">
-            <option value="center">Środek</option>
-            <option value="edge">Krawędź</option>
-            <option value="corner_l">Lewy róg</option>
-            <option value="corner_r">Prawy róg</option>
-          </select>
-        </div>
-      </div>
-      <div class="facing-row">
-        <label class="toggle-label">Pokaż hexcount</label>
-        <label class="toggle"><input type="checkbox" id="showCount" checked><span class="toggle-slider"></span></label>
-      </div>
-      <div class="canvas-wrapper">
-        <div class="canvas-controls">
-          <button class="canvas-ctrl-btn" onclick="zoomCanvas('spell',-1)">−</button>
-          <span class="canvas-zoom-level" id="spellZoomLevel">100%</span>
-          <button class="canvas-ctrl-btn" onclick="zoomCanvas('spell',1)">+</button>
-          <button class="canvas-ctrl-btn" onclick="resetCanvas('spell')">↺</button>
-        </div>
-        <div class="canvas-container" id="spellCanvasContainer"><canvas id="spellCanvas"></canvas></div>
-      </div>
-    </div>
 
     <!-- Rozmiar stworzeń -->
     <div class="card">
-      <div class="card-title">🐉 Rozmiar stworzeń</div>
+      <div class="card-title">🐉 Rozmiar stworzeń na siatce</div>
       <div class="size-grid">
         <button class="size-btn active" data-size="sm">Mały<span>Small</span></button>
         <button class="size-btn" data-size="med">Średni<span>Medium</span></button>
@@ -164,27 +120,164 @@
         <button class="size-btn" data-size="garg">Gargantuiczny<span>Gargantuan</span></button>
         <button class="size-btn" data-size="col">Kolosalny<span>Colossal</span></button>
       </div>
-      <div class="size-info" id="sizeInfo">1 × 1 hex · Mały (Small)</div>
       <div class="canvas-wrapper">
         <div class="canvas-controls">
-          <button class="canvas-ctrl-btn" onclick="zoomCanvas('size',-1)">−</button>
+          <button class="canvas-ctrl-btn" onclick="zoomCanvas('size',-1)" title="Oddal">−</button>
           <span class="canvas-zoom-level" id="sizeZoomLevel">100%</span>
-          <button class="canvas-ctrl-btn" onclick="zoomCanvas('size',1)">+</button>
-          <button class="canvas-ctrl-btn" onclick="resetCanvas('size')">↺</button>
+          <button class="canvas-ctrl-btn" onclick="zoomCanvas('size',1)" title="Przybliż">+</button>
+          <button class="canvas-ctrl-btn" onclick="resetCanvas('size')" title="Resetuj">↺</button>
+          <span class="canvas-hexcount" id="sizeInfo">1 × 1 hex · Mały (Small)</span>
         </div>
         <div class="canvas-container" id="sizeCanvasContainer"><canvas id="sizeCanvas"></canvas></div>
       </div>
     </div>
+
+    <!-- GENERATORY (dla MG) - jedno pod drugim -->
+    <div class="generators-stacked" style="display:flex;flex-direction:column;gap:18px;margin-top:18px;">
+      <!-- GENERATOR NPC -->
+      <div class="card gen-tool-card">
+        <div class="gen-header-row">
+          <div>
+            <div class="card-title" style="margin-bottom:4px;">🎲 Generator NPC</div>
+            <p class="gen-header-desc">Postacie tła: imię, rasa, zawód, intrygująca cecha i zaczepka fabularna.</p>
+          </div>
+          <button type="button" class="gen-action-btn" id="rollNpcBtn">🎲 Wylosuj NPC</button>
+        </div>
+        <div id="npcResult"></div>
+      </div>
+
+      <!-- GENERATOR SKARBU -->
+      <div class="card gen-tool-card">
+        <div class="gen-header-row">
+          <div>
+            <div class="card-title" style="margin-bottom:4px;">💎 Generator Skarbu</div>
+            <p class="gen-header-desc">Łup z pokonanego potwora: monety wg poziomu wyzwania (CR) oraz 1–3 przedmioty.</p>
+          </div>
+          <div class="gen-ctrl-inline">
+            <div class="gen-select-box">
+              <label for="lootTier">Poziom (CR):</label>
+              <select id="lootTier" class="gen-tier-select">
+                <option value="low">Niski (CR 0–4)</option>
+                <option value="mid" selected>Średni (CR 5–10)</option>
+                <option value="high">Wysoki (CR 11–16)</option>
+                <option value="epic">Epicki (CR 17+)</option>
+              </select>
+            </div>
+            <button type="button" class="gen-action-btn" id="rollLootBtn">💎 Wylosuj skarb</button>
+          </div>
+        </div>
+        <div id="lootResult"></div>
+      </div>
+    </div>
+    </div><!-- /grimoire-container -->
+  </section>
+
+  <!-- ===== TAB: OBSZARY ===== -->
+  <section class="tab-section" data-tab="spells">
+    <div class="grimoire-container">
+      <div class="grimoire-masthead">
+        <h2>🎨 Wizualizator Obszarów Zaklęć</h2>
+        <span class="grimoire-count">Siatka Heksowa D&D 5e</span>
+      </div>
+      <div class="card spells-layout">
+        <div class="spell-side">
+          <div class="card-title">🔮 Parametry Obszaru</div>
+
+          <!-- Przełącznik trybu: Zaklęcie z bazy vs Własny kształt -->
+          <div class="spell-mode-tabs">
+            <button type="button" class="spell-mode-btn active" id="btnSpellPresetMode" onclick="setSpellVisualizerMode('preset')">🔮 Z bazy zaklęć</button>
+            <button type="button" class="spell-mode-btn" id="btnSpellCustomMode" onclick="setSpellVisualizerMode('custom')">📐 Własny kształt</button>
+          </div>
+
+          <!-- PANEL 1: Z bazy zaklęć -->
+          <div id="spellPresetPanel">
+            <div style="position:relative;">
+              <input type="text" class="spell-search" id="spellSearch" placeholder="🔍 Szukaj zaklęcia... (np. Kula Ognia, Stożek Zimna)" autocomplete="off">
+              <div id="spellSuggestions" class="spell-suggestions"></div>
+            </div>
+            <div id="selectedSpellNotice" style="display:none;" class="spell-selected-badge"></div>
+            <div class="spell-preset-chips" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;">
+              <span style="font-size:0.68rem;color:var(--ink-faint);width:100%;font-family:var(--font-cinzel);">Popularne zaklęcia obszarowe:</span>
+              <button type="button" class="btn outline small" style="font-size:0.68rem;padding:4px 10px;min-height:26px;" onclick="quickSelectSpell('Kula ognia')">🔥 Kula ognia</button>
+              <button type="button" class="btn outline small" style="font-size:0.68rem;padding:4px 10px;min-height:26px;" onclick="quickSelectSpell('Stożek zimna')">❄️ Stożek zimna</button>
+              <button type="button" class="btn outline small" style="font-size:0.68rem;padding:4px 10px;min-height:26px;" onclick="quickSelectSpell('Błyskawica')">⚡ Błyskawica</button>
+              <button type="button" class="btn outline small" style="font-size:0.68rem;padding:4px 10px;min-height:26px;" onclick="quickSelectSpell('Ciemność')">🌑 Ciemność</button>
+            </div>
+          </div>
+
+          <!-- PANEL 2: Własny kształt -->
+          <div id="spellCustomPanel" style="display:none;">
+            <p style="font-size:0.75rem;color:var(--gold-dim);margin:0 0 10px;font-style:italic;">
+              Wybierz parametry własnego szablonu (efekt otoczenia, zionięcie, aura, eksplozja):
+            </p>
+            <div class="spell-controls spell-custom-stack">
+              <div class="ctrl-group">
+                <label>Kształt</label>
+                <select id="shape">
+                  <option value="sphere">● Sfera / Promień</option>
+                  <option value="cone">▲ Stożek</option>
+                  <option value="line">━ Linia</option>
+                  <option value="cube">■ Sześcian</option>
+                </select>
+              </div>
+              <div class="ctrl-group">
+                <label>Rozmiar obszaru (ft)</label>
+                <select id="spellSize">
+                  <option value="5">5 ft (1 hex)</option>
+                  <option value="10">10 ft (2 hexy)</option>
+                  <option value="15">15 ft (3 hexy)</option>
+                  <option value="20" selected>20 ft (4 hexy)</option>
+                  <option value="30">30 ft (6 hexów)</option>
+                  <option value="60">60 ft (12 hexów)</option>
+                  <option value="90">90 ft (18 hexów)</option>
+                  <option value="120">120 ft (24 hexy)</option>
+                </select>
+              </div>
+              <div class="ctrl-group" id="directionRow">
+                <label>Kierunek</label>
+                <select id="direction">
+                  <option value="0">0° (↑)</option><option value="1">30° (↗)</option><option value="2">60° (↗)</option>
+                  <option value="3">90° (→)</option><option value="4">120° (↘)</option><option value="5">150° (↘)</option>
+                  <option value="6">180° (↓)</option><option value="7">210° (↙)</option><option value="8">240° (↙)</option>
+                  <option value="9">270° (←)</option><option value="10">300° (↖)</option><option value="11">330° (↖)</option>
+                </select>
+              </div>
+              <div class="ctrl-group" id="originRow" style="display:none;">
+                <label>Punkt startowy sześcianu</label>
+                <select id="cubeOrigin">
+                  <option value="center">Środek</option>
+                  <option value="edge">Krawędź</option>
+                  <option value="corner_l">Lewy róg</option>
+                  <option value="corner_r">Prawy róg</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+
+      <div class="canvas-wrapper">
+        <div class="canvas-controls">
+          <button class="canvas-ctrl-btn" onclick="zoomCanvas('spell',-1)">−</button>
+          <span class="canvas-zoom-level" id="spellZoomLevel">100%</span>
+          <button class="canvas-ctrl-btn" onclick="zoomCanvas('spell',1)">+</button>
+          <button class="canvas-ctrl-btn" onclick="resetCanvas('spell')">↺</button>
+          <span class="canvas-hexcount" id="spellHexCount">—</span>
+        </div>
+        <div class="canvas-container" id="spellCanvasContainer"><canvas id="spellCanvas"></canvas></div>
+      </div>
+    </div>
+    </div><!-- /grimoire-container -->
   </section>
 
   <!-- ===== TAB: POSTACIE ===== -->
 <section class="tab-section" data-tab="players">
-  <div class="card">
-    <div class="card-header-row">
-      <div class="card-title">👥 Postacie</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn outline" onclick="importPlayer()">📥 Import</button>
-        <button class="btn outline" onclick="exportState()">📤 Eksport</button>
+  <div class="grimoire-container">
+    <div class="grimoire-masthead">
+      <h2>👥 Drużyna Bohaterów</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button class="btn outline small" onclick="importState()">📥 Import</button>
+        <button class="btn outline small" onclick="exportState()">📤 Eksport</button>
         <button class="btn add-player-btn" onclick="openAddPlayerModal()">➕ Dodaj postać</button>
       </div>
     </div>
@@ -202,7 +295,8 @@
     <!-- NAGŁÓWEK -->
     <div class="grimoire-masthead">
       <h2>⚔️ Pole Bitwy</h2>
-      <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+        <span id="battleDifficultyBadge" class="encounter-difficulty-badge encounter-diff-trivial" title="Szacowana trudność starcia (DMG 5e)">Trudność: —</span>
         <div style="display:flex;gap:12px;font-family:var(--font-mono);font-size:0.7rem;color:var(--ink-dim);">
           <span>🧙 Gracze: <strong id="battlePlayerCount" style="color:var(--gold-bright);">0</strong></span>
           <span>⚔️ Wrogowie: <strong id="battleEnemyCount" style="color:var(--red);">0</strong></span>
@@ -212,6 +306,14 @@
         </select>
       </div>
     </div>
+
+    <!-- SUB-NAVIGACJA POTYCZKI -->
+    <div class="combat-subnav">
+      <button class="combat-subtab active" data-view="tracker">⚔️ Tracker</button>
+      <button class="combat-subtab" data-view="map">🗺️ Mapa</button>
+    </div>
+
+    <div id="combatTrackerView">
 
     <!-- CONTROL BAR -->
     <div class="battle-control-bar">
@@ -224,6 +326,7 @@
         <button class="battle-btn primary" id="battleStartBtn">⚔ Rozpocznij</button>
         <button class="battle-btn" id="battleNextBtn">Następna Tura ›</button>
         <button class="battle-btn" id="battleViewToggle">👁 Widok: MG</button>
+        <button class="battle-btn" onclick="openTurnScreen()" title="Pełnoekranowy widok aktywnej postaci">🎬 Ekran tury</button>
         <button class="battle-btn danger" id="battleResetBtn">✕ Reset</button>
       </div>
     </div>
@@ -235,134 +338,170 @@
         <div class="battle-col-head">
           <h4>Kolejność Inicjatywy</h4>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="battle-btn small" id="battleAddBtn">➕ Dodaj</button>
-            <button class="battle-btn small" id="battleAddPartyBtn">👥 Z bazy</button>
-            <button class="battle-btn small" id="battleAddMonsterBtn">🐉 Bestiariusz</button>
+            <button class="battle-btn small" id="battleRollInitAllBtn" onclick="rollInitiativeAll()" title="Rzuć inicjatywę wszystkim uczestnikom">🎲 Inicjatywa</button>
+            <button class="battle-btn small" id="battleAddPartyBtn" title="Dodaj bohaterów z biblioteki">👥 Z bazy</button>
+            <button class="battle-btn small" id="battleAddMonsterBtn" title="Wybierz potwora z bestiariusza">🐉 Bestiariusz</button>
+            <button class="battle-btn small" id="battleAddBtn" title="Dodaj własnego uczestnika">➕ Własny</button>
+            <button class="battle-btn small" onclick="openTimers()" title="Efekty czasowe (odliczane co turę)">⏱️ Efekty</button>
           </div>
         </div>
         <div id="battleInitList"></div>
       </div>
 
-      <!-- PRAWA KOLUMNA – PANELE -->
+      <!-- PRAWA KOLUMNA – PANELE TAKTYCZNE -->
       <div class="battle-side-col">
-        <!-- RZUTY -->
-        <div class="battle-side-panel">
-          <h4>🎲 Rzuty</h4>
-          <div class="battle-dice-row">
-            <input type="text" id="battleDiceInput" placeholder="np. 2k8+3" value="1k20">
-            <button class="battle-btn small" id="battleRollBtn">Rzuć</button>
-          </div>
-          <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;">
-            <button class="battle-btn small dice-preset" data-dice="1k4">k4</button>
-            <button class="battle-btn small dice-preset" data-dice="1k6">k6</button>
-            <button class="battle-btn small dice-preset" data-dice="1k8">k8</button>
-            <button class="battle-btn small dice-preset" data-dice="1k10">k10</button>
-            <button class="battle-btn small dice-preset" data-dice="1k12">k12</button>
-            <button class="battle-btn small dice-preset" data-dice="1k20" style="border-color:var(--gold);">k20</button>
-            <button class="battle-btn small dice-preset" data-dice="1k100">k100</button>
-            <button class="battle-btn small dice-preset" data-dice="2k6">2k6</button>
-          </div>
-          <div class="battle-dice-result" id="battleDiceResult">—</div>
-          <div class="battle-dice-formula" id="battleDiceFormula">&nbsp;</div>
+        <div class="battle-side-tabs">
+          <button type="button" class="battle-tab-btn active" id="tabBtnFocus" onclick="switchCombatSideTab('focus')">👤 Aktywny</button>
+          <button type="button" class="battle-tab-btn" id="tabBtnDice" onclick="switchCombatSideTab('dice')">🎲 Kości & Osłona</button>
+          <button type="button" class="battle-tab-btn" id="tabBtnLog" onclick="switchCombatSideTab('log')">📖 Kronika</button>
         </div>
 
-        <!-- NOTATKI -->
-        <div class="battle-side-panel">
-          <h4>📜 Notatki</h4>
-          <textarea class="battle-notes-area" id="battleNotesArea" placeholder="Cele taktyczne, zaklęcia, przypomnienia..."></textarea>
+        <!-- TAB 1: KARTA TAKTYCZNA AKTYWNEGO -->
+        <div class="battle-side-content" id="bSideFocus">
+          <div id="battleActiveTacticalCard"></div>
         </div>
 
-        <!-- KRONIKA -->
-        <div class="battle-side-panel">
-          <h4>📖 Kronika</h4>
-          <div id="battleLogList"><div class="battle-log-entry" style="font-style:italic;">Walka jeszcze się nie zaczęła...</div></div>
+        <!-- TAB 2: KOŚCI, OSŁONA, NARZĘDZIA -->
+        <div class="battle-side-content" id="bSideDice" style="display:none;">
+          <div class="battle-side-panel">
+            <h4>🎲 Rzuty kośćmi</h4>
+            <div class="battle-dice-row">
+              <input type="text" id="battleDiceInput" placeholder="np. 2k8+3" value="1k20">
+              <button class="battle-btn small" id="battleRollBtn">Rzuć</button>
+            </div>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;">
+              <button class="battle-btn small dice-preset" data-dice="1k4">k4</button>
+              <button class="battle-btn small dice-preset" data-dice="1k6">k6</button>
+              <button class="battle-btn small dice-preset" data-dice="1k8">k8</button>
+              <button class="battle-btn small dice-preset" data-dice="1k10">k10</button>
+              <button class="battle-btn small dice-preset" data-dice="1k12">k12</button>
+              <button class="battle-btn small dice-preset" data-dice="1k20" style="border-color:var(--gold);">k20</button>
+              <button class="battle-btn small dice-preset" data-dice="1k100">k100</button>
+              <button class="battle-btn small dice-preset" data-dice="2k6">2k6</button>
+            </div>
+            <div class="battle-dice-result" id="battleDiceResult">—</div>
+            <div class="battle-dice-formula" id="battleDiceFormula">&nbsp;</div>
+
+            <h4 style="margin-top:16px;">🛡️ Zasady Osłony (Cover — PHB s. 196)</h4>
+            <div class="tactical-cover-row">
+              <button type="button" class="tactical-toggle-pill active" onclick="applyTacticalCover('none', this)">Brak (+0 KP)</button>
+              <button type="button" class="tactical-toggle-pill" onclick="applyTacticalCover('half', this)">1/2 (+2 KP)</button>
+              <button type="button" class="tactical-toggle-pill" onclick="applyTacticalCover('three_quarters', this)">3/4 (+5 KP)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: KRONIKA I NOTATKI -->
+        <div class="battle-side-content" id="bSideLog" style="display:none;">
+          <div class="battle-side-panel" style="margin-bottom:14px;">
+            <h4>📜 Notatki taktyczne</h4>
+            <textarea class="battle-notes-area" id="battleNotesArea" placeholder="Cele taktyczne, zaklęcia, przypomnienia..."></textarea>
+          </div>
+          <div class="battle-side-panel">
+            <h4>📖 Kronika potyczki</h4>
+            <div id="battleLogList"><div class="battle-log-entry" style="font-style:italic;">Walka jeszcze się nie zaczęła...</div></div>
+          </div>
         </div>
       </div>
     </div>
 
+
+    </div><!-- /combatTrackerView -->
+
+    <div id="combatMapView" style="display:none;">
+
+      <!-- Mini pasek inicjatywy dla widoku mapy -->
+      <div id="battlemapMiniInitBar" class="battlemap-mini-init-bar"></div>
+
 <!-- ===== PANEL MAPY (ZAWSZE OTWARTY) ===== -->
 <div class="battlemap-collapsible">
-    <!-- HEADER -->
-    <div class="battlemap-header">
-        <div class="battlemap-header-title">
-            🗺️ Mapa Pola Bitwy
-            <span class="badge" id="battlemapBadge">0 żetonów</span>
+    <!-- ZUNIFIKOWANA KONSOLA HUD MAPY BITEWNEJ -->
+    <div class="battlemap-hud-console">
+        <!-- GÓRNY PASEK: Tytuł, Licznik i Akcje Sceny -->
+        <div class="battlemap-header">
+            <div class="battlemap-header-title">
+                <span class="bm-icon">🗺️</span>
+                <span class="bm-title-text">Mapa Pola Bitwy</span>
+                <span class="badge" id="battlemapBadge">0 żetonów</span>
+            </div>
+            <div class="battlemap-header-actions">
+                <button class="battlemap-btn" id="battlemapToggleLos" title="Linia wzroku (Line of Sight)">👁️ LoS</button>
+                <div class="bm-zoom-group">
+                    <button class="battlemap-btn" id="battlemapZoomOut" title="Oddal (Ctrl+Scroll)">🔍−</button>
+                    <button class="battlemap-btn" id="battlemapZoomReset" title="Resetuj widok (100%)">⟲</button>
+                    <button class="battlemap-btn" id="battlemapZoomIn" title="Przybliż">🔍+</button>
+                </div>
+                <div class="bm-header-sep"></div>
+                <button class="battlemap-btn" id="battlemapClearMap" title="Wyczyść całą mapę">🗑️ Wyczyść</button>
+                <button class="battlemap-btn primary" id="battlemapSaveScene" title="Zapisz scenę">💾 Zapisz</button>
+                <button class="battlemap-btn" id="battlemapLoadScene" title="Wczytaj scenę">📂 Wczytaj</button>
+            </div>
         </div>
-        <div class="battlemap-header-actions">
-            <button class="battlemap-btn" id="battlemapToggleLos">👁️ LoS</button>
-            <button class="battlemap-btn" id="battlemapZoomOut">🔍−</button>
-            <button class="battlemap-btn" id="battlemapZoomReset">⟲</button>
-            <button class="battlemap-btn" id="battlemapZoomIn">🔍+</button>
-            <button class="battlemap-btn" id="battlemapClearMap">🗑️</button>
-            <button class="battlemap-btn primary" id="battlemapSaveScene">💾</button>
-            <button class="battlemap-btn" id="battlemapLoadScene">📂</button>
+
+        <!-- DOLNY PASEK: Półka narzędzi i opcje kontekstowe -->
+        <div class="battlemap-toolbar" id="battlemapToolbar">
+            <div class="bm-tools-shelf">
+                <button class="battlemap-btn active" data-tool="token" title="Przesuwaj żetony (Skrót: T)"><span class="tool-ic">👆</span> <span class="tool-txt">Żeton</span> <span class="shortcut">T</span></button>
+                <button class="battlemap-btn" data-tool="wall" title="Stawiaj mury i ściany (Skrót: W)"><span class="tool-ic">🧱</span> <span class="tool-txt">Mur</span> <span class="shortcut">W</span></button>
+                <button class="battlemap-btn" data-tool="diff" title="Trudny teren: roślinność, gruz, woda, lód (Skrót: D)"><span class="tool-ic">🌿</span> <span class="tool-txt">Teren</span> <span class="shortcut">D</span></button>
+                <button class="battlemap-btn" data-tool="spell" title="Szablony czarów i obszarów (Skrót: S)"><span class="tool-ic">✨</span> <span class="tool-txt">Obszar</span> <span class="shortcut">S</span></button>
+                <button class="battlemap-btn" data-tool="draw" title="Rysuj odręcznie"><span class="tool-ic">✏️</span> <span class="tool-txt">Szkic</span></button>
+                <button class="battlemap-btn" data-tool="ruler" title="Miarka odległości (Skrót: R)"><span class="tool-ic">📏</span> <span class="tool-txt">Miarka</span> <span class="shortcut">R</span></button>
+                <button class="battlemap-btn" data-tool="erase" title="Usuwaj elementy (Skrót: E)"><span class="tool-ic">🧹</span> <span class="tool-txt">Gumka</span> <span class="shortcut">E</span></button>
+            </div>
+
+            <div class="bm-context-shelf">
+                <div class="conf-shape" style="display:none;">
+                    <select id="battlemapShapeSelect" class="battlemap-tool-select" title="Kształt obszaru">
+                        <option value="single">1 hex</option>
+                        <option value="sphere">● Sfera</option>
+                        <option value="cube" selected>■ Sześcian</option>
+                        <option value="cylinder">⬢ Cylinder</option>
+                        <option value="cone">▲ Stożek</option>
+                        <option value="line">━ Linia</option>
+                    </select>
+                </div>
+
+                <div class="conf-shape" style="display:none;">
+                    <select id="battlemapSizeSelect" class="battlemap-tool-select" title="Rozmiar (ft)">
+                        <option value="5">5 ft</option>
+                        <option value="10">10 ft</option>
+                        <option value="15">15 ft</option>
+                        <option value="20" selected>20 ft</option>
+                        <option value="30">30 ft</option>
+                        <option value="40">40 ft</option>
+                        <option value="60">60 ft</option>
+                    </select>
+                </div>
+
+                <div class="conf-dir" style="display:none;">
+                    <select id="battlemapDirSelect" class="battlemap-tool-select" title="Kierunek">
+                        <option value="0">↑ 0°</option>
+                        <option value="1">↗ 60°</option>
+                        <option value="2">↘ 120°</option>
+                        <option value="3">↓ 180°</option>
+                        <option value="4">↙ 240°</option>
+                        <option value="5">↖ 300°</option>
+                    </select>
+                </div>
+
+                <div class="conf-diff" style="display:none;">
+                    <select id="battlemapDiffSelect" class="battlemap-tool-select" title="Typ trudnego terenu">
+                        <option value="undergrowth">🌿 Roślinność</option>
+                        <option value="rubble">🪨 Gruz</option>
+                        <option value="water">💧 Woda</option>
+                        <option value="ice">❄️ Lód</option>
+                    </select>
+                </div>
+
+                <input class="battlemap-btn conf-draw" id="battlemapDrawColor" style="display:none;padding:2px;min-width:34px;height:28px;cursor:pointer;" type="color" value="#e9cd85" title="Kolor szkicu">
+                <button class="battlemap-btn conf-draw" id="battlemapClearDrawings" style="display:none;" title="Wyczyść szkice">🧹 Szkice</button>
+                <button class="battlemap-btn" id="battlemapClearTerrain" title="Wyczyść wszystkie ściany i tereny">🧹 Teren</button>
+            </div>
         </div>
     </div>
 
     <div class="battlemap-container">
-        <!-- TOOLBAR -->
-        <div class="battlemap-toolbar" id="battlemapToolbar">
-            <span class="lbl">Narz.:</span>
-            <button class="battlemap-btn active" data-tool="token">👆 <span class="shortcut">T</span></button>
-            <button class="battlemap-btn" data-tool="wall">🧱 <span class="shortcut">W</span></button>
-            <button class="battlemap-btn" data-tool="diff">🌿 <span class="shortcut">D</span></button>
-            <button class="battlemap-btn" data-tool="spell">✨ <span class="shortcut">S</span></button>
-            <button class="battlemap-btn" data-tool="draw">✏️</button>
-            <button class="battlemap-btn" data-tool="ruler">📏 <span class="shortcut">R</span></button>
-            <button class="battlemap-btn" data-tool="erase">🧹 <span class="shortcut">E</span></button>
-
-            <span class="sep"></span>
-
-            <button class="battlemap-btn conf-shape" id="battlemapShapeSelect" style="display:none;">
-                <select style="background:transparent;border:none;color:var(--gold-bright);font-family:var(--font-mono);font-size:0.5rem;outline:none;cursor:pointer;padding:0;">
-                    <option value="single">1</option>
-                    <option value="sphere">●</option>
-                    <option value="cube" selected>■</option>
-                    <option value="cylinder">⬢</option>
-                    <option value="cone">▲</option>
-                    <option value="line">━</option>
-                </select>
-            </button>
-
-            <button class="battlemap-btn conf-shape" id="battlemapSizeSelect" style="display:none;">
-                <select style="background:transparent;border:none;color:var(--gold-bright);font-family:var(--font-mono);font-size:0.5rem;outline:none;cursor:pointer;padding:0;">
-                    <option value="5">5</option>
-                    <option value="10">10</option>
-                    <option value="15">15</option>
-                    <option value="20" selected>20</option>
-                    <option value="30">30</option>
-                    <option value="40">40</option>
-                    <option value="60">60</option>
-                </select>
-            </button>
-
-            <button class="battlemap-btn conf-dir" id="battlemapDirSelect" style="display:none;">
-                <select style="background:transparent;border:none;color:var(--gold-bright);font-family:var(--font-mono);font-size:0.5rem;outline:none;cursor:pointer;padding:0;">
-                    <option value="0">↑</option>
-                    <option value="1">↗</option>
-                    <option value="2">↘</option>
-                    <option value="3">↓</option>
-                    <option value="4">↙</option>
-                    <option value="5">↖</option>
-                </select>
-            </button>
-
-            <button class="battlemap-btn conf-diff" id="battlemapDiffSelect" style="display:none;">
-                <select style="background:transparent;border:none;color:var(--gold-bright);font-family:var(--font-mono);font-size:0.5rem;outline:none;cursor:pointer;padding:0;">
-                    <option value="undergrowth">🌿</option>
-                    <option value="rubble">🪨</option>
-                    <option value="water">💧</option>
-                    <option value="ice">❄️</option>
-                </select>
-            </button>
-
-            <button class="battlemap-btn conf-draw" id="battlemapDrawColor" style="display:none;" type="color" value="#e9cd85"></button>
-            <button class="battlemap-btn conf-draw" id="battlemapClearDrawings" style="display:none;">🧹</button>
-
-            <span class="sep"></span>
-
-            <button class="battlemap-btn" id="battlemapClearTerrain">🧹 Teren</button>
-        </div>
 
         <!-- TRAY -->
         <div class="battlemap-tray" id="battlemapTray">
@@ -392,7 +531,7 @@
         </div>
 
         <div style="font-size:0.55rem;color:var(--ink-faint);margin-top:6px;text-align:center;border-top:1px solid var(--hairline-soft);padding-top:6px;">
-            💡 Dwuklik na żeton = edycja • Spacja + klik = ping • T/W/D/S/R/E = skróty • ▲▼◀▶ = przesuwanie
+            💡 Dwuklik na żeton = edycja • <b>Ctrl + scroll = zoom</b> • Spacja + klik = ping • T/W/D/S/R/E = skróty • ▲▼◀▶ = przesuwanie
         </div>
     </div>
 </div>
@@ -424,9 +563,9 @@
                 <span class="status-chip" data-val="☠️" title="Zatruty">☠️</span>
                 <span class="status-chip" data-val="🔥" title="Płonący">🔥</span>
                 <span class="status-chip" data-val="🛡️" title="Tarcza">🛡️</span>
-                <span class="status-chip" data-val="💤" title="Nieprzytomny">💤</span>
-                <span class="status-chip" data-val="👁️" title="Niewidzialny">👁️</span>
-                <span class="status-chip" data-val="🕸️" title="Unieruchomiony">🕸️</span>
+                <span class="status-chip" data-val="💀" title="Nieprzytomny">💀</span>
+                <span class="status-chip" data-val="👻" title="Niewidzialny">👻</span>
+                <span class="status-chip" data-val="⛓️" title="Unieruchomiony">⛓️</span>
                 <span class="status-chip" data-val="🩸" title="Krwawiący">🩸</span>
                 <span class="status-chip" data-val="✨" title="Błogosławieństwo">✨</span>
             </div>
@@ -438,90 +577,11 @@
     </div>
 </div>
 
-<!-- ===== MODAL EDYCJI ŻETONU ===== -->
-<div class="battlemap-modal-backdrop" id="battlemapTokenModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:1100;padding:16px;">
-    <div style="background:var(--bg);border:1px solid var(--gold);width:100%;max-width:460px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,0.9);clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);">
-        <h4 style="font-family:var(--font-cinzel);color:var(--gold);margin-bottom:16px;">✎ Edytuj Żeton</h4>
-        <div class="field"><label>Grafika (URL)</label><input type="text" id="bmEditImg" placeholder="https://..." style="width:100%;background:var(--panel);border:1px solid var(--hairline-soft);color:var(--ink);padding:8px 10px;font-family:var(--font-garamond);font-size:14px;outline:none;"></div>
-        <div class="field"><label>Rozmiar</label>
-            <select id="bmEditSize" style="width:100%;background:var(--panel);border:1px solid var(--hairline-soft);color:var(--ink);padding:8px 10px;font-family:var(--font-garamond);font-size:14px;outline:none;">
-                <option value="1">Średni / Mały (1 hex)</option>
-                <option value="2">Duży (3 hexy)</option>
-                <option value="3">Ogromny (7 hexów)</option>
-                <option value="4">Gigantyczny (19 hexów)</option>
-            </select>
-        </div>
-        <div class="field"><label>Promień Aury (ft)</label><input type="number" id="bmEditAura" value="0" min="0" step="5" style="width:100%;background:var(--panel);border:1px solid var(--hairline-soft);color:var(--ink);padding:8px 10px;font-family:var(--font-garamond);font-size:14px;outline:none;"></div>
-        <div class="field"><label>Elewacja (ft)</label><input type="number" id="bmEditElev" value="0" step="5" style="width:100%;background:var(--panel);border:1px solid var(--hairline-soft);color:var(--ink);padding:8px 10px;font-family:var(--font-garamond);font-size:14px;outline:none;"></div>
-        <div class="field"><label>HP (aktualne / max)</label>
-            <div style="display:flex;gap:8px;">
-                <input type="number" id="bmEditHP" placeholder="HP" style="flex:1;background:var(--panel);border:1px solid var(--hairline-soft);color:var(--ink);padding:8px 10px;font-family:var(--font-garamond);font-size:14px;outline:none;">
-                <input type="number" id="bmEditMaxHP" placeholder="Max HP" style="flex:1;background:var(--panel);border:1px solid var(--hairline-soft);color:var(--ink);padding:8px 10px;font-family:var(--font-garamond);font-size:14px;outline:none;">
-            </div>
-        </div>
-        <div class="field">
-            <label>Statusy (Kliknij, aby przypisać)</label>
-            <div style="display:flex;gap:10px;flex-wrap:wrap;background:var(--bg);padding:10px;border:1px solid var(--hairline-soft);">
-                <span class="status-chip" data-val="☠️" title="Zatruty">☠️</span>
-                <span class="status-chip" data-val="🔥" title="Płonący">🔥</span>
-                <span class="status-chip" data-val="🛡️" title="Tarcza">🛡️</span>
-                <span class="status-chip" data-val="💤" title="Nieprzytomny">💤</span>
-                <span class="status-chip" data-val="👁️" title="Niewidzialny">👁️</span>
-                <span class="status-chip" data-val="🕸️" title="Unieruchomiony">🕸️</span>
-                <span class="status-chip" data-val="🩸" title="Krwawiący">🩸</span>
-                <span class="status-chip" data-val="✨" title="Błogosławieństwo">✨</span>
-            </div>
-        </div>
-        <div style="display:flex;gap:10px;margin-top:20px;">
-            <button class="btn primary" style="flex:1;justify-content:center;" id="bmSaveToken">✓ Zapisz</button>
-            <button class="btn" style="flex:1;justify-content:center;" id="bmCancelToken">Anuluj</button>
-        </div>
-    </div>
-</div>
 
-    <!-- ===== MODAL EDYCJI ŻETONU ===== -->
-    <div class="battlemap-modal-backdrop" id="battlemapTokenModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:1100;padding:16px;">
-      <div style="background:var(--bg);border:1px solid var(--gold);width:100%;max-width:460px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,0.9);clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);">
-        <h4 style="font-family:var(--font-cinzel);color:var(--gold);margin-bottom:16px;">✎ Edytuj Żeton</h4>
-        <div class="field"><label>Grafika (URL)</label><input type="text" id="bmEditImg" placeholder="https://..." style="width:100%;background:var(--panel);border:1px solid var(--hairline-soft);color:var(--ink);padding:8px 10px;font-family:var(--font-garamond);font-size:14px;outline:none;"></div>
-        <div class="field"><label>Rozmiar</label>
-          <select id="bmEditSize" style="width:100%;background:var(--panel);border:1px solid var(--hairline-soft);color:var(--ink);padding:8px 10px;font-family:var(--font-garamond);font-size:14px;outline:none;">
-            <option value="1">Średni / Mały (1 hex)</option>
-            <option value="2">Duży (3 hexy)</option>
-            <option value="3">Ogromny (7 hexów)</option>
-            <option value="4">Gigantyczny (19 hexów)</option>
-          </select>
-        </div>
-        <div class="field"><label>Promień Aury (ft)</label><input type="number" id="bmEditAura" value="0" min="0" step="5" style="width:100%;background:var(--panel);border:1px solid var(--hairline-soft);color:var(--ink);padding:8px 10px;font-family:var(--font-garamond);font-size:14px;outline:none;"></div>
-        <div class="field"><label>Elewacja (ft)</label><input type="number" id="bmEditElev" value="0" step="5" style="width:100%;background:var(--panel);border:1px solid var(--hairline-soft);color:var(--ink);padding:8px 10px;font-family:var(--font-garamond);font-size:14px;outline:none;"></div>
-        <div class="field"><label>HP (aktualne / max)</label>
-          <div style="display:flex;gap:8px;">
-            <input type="number" id="bmEditHP" placeholder="HP" style="flex:1;background:var(--panel);border:1px solid var(--hairline-soft);color:var(--ink);padding:8px 10px;font-family:var(--font-garamond);font-size:14px;outline:none;">
-            <input type="number" id="bmEditMaxHP" placeholder="Max HP" style="flex:1;background:var(--panel);border:1px solid var(--hairline-soft);color:var(--ink);padding:8px 10px;font-family:var(--font-garamond);font-size:14px;outline:none;">
-          </div>
-        </div>
-        <div class="field">
-          <label>Statusy (Kliknij, aby przypisać)</label>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;background:var(--bg);padding:10px;border:1px solid var(--hairline-soft);">
-            <span class="status-chip" data-val="☠️" title="Zatruty">☠️</span>
-            <span class="status-chip" data-val="🔥" title="Płonący">🔥</span>
-            <span class="status-chip" data-val="🛡️" title="Tarcza">🛡️</span>
-            <span class="status-chip" data-val="💤" title="Nieprzytomny">💤</span>
-            <span class="status-chip" data-val="👁️" title="Niewidzialny">👁️</span>
-            <span class="status-chip" data-val="🕸️" title="Unieruchomiony">🕸️</span>
-            <span class="status-chip" data-val="🩸" title="Krwawiący">🩸</span>
-            <span class="status-chip" data-val="✨" title="Błogosławieństwo">✨</span>
-          </div>
-        </div>
-        <div style="display:flex;gap:10px;margin-top:20px;">
-          <button class="btn primary" style="flex:1;justify-content:center;" id="bmSaveToken">✓ Zapisz</button>
-          <button class="btn" style="flex:1;justify-content:center;" id="bmCancelToken">Anuluj</button>
-        </div>
-      </div>
-    </div>
-
-  </div>
+    </div><!-- /combatMapView -->
+  </div><!-- /grimoire-container -->
 </section>
+
 <!-- ===== KONIEC TAB: POTYCZKA ===== -->
 
 <!-- MODAL: AKCJE -->
@@ -544,49 +604,26 @@
   </div>
 </div>
 
-<!-- MODAL: AKCJE -->
-<div class="battle-modal" id="battleActionModal">
-  <div class="battle-modal-content" style="--m-accent: var(--gold); max-width: 560px;">
-    <button class="battle-modal-close" id="battleActionClose">✕</button>
-    <div id="battleActionInner"></div>
-  </div>
-</div>
 
-<!-- BANER TURY -->
-<div class="battle-player-banner" id="battlePlayerBanner">
-  <div>
-    <div class="eyebrow">⚔ Twoja tura!</div>
-    <h2 id="battlePtbName">Bohaterze, działaj!</h2>
-  </div>
-  <div style="display:flex;gap:8px;">
-    <button class="battle-btn primary" id="battlePtbActionBtn" style="font-size:0.85rem;padding:10px 20px;">🎯 Akcje</button>
-    <button class="battle-btn" id="battlePtbEndBtn" style="font-size:0.85rem;padding:10px 20px;">Zakończ Turę ›</button>
-  </div>
-</div>
 
-<!-- MODAL: DODAWANIE UCZESTNIKA -->
-<div class="battle-modal" id="battleModal">
-  <div class="battle-modal-content" id="battleModalContent" style="--m-accent: var(--gold);">
-    <button class="battle-modal-close" id="battleModalClose">✕</button>
-    <div id="battleModalInner"></div>
-  </div>
-</div>
 
-<!-- BANER TURY GRACZA -->
-<div class="battle-player-banner" id="battlePlayerBanner">
-  <div>
-    <div class="eyebrow">Wzywa Cię los!</div>
-    <h2 id="battlePtbName">Twoja Tura, Bohaterze!</h2>
-  </div>
-  <button class="battle-btn primary" id="battlePtbEndBtn" style="font-size:14px; padding:10px 20px;">Zakończ Turę ›</button>
-</div>
 
 <!-- ===== TAB: BESTIARIUSZ ===== -->
 <section class="tab-section" data-tab="monsters">
   <div class="grimoire-container">
 
+    <!-- NAGŁÓWEK -->
+    <div class="grimoire-masthead">
+      <h2>🐉 Bestiariusz</h2>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span class="grimoire-count" id="monsterCount">— potworów</span>
+        <button class="btn outline small monster-filters-toggle" id="monsterFiltersToggle" type="button" onclick="toggleMonsterFilters()"><span>🔍 Filtry</span> <span id="monsterFilterArrow">▼</span></button>
+        <button class="btn outline small" onclick="openMonsterImportModal()" title="Importuj potwora z D&D 5e API (SRD, ang.)">🌐 Import z API</button>
+      </div>
+    </div>
+
     <!-- FILTRY -->
-    <div class="monster-filters">
+    <div class="monster-filters" id="monsterFilters">
   <!-- Szukaj -->
   <div class="filter-group">
     <label>🔍 Szukaj</label>
@@ -662,8 +699,18 @@
 
     <!-- NAGŁÓWEK -->
     <div class="grimoire-masthead">
-      <h2>📖 Podręcznik Mistrza Gry</h2>
+      <h2>📖 Podręcznik Zasad</h2>
+      <span class="grimoire-count">SRD 5.1 · Kompendium Mistrza Gry</span>
     </div>
+
+    <!-- SZUKAJ -->
+    <div class="filter-group" style="margin-bottom:12px;">
+      <label>🔍 Szukaj w podręczniku</label>
+      <input type="text" id="infoSearch" class="grimoire-search" placeholder="np. przewaga, koncentracja, długi odpoczynek..." autocomplete="off">
+    </div>
+
+    <!-- WYNIKI SZUKANIA (widoczne tylko przy wpisanym zapytaniu) -->
+    <div id="infoSearchResults" style="display:none;"></div>
 
     <!-- ZAKŁADKI (SPIS TREŚCI) -->
     <div class="info-tabs-wrapper">
@@ -734,7 +781,7 @@
 
     <!-- NAGŁÓWEK -->
     <div class="grimoire-masthead">
-      <h2>📖 Grimuar Zaklęć</h2>
+      <h2>✨ Grimuar Zaklęć</h2>
       <span class="grimoire-count" id="grimoireCount">— zaklęć</span>
     </div>
 
@@ -781,6 +828,20 @@
     </div>
   </div>
 
+  <!-- KLASA -->
+  <div class="filter-group">
+    <label>Klasa</label>
+    <div class="grimoire-select" id="grimoireClass" data-value="Wszystkie">
+      <div class="select-trigger">
+        <div class="trigger-content"><span class="text">Wszystkie</span></div>
+        <span class="arrow">▼</span>
+      </div>
+      <div class="select-options" id="grimoireClassOptions">
+        <!-- Wypełniane przez JS po załadowaniu danych -->
+      </div>
+    </div>
+  </div>
+
   <!-- NOWY: SORTOWANIE -->
   <div class="filter-group">
     <label>Sortuj</label>
@@ -810,18 +871,6 @@
   <div id="grimoireModalBox" class="modal-box"></div>
 </div>
 
-<!-- MODAL GRIMUARU -->
-<div id="grimoireModal" class="grimoire-modal">
-  <div id="grimoireModalBox" class="modal-box"></div>
-</div>
-
-<!-- ===== MODAL SZCZEGÓŁÓW ZAKLĘCIA ===== -->
-<div class="popup-overlay" id="spellDetailOverlay" style="display:none;">
-    <div class="popup-content spell-detail-modal" style="max-width:1000px;max-height:90vh;overflow:auto;background:#211b12;border:1px solid var(--border);padding:34px;">
-        <div id="spellDetailContent"></div>
-    </div>
-</div>
-
   <!-- ===== BOTTOM NAV ===== -->
   <nav class="bottom-nav">
     <button class="bottom-nav-btn active" data-tab="tools"><span class="bottom-nav-icon">🧮</span><span class="bottom-nav-label">Kalkulatory</span></button>
@@ -829,8 +878,8 @@
     <button class="bottom-nav-btn" data-tab="players"><span class="bottom-nav-icon">👥</span><span class="bottom-nav-label">Postacie</span></button>
     <button class="bottom-nav-btn" data-tab="combat"><span class="bottom-nav-icon">⚔️</span><span class="bottom-nav-label">Potyczka</span></button>
     <button class="bottom-nav-btn" data-tab="monsters"><span class="bottom-nav-icon">🐉</span><span class="bottom-nav-label">Potwory</span></button>
-    <button class="bottom-nav-btn" data-tab="info"><span class="bottom-nav-icon">📖</span><span class="bottom-nav-label">Info</span></button>
-    <button class="bottom-nav-btn" data-tab="spellbook"><span class="bottom-nav-icon">📖</span><span class="bottom-nav-label">Księga</span></button>
+    <button class="bottom-nav-btn" data-tab="info"><span class="bottom-nav-icon">📖</span><span class="bottom-nav-label">Zasady</span></button>
+    <button class="bottom-nav-btn" data-tab="spellbook"><span class="bottom-nav-icon">✨</span><span class="bottom-nav-label">Księga</span></button>
   </nav>
 </div>
 
@@ -838,38 +887,82 @@
 <div class="popup-overlay" id="addPlayerPopup" style="display:none;">
   <div class="popup-content add-player-simple">
     <div class="popup-title">➕ Nowa postać</div>
-    
-    <div class="avatar-section">
-      <div class="avatar-preview" id="avatarPreview">🧙</div>
-      <div class="avatar-grid" id="avatarGrid"></div>
-      <input type="text" id="avatarUrl" class="avatar-url-input" placeholder="lub URL obrazka (opcjonalnie)">
+
+    <div class="wizard-steps" id="addWizardSteps" style="margin-bottom:14px;">
+      <button type="button" class="wizard-step-chip active" data-step="0"><span class="step-num">1</span>🪪 Tożsamość</button>
+      <button type="button" class="wizard-step-chip" data-step="1"><span class="step-num">2</span>⚔️ Bojówka</button>
+      <button type="button" class="wizard-step-chip" data-step="2"><span class="step-num">3</span>🎨 Awatar</button>
     </div>
-    
-    <input type="text" id="pNameSimple" class="modal-input" placeholder="Imię postaci *" required>
-    
-    <div class="modal-row">
-      <input type="number" id="pHpSimple" class="modal-input" placeholder="HP (max) *" min="1" value="10">
-      <input type="number" id="pAcSimple" class="modal-input" placeholder="KP (AC) *" min="1" value="10">
+
+    <div class="add-step active" data-step="0">
+      <div class="form-group">
+        <label>Imię postaci *</label>
+        <input type="text" id="pNameSimple" class="modal-input" placeholder="np. Kaelen Ashvane" required>
+      </div>
+      <div class="add-grid-2">
+        <div class="form-group">
+          <label>Rola</label>
+          <select id="pRoleSimple" class="modal-input">
+            <option value="Gracz">🧙 Gracz</option>
+            <option value="Companion">🐾 Companion</option>
+            <option value="Wróg">⚔️ Wróg</option>
+            <option value="NPC">📜 NPC</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Klasa</label>
+          <input type="text" id="pClassSimple" class="modal-input" placeholder="np. Wojownik">
+        </div>
+      </div>
+      <p class="add-hint">Rasę, atrybuty i osobowość dopełnisz w pełnej edycji po dodaniu.</p>
     </div>
-    
-    <div class="modal-row">
-      <select id="pRoleSimple" class="modal-input">
-        <option value="Gracz">🧙 Gracz</option>
-        <option value="Companion">🐾 Companion</option>
-        <option value="Wróg">⚔️ Wróg</option>
-        <option value="NPC">📜 NPC</option>
-      </select>
-      <input type="text" id="pClassSimple" class="modal-input" placeholder="Klasa (np. Wojownik)">
+
+    <div class="add-step" data-step="1" style="display:none;">
+      <div class="add-grid-2">
+        <div class="form-group">
+          <label>HP (maksymalne) *</label>
+          <input type="number" id="pHpSimple" class="modal-input" min="1" value="10">
+        </div>
+        <div class="form-group">
+          <label>KP / AC *</label>
+          <input type="number" id="pAcSimple" class="modal-input" min="1" value="10">
+        </div>
+        <div class="form-group">
+          <label>Poziom</label>
+          <input type="number" id="pLevelSimple" class="modal-input" min="1" max="20" value="1">
+        </div>
+        <div class="form-group">
+          <label>Prędkość (ft)</label>
+          <input type="number" id="pSpeedSimple" class="modal-input" min="0" value="30">
+        </div>
+      </div>
     </div>
-    
-    <div class="modal-actions">
-      <button class="btn" onclick="confirmSimpleAdd()">✓ Dodaj</button>
-      <button class="btn outline" onclick="closeAddPlayerModal()">Anuluj</button>
+
+    <div class="add-step" data-step="2" style="display:none;">
+      <div class="form-group">
+        <label>Awatar</label>
+        <div class="avatar-section" style="margin-top:0;">
+          <div class="avatar-preview" id="avatarPreview">🧙</div>
+          <div class="avatar-grid" id="avatarGrid"></div>
+          <div class="form-group" style="margin-top:10px;">
+            <label>Lub URL obrazka</label>
+            <input type="text" id="avatarUrl" class="modal-input" placeholder="https://...">
+          </div>
+        </div>
+      </div>
     </div>
-    
-    <div style="margin-top:12px;text-align:center;font-size:0.65rem;color:var(--ink-faint);font-family:var(--font-cinzel);letter-spacing:0.04em;">
-  Po dodaniu kliknij kartę postaci, aby edytować szczegóły
-</div>
+
+    <div class="wizard-nav">
+      <button type="button" class="btn outline" id="addWizardPrev" style="min-width:100px;visibility:hidden;">‹ Wstecz</button>
+      <span class="wizard-step-label" id="addWizardLabel">Krok 1 z 3</span>
+      <button type="button" class="btn" id="addWizardNext" style="min-width:100px;">Dalej ›</button>
+      <button type="button" class="btn" id="addWizardSave" style="min-width:110px;display:none;">✓ Dodaj</button>
+    </div>
+    <button type="button" class="btn outline" onclick="closeAddPlayerModal()" style="width:100%;margin-top:8px;">✕ Anuluj</button>
+
+    <div style="margin-top:10px;text-align:center;font-size:0.62rem;color:var(--ink-faint);font-family:var(--font-cinzel);letter-spacing:0.04em;">
+      Po dodaniu kliknij kartę postaci, aby edytować szczegóły
+    </div>
   </div>
 </div>
 
@@ -881,15 +974,15 @@
       <span style="font-size:0.7rem;color:var(--parchment-dim);font-weight:400;margin-left:auto;" id="editPlayerName"></span>
     </div>
     
-    <div class="edit-tabs">
-      <button class="edit-tab active" data-tab="basic">📋 Podstawowe</button>
-      <button class="edit-tab" data-tab="attributes">💪 Atrybuty</button>
-      <button class="edit-tab" data-tab="combat">⚔️ Walka</button>
-      <button class="edit-tab" data-tab="skills">🎯 Umiejętności</button>
-      <button class="edit-tab" data-tab="equipment">🎒 Ekwipunek</button>
-      <button class="edit-tab" data-tab="personality">🎭 Osobowość</button>
+    <div class="wizard-steps" id="wizardSteps">
+      <button type="button" class="wizard-step-chip active" data-tab="basic"><span class="step-num">1</span>📋 Podstawowe</button>
+      <button type="button" class="wizard-step-chip" data-tab="attributes"><span class="step-num">2</span>💪 Atrybuty</button>
+      <button type="button" class="wizard-step-chip" data-tab="combat"><span class="step-num">3</span>⚔️ Walka</button>
+      <button type="button" class="wizard-step-chip" data-tab="skills"><span class="step-num">4</span>🎯 Umiejętności</button>
+      <button type="button" class="wizard-step-chip" data-tab="equipment"><span class="step-num">5</span>🎒 Ekwipunek</button>
+      <button type="button" class="wizard-step-chip" data-tab="personality"><span class="step-num">6</span>🎭 Osobowość</button>
     </div>
-    
+
     <div id="editFormContainer" style="max-height:60vh;overflow-y:auto;padding-right:10px;">
       
       <!-- BASIC -->
@@ -916,7 +1009,7 @@
             </div>
             <div class="form-group">
               <label>Klasa</label>
-              <select id="eClass" style="appearance:auto;width:100%;padding:12px 14px;min-height:48px;border:2px solid var(--hairline);background:rgba(0,0,0,0.3);color:var(--parchment);font-family:var(--font-garamond);font-size:0.95rem;">
+              <select id="eClass">
                 <option value="">— Wybierz klasę —</option>
                 <option value="Wojownik">⚔️ Wojownik</option>
                 <option value="Czarodziej">🔮 Czarodziej</option>
@@ -932,7 +1025,7 @@
                 <option value="Zaklinacz">🌀 Zaklinacz</option>
                 <option value="inna">✏️ Inna (wpisz poniżej)</option>
               </select>
-              <input type="text" id="eClassOther" placeholder="Wpisz nazwę własnej klasy" style="display:none;margin-top:6px;padding:12px 14px;min-height:48px;border:2px solid var(--hairline);background:rgba(0,0,0,0.3);color:var(--parchment);font-family:var(--font-garamond);font-size:0.95rem;width:100%;">
+              <input type="text" id="eClassOther" placeholder="Wpisz nazwę własnej klasy" style="display:none;margin-top:6px;width:100%;">
             </div>
             <div class="form-group">
               <label>Poziom</label>
@@ -956,7 +1049,13 @@
                 <option value="Chaotyczny Zły">Chaotyczny Zły</option>
               </select>
             </div>
-            <div class="form-group">
+            <div class="form-group" id="eFamiliarOfGroup">
+              <label>Opiekun / Właściciel (dla chowańca / towarzysza)</label>
+              <select id="eFamiliarOf">
+                <option value="">— Brak (samodzielny bohater) —</option>
+              </select>
+            </div>
+            <div class="form-group" style="grid-column: 1 / -1;">
               <label>Awatar</label>
               <div class="avatar-section" style="margin-top:0;">
                 <div class="avatar-preview" id="eAvatarPreview">🧙</div>
@@ -1052,38 +1151,41 @@
       <!-- EQUIPMENT -->
       <div class="edit-tab-content" data-tab="equipment">
         <div class="form-section">
-          <h3 class="form-section-title">🎒 Ekwipunek</h3>
-          <div class="form-group">
-            <label>Broń</label>
-            <textarea id="eWeapons" rows="2" placeholder="np. Długi miecz +1, Łuk krótki"></textarea>
+          <h3 class="form-section-title">🎒 Ekwipunek i przedmioty</h3>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label>Broń</label>
+              <textarea id="eWeapons" rows="3" placeholder="np. Długi miecz +1, Łuk krótki, Kołczan (20 strzał)"></textarea>
+            </div>
+            <div class="form-group">
+              <label>Zbroja i ochrona</label>
+              <textarea id="eArmor" rows="3" placeholder="np. Kolczuga, Tarcza stalowa"></textarea>
+            </div>
           </div>
-          <div class="form-group">
-            <label>Zbroja</label>
-            <textarea id="eArmor" rows="2" placeholder="np. Kolczuga, Tarcza"></textarea>
-          </div>
-          <div class="form-group">
-            <label>Przedmioty</label>
-            <textarea id="eItems" rows="3" placeholder="np. Lina (50 ft), Pochodnie (5), Racje żywności (10)"></textarea>
-          </div>
-          <div class="form-group">
-            <label>Złoto (sztuki złota)</label>
-            <input type="number" id="eGold" min="0" value="0">
-          </div>
-        </div>
-        
-        <div class="form-section">
-          <h3 class="form-section-title">⚡ Cechy i zdolności</h3>
-          <div class="form-group">
-            <label>Cechy (jedna na linię)</label>
-            <textarea id="eFeatures" rows="4" placeholder="np. Drugi oddech: Raz na krótki odpoczynek...&#10;Przypływ akcji: Dodatkowa akcja..."></textarea>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label>Przedmioty / Ekwipunek ogólny</label>
+              <textarea id="eItems" rows="3" placeholder="np. Lina (50 ft), Pochodnie (5), Racje żywności (10), Wytrychy"></textarea>
+            </div>
+            <div class="form-group">
+              <label>Złoto (sztuki złota)</label>
+              <input type="number" id="eGold" min="0" value="0">
+            </div>
           </div>
         </div>
         
         <div class="form-section">
-          <h3 class="form-section-title">🔮 Zaklęcia</h3>
-          <div class="form-group">
-            <label>Znane zaklęcia (jedno na linię)</label>
-            <textarea id="eSpells" rows="4" placeholder="np. Ognista kula&#10;Tarcza&#10;Niewidzialność"></textarea>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <h3 class="form-section-title" style="margin-bottom:8px;">⚡ Cechy i zdolności</h3>
+              <label>Cechy (jedna na linię)</label>
+              <textarea id="eFeatures" rows="6" placeholder="np. Drugi oddech: Raz na krótki odpoczynek...&#10;Przypływ akcji: Dodatkowa akcja..."></textarea>
+            </div>
+            <div class="form-group">
+              <h3 class="form-section-title" style="margin-bottom:8px;">🔮 Zaklęcia</h3>
+              <label>Znane zaklęcia (jedno na linię)</label>
+              <textarea id="eSpells" rows="6" placeholder="np. Ognista kula&#10;Tarcza&#10;Niewidzialność"></textarea>
+            </div>
           </div>
         </div>
       </div>
@@ -1092,21 +1194,23 @@
       <div class="edit-tab-content" data-tab="personality">
         <div class="form-section">
           <h3 class="form-section-title">🎭 Osobowość</h3>
-          <div class="form-group">
-            <label>Cecha charakteru</label>
-            <textarea id="ePersonalityTrait" rows="2" placeholder="np. Zawsze pomagam potrzebującym"></textarea>
-          </div>
-          <div class="form-group">
-            <label>Ideał</label>
-            <textarea id="ePersonalityIdeal" rows="2" placeholder="np. Wolność - nikt nie powinien być niewolnikiem"></textarea>
-          </div>
-          <div class="form-group">
-            <label>Więź</label>
-            <textarea id="ePersonalityBond" rows="2" placeholder="np. Moja rodzina została zabita przez kultystów"></textarea>
-          </div>
-          <div class="form-group">
-            <label>Wada</label>
-            <textarea id="ePersonalityFlaw" rows="2" placeholder="np. Mam problem z zaufaniem obcym"></textarea>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label>Cecha charakteru</label>
+              <textarea id="ePersonalityTrait" rows="3" placeholder="np. Zawsze pomagam potrzebującym"></textarea>
+            </div>
+            <div class="form-group">
+              <label>Ideał</label>
+              <textarea id="ePersonalityIdeal" rows="3" placeholder="np. Wolność - nikt nie powinien być niewolnikiem"></textarea>
+            </div>
+            <div class="form-group">
+              <label>Więź</label>
+              <textarea id="ePersonalityBond" rows="3" placeholder="np. Moja rodzina została zabita przez kultystów"></textarea>
+            </div>
+            <div class="form-group">
+              <label>Wada</label>
+              <textarea id="ePersonalityFlaw" rows="3" placeholder="np. Mam problem z zaufaniem obcym"></textarea>
+            </div>
           </div>
         </div>
         
@@ -1114,323 +1218,25 @@
           <h3 class="form-section-title">📖 Historia</h3>
           <div class="form-group">
             <label>Backstory</label>
-            <textarea id="eBackstory" rows="4" placeholder="Opisz historię swojej postaci..."></textarea>
+            <textarea id="eBackstory" rows="5" placeholder="Opisz historię swojej postaci..."></textarea>
           </div>
         </div>
       </div>
       
     </div>
     
-    <div style="display:flex;gap:10px;margin-top:20px;padding-top:20px;border-top:1px solid var(--line);">
-      <button class="btn" onclick="confirmEditPlayer()" style="flex:1;">✓ Zapisz zmiany</button>
-      <button class="btn outline" onclick="closeEditPlayerModal()" style="flex:1;">Anuluj</button>
+    <div class="wizard-nav" id="wizardNav">
+      <button type="button" class="btn outline" id="wizardPrev" style="min-width:110px;">‹ Wstecz</button>
+      <span class="wizard-step-label" id="wizardStepLabel">Krok 1 z 6</span>
+      <button type="button" class="btn" id="wizardNext" style="min-width:110px;">Dalej ›</button>
+      <button type="button" class="btn" id="wizardSave" style="min-width:150px;display:none;">✓ Zapisz postać</button>
     </div>
+    <button type="button" class="btn outline" id="wizardCancel" style="width:100%;margin-top:8px;">✕ Anuluj edycję</button>
   </div>
 </div>
 
-<!-- ===== MODAL: DODAWANIE BOJOWNIKA ===== -->
-<div class="popup-overlay" id="addCombatantPopup" style="display:none;">
-  <div class="popup-content add-combatant-popup">
-    <div class="popup-title">⚔️ Nowy bojownik</div>
-    <div class="avatar-section">
-      <div class="avatar-preview" id="combatantAvatarPreview">⚔️</div>
-      <div class="avatar-grid" id="combatantAvatarGrid">
-        <button class="avatar-btn active" data-avatar="⚔️">⚔️</button>
-        <button class="avatar-btn" data-avatar="🗡️">🗡️</button>
-        <button class="avatar-btn" data-avatar="🏹">🏹</button>
-        <button class="avatar-btn" data-avatar="🐺">🐺</button>
-        <button class="avatar-btn" data-avatar="🐉">🐉</button>
-        <button class="avatar-btn" data-avatar="👹">👹</button>
-        <button class="avatar-btn" data-avatar="💀">💀</button>
-        <button class="avatar-btn" data-avatar="👻">👻</button>
-        <button class="avatar-btn" data-avatar="🧟">🧟</button>
-        <button class="avatar-btn" data-avatar="🧛">🧛</button>
-        <button class="avatar-btn" data-avatar="🦇">🦇</button>
-        <button class="avatar-btn" data-avatar="🕷️">🕷️</button>
-        <button class="avatar-btn" data-avatar="🐍">🐍</button>
-        <button class="avatar-btn" data-avatar="🦂">🦂</button>
-        <button class="avatar-btn" data-avatar="🐻">🐻</button>
-        <button class="avatar-btn" data-avatar="🦁">🦁</button>
-        <button class="avatar-btn" data-avatar="🐗">🐗</button>
-        <button class="avatar-btn" data-avatar="🦴">🦴</button>
-        <button class="avatar-btn" data-avatar="👑">👑</button>
-        <button class="avatar-btn" data-avatar="🧙">🧙</button>
-        <button class="avatar-btn" data-avatar="🛡️">🛡️</button>
-        <button class="avatar-btn" data-avatar="🪄">🪄</button>
-        <button class="avatar-btn" data-avatar="🔥">🔥</button>
-        <button class="avatar-btn" data-avatar="🌑">🌑</button>
-      </div>
-      <input type="text" id="combatantAvatarUrl" class="avatar-url-input" placeholder="lub URL obrazka (opcjonalnie)">
-    </div>
-    <input type="text" id="cName" class="modal-input" placeholder="Nazwa">
-    <div class="modal-row">
-      <input type="number" id="cInit" class="modal-input" placeholder="Inicjatywa">
-      <input type="number" id="cHp" class="modal-input" placeholder="HP (max)">
-    </div>
-    <div class="modal-row">
-      <input type="number" id="cAc" class="modal-input" placeholder="AC (KP)">
-      <select id="cRole" class="modal-input">
-        <option value="Wróg">⚔️ Wróg</option>
-        <option value="Gracz">🧙 Gracz</option>
-        <option value="Companion">🐾 Companion</option>
-        <option value="NPC">📜 NPC</option>
-      </select>
-    </div>
-    <div class="modal-actions">
-      <button class="btn" onclick="confirmAddCombatant()">✓ Dodaj</button>
-      <button class="btn outline" onclick="closeAddCombatantModal()">Anuluj</button>
-    </div>
-  </div>
-</div>
 
-<!-- ===== MODAL: SZCZEGÓŁY POTWORA ===== -->
-<div class="popup-overlay" id="monsterDetailPopup" style="display:none;">
-  <div class="popup-content monster-detail-content">
-    <div class="popup-title" id="monsterDetailName">🐉 Potwór</div>
-    <div id="monsterDetailBody"></div>
-    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
-      <button class="btn" onclick="addMonsterDetailToCombat()">⚔️ Dodaj do potyczki</button>
-      <button class="btn outline" onclick="addMonsterDetailAsCompanion()">🐾 Dodaj jako kompana</button>
-      <button class="btn outline" onclick="closeMonsterDetail()">✕ Zamknij</button>
-    </div>
-  </div>
-</div>
 
-<!-- ===== POPUP: WYBÓR CELU DLA POTWORA ===== -->
-<div class="popup-overlay" id="monsterTargetPopup" style="display:none;">
-  <div class="popup-content" style="max-width:400px;">
-    <div class="popup-title">🐉 Dodaj potwora</div>
-    <div id="monsterTargetName" style="font-size:var(--font-md);color:var(--text);margin-bottom:12px;"></div>
-    <div style="display:flex;flex-direction:column;gap:8px;">
-      <button class="btn" onclick="confirmMonsterTarget('combat')" style="width:100%;">⚔️ Do potyczki (wróg)</button>
-      <button class="btn outline" onclick="confirmMonsterTarget('players')" style="width:100%;">👥 Do postaci (NPC)</button>
-      <button class="btn outline" onclick="closeMonsterTargetPopup()" style="width:100%;">✕ Anuluj</button>
-    </div>
-  </div>
-</div>
-
-<!-- MODAL TWORZENIA/EDYCJI POSTACI -->
-<div class="popup-overlay" id="addPlayerPopup" style="display:none;">
-  <div class="popup-content" style="max-width:900px;max-height:95vh;overflow-y:auto;">
-    <div class="popup-title">
-      <span id="playerModalTitle">➕ Nowa postać</span>
-    </div>
-    
-    <div id="playerFormSection" style="max-height:70vh;overflow-y:auto;padding-right:10px;">
-      <!-- PODSTAWOWE -->
-      <div class="form-section">
-        <h3 class="form-section-title">📋 Podstawowe informacje</h3>
-        <div class="form-grid-2">
-          <div class="form-group">
-            <label>Imię i nazwisko *</label>
-            <input type="text" id="pName" placeholder="np. Kaelen Ashvane" required>
-          </div>
-          <div class="form-group">
-            <label>Rola</label>
-            <select id="pRole">
-              <option value="Gracz">🧙 Gracz</option>
-              <option value="Companion">🐾 Companion</option>
-              <option value="Wróg">⚔️ Wróg</option>
-              <option value="NPC">📜 NPC</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>Rasa</label>
-            <input type="text" id="pRace" placeholder="np. Człowiek, Wysoki Elf">
-          </div>
-          <div class="form-group">
-            <label>Klasa</label>
-            <input type="text" id="pClass" placeholder="np. Wojownik, Czarodziej">
-          </div>
-          <div class="form-group">
-            <label>Poziom</label>
-            <input type="number" id="pLevel" min="1" max="20" value="1">
-          </div>
-          <div class="form-group">
-            <label>Tło (Background)</label>
-            <input type="text" id="pBackground" placeholder="np. Szlachcic, Żołnierz">
-          </div>
-          <div class="form-group">
-            <label>Światopogląd</label>
-            <select id="pAlignment">
-              <option value="Praworządny Dobry">Praworządny Dobry</option>
-              <option value="Neutralny Dobry">Neutralny Dobry</option>
-              <option value="Chaotyczny Dobry">Chaotyczny Dobry</option>
-              <option value="Praworządny Neutralny">Praworządny Neutralny</option>
-              <option value="Neutralny" selected>Neutralny</option>
-              <option value="Chaotyczny Neutralny">Chaotyczny Neutralny</option>
-              <option value="Praworządny Zły">Praworządny Zły</option>
-              <option value="Neutralny Zły">Neutralny Zły</option>
-              <option value="Chaotyczny Zły">Chaotyczny Zły</option>
-            </select>
-          </div>
-        </div>
-      </div>
-      
-      <!-- ATRYBUTY -->
-      <div class="form-section">
-        <h3 class="form-section-title">💪 Atrybuty</h3>
-        <div class="form-grid-3">
-          <div class="form-group">
-            <label>Siła (STR)</label>
-            <input type="number" id="pStr" min="1" max="30" value="10">
-          </div>
-          <div class="form-group">
-            <label>Zręczność (DEX)</label>
-            <input type="number" id="pDex" min="1" max="30" value="10">
-          </div>
-          <div class="form-group">
-            <label>Kondycja (CON)</label>
-            <input type="number" id="pCon" min="1" max="30" value="10">
-          </div>
-          <div class="form-group">
-            <label>Inteligencja (INT)</label>
-            <input type="number" id="pInt" min="1" max="30" value="10">
-          </div>
-          <div class="form-group">
-            <label>Mądrość (WIS)</label>
-            <input type="number" id="pWis" min="1" max="30" value="10">
-          </div>
-          <div class="form-group">
-            <label>Charyzma (CHA)</label>
-            <input type="number" id="pCha" min="1" max="30" value="10">
-          </div>
-        </div>
-      </div>
-      
-      <!-- STATYSTYKI BOJOWE -->
-      <div class="form-section">
-        <h3 class="form-section-title">⚔️ Statystyki bojowe</h3>
-        <div class="form-grid-3">
-          <div class="form-group">
-            <label>HP (aktualne)</label>
-            <input type="number" id="pHP" min="0" value="10">
-          </div>
-          <div class="form-group">
-            <label>Max HP</label>
-            <input type="number" id="pMaxHP" min="1" value="10">
-          </div>
-          <div class="form-group">
-            <label>Tymczasowe HP</label>
-            <input type="number" id="pTempHP" min="0" value="0">
-          </div>
-          <div class="form-group">
-            <label>Klasa Pancerza (AC)</label>
-            <input type="number" id="pAC" min="1" value="10">
-          </div>
-          <div class="form-group">
-            <label>Prędkość (ft)</label>
-            <input type="text" id="pSpeed" value="30">
-          </div>
-          <div class="form-group">
-            <label>Pasywna Percepcja</label>
-            <input type="number" id="pPassivePerception" min="1" value="10">
-          </div>
-        </div>
-      </div>
-      
-      <!-- BIEGŁOŚCI -->
-      <div class="form-section">
-        <h3 class="form-section-title">🎯 Biegłości</h3>
-        <div class="form-grid-2">
-          <div>
-            <h4 style="margin-bottom:8px;color:var(--gold);font-size:0.85rem;">Rzuty obronne</h4>
-            <div class="checkbox-group">
-              <label><input type="checkbox" class="saving-throw-checkbox" data-stat="str"> Siła</label>
-              <label><input type="checkbox" class="saving-throw-checkbox" data-stat="dex"> Zręczność</label>
-              <label><input type="checkbox" class="saving-throw-checkbox" data-stat="con"> Kondycja</label>
-              <label><input type="checkbox" class="saving-throw-checkbox" data-stat="int"> Inteligencja</label>
-              <label><input type="checkbox" class="saving-throw-checkbox" data-stat="wis"> Mądrość</label>
-              <label><input type="checkbox" class="saving-throw-checkbox" data-stat="cha"> Charyzma</label>
-            </div>
-          </div>
-          <div>
-            <h4 style="margin-bottom:8px;color:var(--gold);font-size:0.85rem;">Umiejętności</h4>
-            <div class="checkbox-group">
-              <label><input type="checkbox" class="skill-checkbox" data-skill="akrobatyka"> Akrobatyka</label>
-              <label><input type="checkbox" class="skill-checkbox" data-skill="atletyka"> Atletyka</label>
-              <label><input type="checkbox" class="skill-checkbox" data-skill="historia"> Historia</label>
-              <label><input type="checkbox" class="skill-checkbox" data-skill="medycyna"> Medycyna</label>
-              <label><input type="checkbox" class="skill-checkbox" data-skill="percepcja"> Percepcja</label>
-              <label><input type="checkbox" class="skill-checkbox" data-skill="perswazja"> Perswazja</label>
-            </div>
-          </div>
-        </div>
-      </div>
-      
-      <!-- AVATAR -->
-      <div class="form-section">
-        <h3 class="form-section-title">🎨 Awatar</h3>
-        <div class="avatar-section">
-          <div class="avatar-preview" id="avatarPreview">🧙</div>
-          <div class="avatar-grid" id="avatarGrid">
-            <!-- Generowane przez JS -->
-          </div>
-          <div class="form-group" style="margin-top:12px;">
-            <label>Lub URL obrazka</label>
-            <input type="text" id="avatarUrl" class="avatar-url-input" placeholder="https://...">
-          </div>
-        </div>
-      </div>
-      
-      <!-- EKWIPEUNEK -->
-      <div class="form-section">
-        <h3 class="form-section-title">🎒 Ekwipunek</h3>
-        <div class="form-group">
-          <label>Broń</label>
-          <textarea id="pWeapons" rows="2" placeholder="np. Miecz długi, łuk krótki"></textarea>
-        </div>
-        <div class="form-group">
-          <label>Zbroja</label>
-          <textarea id="pArmor" rows="2" placeholder="np. Kolcza koszula, tarcza"></textarea>
-        </div>
-        <div class="form-group">
-          <label>Przedmioty</label>
-          <textarea id="pItems" rows="2" placeholder="np. Lina, pochodnie, racje żywności"></textarea>
-        </div>
-        <div class="form-group">
-          <label>Złoto (sztuki złota)</label>
-          <input type="number" id="pGold" min="0" value="0">
-        </div>
-      </div>
-      
-      <!-- OSOBOWOŚĆ -->
-      <div class="form-section">
-        <h3 class="form-section-title">🎭 Osobowość</h3>
-        <div class="form-group">
-          <label>Cecha charakteru</label>
-          <textarea id="pPersonalityTrait" rows="2" placeholder="np. Zawsze pomagam potrzebującym"></textarea>
-        </div>
-        <div class="form-group">
-          <label>Ideał</label>
-          <textarea id="pPersonalityIdeal" rows="2" placeholder="np. Wolność - nikt nie powinien być niewolnikiem"></textarea>
-        </div>
-        <div class="form-group">
-          <label>Więź</label>
-          <textarea id="pPersonalityBond" rows="2" placeholder="np. Moja rodzina została zabita przez kultystów"></textarea>
-        </div>
-        <div class="form-group">
-          <label>Wada</label>
-          <textarea id="pPersonalityFlaw" rows="2" placeholder="np. Mam problem z zaufaniem obcym"></textarea>
-        </div>
-      </div>
-      
-      <!-- HISTORIA -->
-      <div class="form-section">
-        <h3 class="form-section-title">📖 Historia</h3>
-        <div class="form-group">
-          <label>Backstory</label>
-          <textarea id="pBackstory" rows="4" placeholder="Opisz historię swojej postaci..."></textarea>
-        </div>
-      </div>
-    </div>
-    
-    <div style="display:flex;gap:10px;margin-top:20px;padding-top:20px;border-top:1px solid var(--line);">
-      <button class="btn" onclick="confirmAddPlayer()" style="flex:1;">✓ Zapisz postać</button>
-      <button class="btn outline" onclick="closeAddPlayerModal()" style="flex:1;">Anuluj</button>
-    </div>
-  </div>
-</div>
 <!-- MODAL SZCZEGÓŁÓW POSTACI -->
 <div class="character-detail-overlay" id="characterDetailOverlay" style="display:none;">
   <div class="character-detail-container">
@@ -1439,61 +1245,40 @@
   </div>
 </div>
 
-<script>
-// ====== AWARYJNA INICJALIZACJA MAPY ======
-(function() {
-    console.log('🔄 Awaryjna inicjalizacja mapy...');
-    
-    function forceRender() {
-        console.log('📊 Stan: combatants=', typeof combatants, combatants ? combatants.length : 0);
-        console.log('📊 Stan: BATTLEMAP=', typeof BATTLEMAP, BATTLEMAP ? BATTLEMAP.initialized : false);
-        
-        if (typeof combatants === 'undefined') {
-            console.warn('❌ combatants nie istnieje!');
-            return false;
-        }
-        
-        if (typeof BATTLEMAP === 'undefined') {
-            console.warn('❌ BATTLEMAP nie istnieje!');
-            return false;
-        }
-        
-        if (!BATTLEMAP.initialized) {
-            console.log('🔄 Inicjalizacja BATTLEMAP...');
-            BATTLEMAP.init();
-        }
-        
-        setTimeout(function() {
-            console.log('🔄 Renderowanie mapy...');
-            BATTLEMAP.render();
-            console.log('✅ Renderowanie wykonane');
-        }, 100);
-        
-        return true;
-    }
-    
-    // Próba natychmiastowa
-    if (!forceRender()) {
-        // Próba po 500ms
-        setTimeout(function() {
-            if (!forceRender()) {
-                // Próba po 1s
-                setTimeout(function() {
-                    forceRender();
-                }, 500);
-            }
-        }, 500);
-    }
-    
-    // Dodatkowa próba po 2s
-    setTimeout(function() {
-        forceRender();
-    }, 2000);
-})();
-</script>
+<!-- MODAL: LOGOWANIE / WYBÓR ROLI I POSTACI -->
+<div class="popup-overlay" id="authModal" style="display:none;">
+  <div class="popup-content" style="max-width:460px;background:var(--bg);border:1px solid var(--gold);clip-path:var(--cut-md);">
+    <div class="popup-title" style="display:flex;align-items:center;gap:8px;color:var(--gold);font-family:var(--font-cinzel);">
+      <span>👑 Profil / Logowanie do CRUX</span>
+    </div>
+    <p style="font-size:0.8rem;color:var(--parchment-dim);margin:6px 0 16px;line-height:1.45;">
+      Wybierz tryb pracy w aplikacji. Mistrz Gry widzi i edytuje wszystko. Gracz ma podgląd drużyny, ale edytuje tylko swoją postać i przypisane chowańce (ekwipunek innych graczy jest ukryty).
+    </p>
+    <div class="form-group" style="margin-bottom:14px;">
+      <label style="font-family:var(--font-cinzel);font-size:0.68rem;color:var(--gold);text-transform:uppercase;margin-bottom:6px;display:block;">Wybierz rolę</label>
+      <select id="authRoleSelect" onchange="onAuthRoleChange()" style="width:100%;min-height:44px;background:var(--ink-dark);border:1px solid var(--hairline);color:var(--parchment);font-family:var(--font-garamond);font-size:0.95rem;padding:6px 10px;">
+        <option value="dm">👑 Mistrz Gry (pełny dostęp do wszystkiego)</option>
+        <option value="player">🧙 Gracz (ograniczone uprawnienia)</option>
+      </select>
+    </div>
+    <div class="form-group" id="authPlayerSelectGroup" style="display:none;margin-bottom:14px;">
+      <label style="font-family:var(--font-cinzel);font-size:0.68rem;color:var(--gold);text-transform:uppercase;margin-bottom:6px;display:block;">Wybierz swoją postać z drużyny</label>
+      <select id="authPlayerSelect" style="width:100%;min-height:44px;background:var(--ink-dark);border:1px solid var(--hairline);color:var(--parchment);font-family:var(--font-garamond);font-size:0.95rem;padding:6px 10px;"></select>
+      <div style="font-size:0.7rem;color:var(--ink-faint);margin-top:6px;font-style:italic;">
+        Jako ten gracz możesz modyfikować wyłącznie swoją kartę oraz stworzenia oznaczone jako Twój chowaniec/towarzysz.
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:20px;">
+      <button type="button" class="btn" style="flex:1;" onclick="saveAuthRole()">✓ Zaloguj / Zastosuj</button>
+      <button type="button" class="btn outline" style="flex:1;" onclick="closeAuthModal()">✕ Anuluj</button>
+    </div>
+  </div>
+</div>
+
 
 <!-- ===== SKRYPTY ===== -->
-<!-- ===== SKRYPTY ===== -->
+<!-- Konfiguracja lokalna (klucz Groq itp.) - patrz config.local.example.js -->
+<script src="config.local.js" onerror="this.remove()"></script>
 <script src="js/config/data.js"></script>
 <script src="js/core/navigation.js"></script>
 <script src="js/core/audio.js"></script>
@@ -1504,12 +1289,13 @@
 <script src="js/modules/converter.js"></script>
 <script src="js/modules/distance.js"></script>
 <script src="js/modules/size.js"></script>
+<script src="js/modules/spell-data.js"></script>
 <script src="js/modules/spells.js"></script>
-<script src="js/modules/spellbook.js"></script>
 <script src="js/modules/players.js"></script>
 <script src="js/modules/combat.js"></script>      <!-- <-- NAJPIERW combat -->
 <script src="js/modules/monster-api.js"></script>
 <script src="js/modules/monsters.js"></script>
+<script src="js/modules/generators.js"></script>
 <script src="js/modules/info.js"></script>
 <script src="js/modules/grimoire.js"></script>
 <script src="js/modules/battlemap.js"></script>   <!-- <-- POTEM battlemap -->

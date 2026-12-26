@@ -29,55 +29,54 @@ function renderSizeCanvas() {
   var displayW = Math.round(canvasW);
   var displayH = Math.round(canvasH);
   
-  // Tylko jeśli wymiary się zmieniły, aktualizujemy style
   if (sizeCanvas.style.width !== displayW + 'px' || sizeCanvas.style.height !== displayH + 'px') {
     sizeCanvas.style.width = displayW + 'px';
     sizeCanvas.style.height = displayH + 'px';
   }
   
-  // Wymiary canvas (bitmap) - zawsze przeliczane
-  sizeCanvas.width = Math.round(canvasW * state.zoom * dpr);
-  sizeCanvas.height = Math.round(canvasH * state.zoom * dpr);
+  // Wymiary canvas (bitmap) z uwzględnieniem DPR
+  sizeCanvas.width = Math.round(canvasW * dpr);
+  sizeCanvas.height = Math.round(canvasH * dpr);
 
   sctx.setTransform(1, 0, 0, 1, 0, 0);
-  sctx.scale(dpr * state.zoom, dpr * state.zoom);
+  sctx.scale(dpr, dpr);
 
   var w = canvasW, h = canvasH;
-  sctx.clearRect(
-    -state.panX / state.zoom - 50,
-    -state.panY / state.zoom - 50,
-    w / state.zoom + 100,
-    h / state.zoom + 100
-  );
+  sctx.clearRect(0, 0, w, h);
 
   var s = SIZE_DATA[activeSize];
   var baseR = isMobile() ? 18 : 22;
-  var r = baseR;
+  // Promień heksa mnożony przez zoom – przybliżanie faktycznie powiększa siatkę!
+  var r = Math.max(6, baseR * state.zoom);
   var cells = s.hexes;
-  var centerX = w / 2 + state.panX / state.zoom;
-  var centerY = h / 2 + state.panY / state.zoom;
+  var centerX = w / 2 + state.panX;
+  var centerY = h / 2 + state.panY;
 
-  // Tło
-  for (var q = -6; q <= 6; q++) {
-    for (var rr = -5; rr <= 5; rr++) {
-      var cx = centerX + r * 1.732 * (q + rr * 0.5);
+  // Tło heksowe dynamicznie dopasowane do pola widzenia
+  var hexW = r * 1.73205;
+  var spanX = Math.ceil((w / 2 + Math.abs(state.panX) + 80) / hexW) + 2;
+  var spanY = Math.ceil((h / 2 + Math.abs(state.panY) + 80) / (r * 1.5)) + 2;
+
+  for (var q = -spanX; q <= spanX; q++) {
+    for (var rr = -spanY; rr <= spanY; rr++) {
+      var cx = centerX + hexW * (q + rr * 0.5);
       var cy = centerY + r * 1.5 * rr;
       if (cx < -r || cx > w + r || cy < -r || cy > h + r) continue;
       drawHexOnCtx(sctx, cx, cy, r - 1, '#14093000', '#2a1f4a33');
     }
   }
 
-  // Główne
+  // Główne heksy stworzenia
   cells.forEach(function(cell) {
     var q = cell[0], rr = cell[1];
-    var cx = centerX + r * 1.732 * (q + rr * 0.5);
+    var cx = centerX + hexW * (q + rr * 0.5);
     var cy = centerY + r * 1.5 * rr;
-    drawHexOnCtx(sctx, cx, cy, r - 1, s.color + '44', s.color + '99');
+    drawHexOnCtx(sctx, cx, cy, r - 1, s.color + '55', s.color + 'aa');
   });
 
   // Środek
   sctx.beginPath();
-  sctx.arc(centerX, centerY, 5, 0, Math.PI * 2);
+  sctx.arc(centerX, centerY, Math.max(3, 4 * Math.min(2, state.zoom)), 0, Math.PI * 2);
   sctx.fillStyle = '#ff4444';
   sctx.fill();
   sctx.strokeStyle = '#fff8';

@@ -171,5 +171,49 @@
             "flaws": "Zbyt ufny wobec tych, którzy noszą symbole jego wiary."
         },
         "backstory": "Borin porzucił kuźnię ojca, by służyć jako kapłan wędrowny po tym, jak Moradin ocalił go z zawalonej kopalni."
+    },
+    {
+        "id": "corvus",
+        "familiarOf": "ilyra",
+        "name": "Corvus (Kruk Ilyry)",
+        "race": "Chowaniec (Kruk)",
+        "class": "Towarzysz",
+        "level": 1,
+        "background": "Magiczny chowaniec",
+        "alignment": "Neutralny",
+        "role": "Companion",
+        "str": 2,
+        "dex": 14,
+        "con": 8,
+        "int": 2,
+        "wis": 12,
+        "cha": 6,
+        "hp": 4,
+        "maxHp": 4,
+        "tempHp": 0,
+        "ac": 12,
+        "speed": 50,
+        "passivePerception": 13,
+        "pb": 2,
+        "savingThrows": ["dex"],
+        "proficiencies": ["Percepcja"],
+        "expertise": [],
+        "avatar": "🐦‍⬛",
+        "weapons": "Dziób (1 obrażenie)",
+        "armor": "Naturalna zwinność",
+        "items": "Amulet więzi telepatycznej",
+        "gold": 0,
+        "features": [
+            "Zmysły kruka: Przewaga w testach Percepcji opartej na wzroku",
+            "Więź telepatyczna: Przekazuje zmysły swojemu czarodziejowi (Ilyra) na 100 ft"
+        ],
+        "spells": [],
+        "personality": {
+            "traits": "Bystry i czujny. Przynosi Ilyrze małe błyskotki i kawałki szkła.",
+            "ideals": "Lojalność wobec swojej czarodziejki.",
+            "bonds": "Związany duszą z księgą zaklęć Ilyry.",
+            "flaws": "Boi się kotów i drapieżników."
+        },
+        "backstory": "Magiczny chowaniec przyzwany rytuałem Znalezienia Chowańca przez Ilyrę Duskwhisper."
     }
 ]

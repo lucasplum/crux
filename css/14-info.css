@@ -72,7 +72,7 @@
   background: rgba(185, 146, 74, 0.04);
 }
 .info-tab-btn.active {
-  background: linear-gradient(135deg, var(--blood), #5a1a14);
+  background: var(--grad-blood);
   color: #f3e7d6;
   border-color: rgba(138, 42, 34, 0.4);
   box-shadow: 0 2px 12px rgba(138, 42, 34, 0.2);
@@ -402,4 +402,17 @@
   #infoModal .modal-body .modal-desc {
     font-size: 0.8rem;
   }
+}
+/* Odznaka kategorii w wynikach wyszukiwania podręcznika */
+.info-section-badge {
+  display: inline-block;
+  padding: 3px 8px;
+  margin-bottom: 6px;
+  background: var(--ink-dark);
+  border: 1px solid var(--hairline-soft);
+  color: var(--gold);
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.06em;
+  clip-path: polygon(3px 0, 100% 0, 100% calc(100% - 3px), calc(100% - 3px) 100%, 0 100%, 0 3px);
 }

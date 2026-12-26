@@ -1,5 +1,5 @@
 /* ===== RESET I PODSTAWY ===== */
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;800;900&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap');
+/* Fonty (Cinzel / EB Garamond / JetBrains Mono) ładowane przez <link> w index.html */
 
 * {
   box-sizing: border-box;

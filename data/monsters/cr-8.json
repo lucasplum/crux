@@ -42,6 +42,7 @@
   },
   {
     "name": "Ogniowy Olbrzym",
+    "nameEn": "Fire Giant",
     "cr": 8,
     "type": "Olbrzym (Fire Giant)",
     "hp": 160,
@@ -62,6 +63,7 @@
   },
   {
     "name": "Widmo",
+    "nameEn": "Wraith",
     "cr": 8,
     "type": "Nieumarły (Ghost)",
     "hp": 110,
@@ -103,6 +105,7 @@
   },
   {
     "name": "Tyrannosaurus Rex",
+    "nameEn": "Tyrannosaurus Rex",
     "cr": 8,
     "type": "Bestia (Tyrannosaurus Rex)",
     "hp": 136,

@@ -1,0 +1,4 @@
+{
+  "_comment": "Manifest lokalnych plików bestiariusza. Dodaj nowy plik cr-X.json i wpisz go w 'files'.",
+  "files": ["cr-6", "cr-7", "cr-8"]
+}

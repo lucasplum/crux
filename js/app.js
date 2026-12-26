@@ -1,7 +1,8 @@
 // ============================================================
-//  APP - MAIN ENTRY
+//  APP - MAIN ENTRY (ostatni skrypt - wszystkie moduły gotowe)
 // ============================================================
 
+// ---- SCROLL REVEAL ----
 var observer = new IntersectionObserver(function(entries) {
     entries.forEach(function(e) {
         if (e.isIntersecting) e.target.classList.add('visible');
@@ -10,33 +11,44 @@ var observer = new IntersectionObserver(function(entries) {
 
 document.querySelectorAll('.card').forEach(function(c) { observer.observe(c); });
 
+// ---- INIT ----
 function init() {
     // Inicjalizacja danych postaci
     if (typeof initPlayers === 'function') initPlayers();
-    
-    // Nawigacja
+
+    // Nawigacja (z hash-routingiem)
     if (typeof initNavigation === 'function') initNavigation();
-    
+
     // Info
     if (typeof initInfoTabs === 'function') initInfoTabs();
-    
+
     // Canvas
     if (typeof initCanvasPanZoom === 'function') initCanvasPanZoom();
-    
-    // Avatar pickery
+
+    // Avatar pickery / zakładki edytora
     if (typeof initAvatarPickers === 'function') initAvatarPickers();
-    if (typeof initCombatantAvatarPicker === 'function') initCombatantAvatarPicker();
     if (typeof initEditTabs === 'function') initEditTabs();
-    
-    // Storage
+
+    // Generatory NPC/skarbów
+    if (typeof initGenerators === 'function') initGenerators();
+
+    // Storage - wczytaj stan
     if (typeof initStorage === 'function') initStorage();
 
     // Renderowanie
     if (typeof renderPlayers === 'function') renderPlayers();
-    if (typeof renderInit === 'function') renderInit();
-    if (typeof updateFocusFire === 'function') updateFocusFire();
     if (typeof renderDistances === 'function') renderDistances();
 
+    // Mapa bitwy - inicjalizacja po załadowaniu wszystkich modułów
+    if (typeof BATTLEMAP !== 'undefined' && !BATTLEMAP.initialized) {
+        try {
+            BATTLEMAP.init();
+        } catch (e) {
+            console.error('BATTLEMAP init failed:', e);
+        }
+    }
+
+    // Opóźnione renderowanie canvas (sekcje muszą mieć wymiary)
     setTimeout(function() {
         if (typeof renderSizeCanvas === 'function') renderSizeCanvas();
         if (typeof renderSpellCanvas === 'function') renderSpellCanvas();

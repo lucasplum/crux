@@ -141,8 +141,8 @@ var INFO_DATA = {
     { name: 'Darmowa Interakcja', en: 'Free Interaction', icon: '🎁', desc: 'Raz na turę: wyciągnąć broń, otworzyć drzwi, podnieść przedmiot.', fullDesc: '<p>Raz na turę możesz za darmo <strong>interakcję z jednym przedmiotem</strong>:</p><ul><li>Wyciągnąć lub schować broń</li><li>Otworzyć lub zamknąć drzwi</li><li>Podnieść przedmiot z ziemi</li><li>Sięgnąć po przedmiot z plecaka</li></ul>' }
   ],
   rest: [
-    { name: 'Krótki Odpoczynek', en: 'Short Rest', icon: '☕', desc: '<strong>Czas:</strong> min. 1 godzina.<br><strong>Korzyści:</strong> wydaj <span class="tag">Hit Dice</span> aby odzyskać HP; niektóre zdolności się odnawiają.', fullDesc: '<p><strong>Czas:</strong> minimum 1 godzina.</p><p><strong>Korzyści:</strong></p><ul><li>Możesz wydać <span class="tag">Kości Wytrwałości</span> (Hit Dice) aby odzyskać HP.</li><li>Niektóre zdolności klasowe się odnawiają.</li></ul>' },
-    { name: 'Długi Odpoczynek', en: 'Long Rest', icon: '🛏️', desc: '<strong>Czas:</strong> min. 8h (6h snu + 2h lekkiej aktywności).<br><strong>Korzyści:</strong> pełne HP, połowa slotów czarów, wszystkie zdolności.<br>Redukuje <strong>wyczerpanie</strong> o 1 poziom.', fullDesc: '<p><strong>Czas:</strong> minimum 8 godzin (6 godzin snu + 2 godziny lekkiej aktywności).</p><p><strong>Korzyści:</strong></p><ul><li>Pełne HP</li><li>Połowa slotów czarów</li><li>Wszystkie zdolności klasowe</li><li><strong>Redukcja wyczerpania</strong> o 1 poziom (przy jedzeniu i piciu)</li></ul><p>Nie można skorzystać z więcej niż 1 długiego odpoczynku w ciągu 24 godzin.</p>' },
+    { name: 'Krótki Odpoczynek', en: 'Short Rest', icon: '☕', desc: '<strong>Czas:</strong> min. 1 godzina.<br><strong>Korzyści:</strong> wydaj <span class="tag">Hit Dice</span> aby odzyskać HP; niektóre zdolności się odnawiają.', fullDesc: '<p><strong>Czas:</strong> minimum 1 godzina.</p><p><strong>Korzyści:</strong></p><ul><li>Możesz wydać <span class="tag">Kości Wytrzymałości</span> (Hit Dice) aby odzyskać HP.</li><li>Niektóre zdolności klasowe się odnawiają.</li></ul>' },
+    { name: 'Długi Odpoczynek', en: 'Long Rest', icon: '🛏️', desc: '<strong>Czas:</strong> min. 8h (6h snu + 2h lekkiej aktywności).<br><strong>Korzyści:</strong> pełne HP, wszystkie sloty czarów, połowa Kości Wytrzymałości, wszystkie zdolności.<br>Redukuje <strong>wyczerpanie</strong> o 1 poziom.', fullDesc: '<p><strong>Czas:</strong> minimum 8 godzin (6 godzin snu + 2 godziny lekkiej aktywności).</p><p><strong>Korzyści:</strong></p><ul><li>Pełne HP</li><li>Wszystkie sloty czarów</li><li>Połowa Kości Wytrzymałości (min. 1)</li><li>Wszystkie zdolności klasowe</li><li><strong>Redukcja wyczerpania</strong> o 1 poziom (przy jedzeniu i piciu)</li></ul><p>Nie można skorzystać z więcej niż 1 długiego odpoczynku w ciągu 24 godzin.</p>' },
     { name: 'Gritty Realism (wariant)', en: 'Gritty Realism', icon: '⚠️', desc: 'Krótki: <strong>7 dni</strong>. Długi: <strong>7 dni</strong>. Idealne do survivalu.', fullDesc: '<p><strong>Wariant zasad z podręcznika:</strong></p><p>Krótki odpoczynek trwa <strong>7 dni</strong>.<br>Długi odpoczynek trwa <strong>7 dni</strong>.</p><p>Idealny do kampanii survivalowych, gdzie odpoczynek jest luksusem.</p>' },
     { name: 'Heroic (wariant)', en: 'Heroic', icon: '💤', desc: 'Krótki: <strong>5 minut</strong>. Długi: <strong>1 godzina</strong>. Do szybkich kampanii.', fullDesc: '<p><strong>Wariant zasad z podręcznika:</strong></p><p>Krótki odpoczynek trwa <strong>5 minut</strong>.<br>Długi odpoczynek trwa <strong>1 godzinę</strong>.</p><p>Idealny do szybkich, epickich kampanii z dużą ilością walk.</p>' }
   ],
@@ -276,6 +276,115 @@ function renderInfoSection(section, containerId) {
   });
 }
 
+// ---------- WYSZUKIWARKA PODRĘCZNIKA ----------
+var INFO_SECTION_NAMES = {
+  states: '👁️ Stany', actions: '⚔️ Akcje', move: '🚶 Ruch', rest: '☕ Odpoczynek',
+  vision: '🌓 Widoczność', adventuring: '🎒 Przygoda', conc: '🔮 Koncentracja'
+};
+
+function stripHtml(html) {
+  var el = document.createElement('div');
+  el.innerHTML = html || '';
+  return (el.textContent || '').toLowerCase();
+}
+
+function runInfoSearch(query) {
+  var resultsBox = document.getElementById('infoSearchResults');
+  var tabsWrapper = document.querySelector('.info-tabs-wrapper');
+  var contents = document.querySelectorAll('.info-content');
+  if (!resultsBox) return;
+
+  var q = String(query || '').trim().toLowerCase();
+  if (q.length < 2) {
+    resultsBox.style.display = 'none';
+    resultsBox.innerHTML = '';
+    if (tabsWrapper) tabsWrapper.style.display = '';
+    contents.forEach(function(c) {
+      c.style.display = c.classList.contains('active') ? 'block' : 'none';
+    });
+    return;
+  }
+
+  // Polska odmiana: szukamy po trzonie słowa ("przewaga" -> "przewag" znajdzie "przewagę")
+  var stems = [q];
+  var stem = q.replace(/(ami|ach|ów|owi|em|ie|y|ą|ę|a|i|e|o|u)$/, '');
+  if (stem.length >= 4 && stems.indexOf(stem) === -1) stems.push(stem);
+
+  var hits = [];
+  Object.keys(INFO_DATA).forEach(function(section) {
+    (INFO_DATA[section] || []).forEach(function(item, index) {
+      var haystack = (item.name + ' ' + (item.en || '') + ' ' + stripHtml(item.desc) + ' ' + stripHtml(item.fullDesc)).toLowerCase();
+      if (stems.some(function(s) { return haystack.indexOf(s) > -1; })) {
+        hits.push({ section: section, index: index, item: item });
+      }
+    });
+  });
+
+  // Ukryj zakładki i panele, pokaż wyniki
+  contents.forEach(function(c) { c.style.display = 'none'; });
+  if (tabsWrapper) tabsWrapper.style.display = 'none';
+
+// ---------- ZABAWNE BRAKI WYSZUKIWAŃ W ZASADACH ----------
+var INFO_EMPTY_MESSAGES = [
+  {
+    icon: '📜',
+    title: 'Podręcznik milczy...',
+    desc: 'Przerzuciliśmy wszystkie tomy i nic. To chyba słowo z języka wrogów. Spróbuj krócej — łapiemy odmianę („przewaga” znajdzie „przewagę”).'
+  },
+  {
+    icon: '🎲',
+    title: 'Rzut na Inteligencję: Naturalna 1!',
+    desc: 'Przewertowaliśmy wszystkie strony Player\'s Handbook i Dungeon Master\'s Guide. Mózg odmówił posłuszeństwa — nic takiego tu nie ma!'
+  },
+  {
+    icon: '⚖️',
+    title: 'Mistrz Gry improwizuje w locie...',
+    desc: 'W oficjalnych regułach nie ma na to zasady. Przygotuj się na rzut k20 na czysty rozsądek pod czujnym okiem MG.'
+  },
+  {
+    icon: '🧙',
+    title: 'Elminster wzrusza ramionami...',
+    desc: 'Nawet mędrzec z Cienistej Doliny spojrzał w swoje pradawne zwoje i rzekł: „Nie znam takiej reguły, młodzieńcze”.'
+  },
+  {
+    icon: '🕳️',
+    title: 'Ta zasada wpadła do Sfery Nicości...',
+    desc: 'Poszukiwany termin zniknął bez śladu. Wyczyść szukanie i spróbuj zadać pytanie prostszymi słowami.'
+  }
+];
+
+function getInfoEmptyStateHtml() {
+  var msg = INFO_EMPTY_MESSAGES[Math.floor(Math.random() * INFO_EMPTY_MESSAGES.length)];
+  return `
+    <div class="crux-empty">
+      <span class="crux-empty-icon">${msg.icon}</span>
+      <h3>${msg.title}</h3>
+      <p>${msg.desc}</p>
+      <button type="button" class="btn outline" onclick="runInfoSearch('')">✕ Wyczyść szukanie</button>
+    </div>
+  `;
+}
+
+  if (hits.length === 0) {
+    resultsBox.innerHTML = getInfoEmptyStateHtml();
+  } else {
+    resultsBox.innerHTML = '<p style="font-size:0.68rem;color:var(--ink-faint);font-family:var(--font-mono);margin:0 0 10px;">Znaleziono: ' + hits.length + '</p>' +
+      hits.map(function(h) {
+        return '<div class="info-item" data-section="' + h.section + '" data-index="' + h.index + '">' +
+          '<span class="info-section-badge">' + (INFO_SECTION_NAMES[h.section] || '') + '</span>' +
+          '<div class="info-item-header"><span class="info-item-icon">' + h.item.icon + '</span>' +
+          '<span class="info-item-title">' + h.item.name + ' <span class="en">' + (h.item.en || '') + '</span></span></div>' +
+          '<div class="info-item-desc">' + h.item.desc + '</div></div>';
+      }).join('');
+    resultsBox.querySelectorAll('.info-item').forEach(function(el) {
+      el.addEventListener('click', function() {
+        openInfoModal(this.dataset.section, parseInt(this.dataset.index));
+      });
+    });
+  }
+  resultsBox.style.display = 'block';
+}
+
 // ---------- MODAL ----------
 function openInfoModal(section, index) {
   var modal = document.getElementById('infoModal');
@@ -322,6 +431,19 @@ function initInfoTabs() {
   renderInfoSection('vision', 'visionInfoList');
   renderInfoSection('adventuring', 'adventuringInfoList');
   renderInfoSection('conc', 'concInfoList');
+
+  // Szukaj w podręczniku (przez wszystkie kategorie naraz)
+  var searchInput = document.getElementById('infoSearch');
+  var resultsBox = document.getElementById('infoSearchResults');
+  var debounce = null;
+  if (searchInput && resultsBox) {
+    searchInput.addEventListener('input', function() {
+      clearTimeout(debounce);
+      debounce = setTimeout(function() {
+        runInfoSearch(searchInput.value);
+      }, 160);
+    });
+  }
 
   // Obsługa kliknięć zakładek
   tabButtons.forEach(function(btn) {
@@ -400,3 +522,4 @@ window.initInfoTabs = initInfoTabs;
 window.toggleInfoMenu = toggleInfoMenu;
 window.openInfoModal = openInfoModal;
 window.closeInfoModal = closeInfoModal;
+window.runInfoSearch = runInfoSearch;

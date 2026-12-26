@@ -199,7 +199,7 @@
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: 24px;
   padding: 4px 0;
-  min-height: 400px; /* <-- WAŻNE: wymusza wysokość */
+  align-content: start; /* kafelki nigdy się nie rozciągają przy małej liczbie wyników */
   width: 100%;
 }
 
@@ -660,7 +660,7 @@
 
 #grimoireGrid {
   display: grid !important;
-  min-height: 400px !important;
+  align-content: start !important;
   opacity: 1 !important;
   visibility: visible !important;
 }
@@ -701,6 +701,16 @@
 }
 
 @media (max-width: 768px) {
+  .grimoire-masthead {
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+  }
+  .grimoire-masthead h2 {
+    font-size: 1.4rem;
+  }
   .grimoire-grid {
     grid-template-columns: 1fr;
     gap: 16px;

@@ -11,14 +11,10 @@ var canvasDimensions = {
   spell: { width: 0, height: 0, zoom: 1 }
 };
 
-var _cachedDPR = null;
-
 function getCanvasDPR() {
-  if (_cachedDPR === null) {
-    var isMobile = window.innerWidth <= 768 || 'ontouchstart' in window;
-    _cachedDPR = isMobile ? Math.min(window.devicePixelRatio || 1, 1.5) : Math.min(window.devicePixelRatio || 1, 2);
-  }
-  return _cachedDPR;
+  // Zawsze świeża wartość - page-zoom i przenoszenie okna między ekranami
+  // zmieniają devicePixelRatio, a stary cache psuł wtedy renderowanie.
+  return Math.min(window.devicePixelRatio || 1, 2);
 }
 
 function isMobile() {
@@ -32,29 +28,18 @@ function isTouchDevice() {
 function getCanvasDimensions(type) {
   var container = document.getElementById(type + 'CanvasContainer');
   if (!container) return { width: 0, height: 0, baseW: 0, baseH: 0, dpr: 1 };
-  
+
+  // clientWidth/Height = wnętrze bez ramki. offsetWidth (z ramką 2px)
+  // wpisywany z powrotem w canvas dawał wzrost +2px przy KAŻDYM renderze.
   var dpr = getCanvasDPR();
-  var state = canvasState[type];
-  var baseW = container.offsetWidth;
-  var baseH = Math.max(280, container.offsetHeight);
-  
-  if (canvasDimensions[type].width === 0 || canvasDimensions[type].height === 0) {
-    canvasDimensions[type].width = baseW;
-    canvasDimensions[type].height = baseH;
-    canvasDimensions[type].zoom = state.zoom;
-  }
-  
-  if (canvasDimensions[type].zoom !== state.zoom) {
-    canvasDimensions[type].zoom = state.zoom;
-  }
-  
-  return {
-    width: canvasDimensions[type].width,
-    height: canvasDimensions[type].height,
-    baseW: baseW,
-    baseH: baseH,
-    dpr: dpr
-  };
+  var baseW = container.clientWidth;
+  var baseH = Math.max(280, container.clientHeight || 300);
+
+  canvasDimensions[type].width = baseW;
+  canvasDimensions[type].height = baseH;
+  canvasDimensions[type].zoom = canvasState[type].zoom;
+
+  return { width: baseW, height: baseH, baseW: baseW, baseH: baseH, dpr: dpr };
 }
 
 function clampPan(type) {
@@ -164,39 +149,29 @@ function initCanvasPanZoom() {
     });
   });
   
-  var resizeTimeout;
-  var lastWidth = window.innerWidth;
-  var lastHeight = window.innerHeight;
-  
-  window.addEventListener('resize', function() {
-    var newWidth = window.innerWidth;
-    var newHeight = window.innerHeight;
-    
-    if (Math.abs(newWidth - lastWidth) < 20 && Math.abs(newHeight - lastHeight) < 20) {
-      return;
-    }
-    
-    lastWidth = newWidth;
-    lastHeight = newHeight;
-    
-    clearTimeout(resizeTimeout);
-    resizeTimeout = setTimeout(function() {
-      var sizeContainer = document.getElementById('sizeCanvasContainer');
-      var spellContainer = document.getElementById('spellCanvasContainer');
-      
-      if (sizeContainer && sizeContainer.offsetWidth > 0) {
-        canvasDimensions.size.width = sizeContainer.offsetWidth;
-        canvasDimensions.size.height = Math.max(280, sizeContainer.offsetHeight);
-      }
-      if (spellContainer && spellContainer.offsetWidth > 0) {
-        canvasDimensions.spell.width = spellContainer.offsetWidth;
-        canvasDimensions.spell.height = Math.max(280, spellContainer.offsetHeight);
-      }
-      
+  var rerenderTimeout;
+  function rerenderCanvases() {
+    clearTimeout(rerenderTimeout);
+    rerenderTimeout = setTimeout(function() {
       if (typeof renderSizeCanvas === 'function') renderSizeCanvas();
       if (typeof renderSpellCanvas === 'function') renderSpellCanvas();
-    }, 300);
-  });
+    }, 120);
+  }
+
+  // ResizeObserver: canvas sam dopasowuje się do zmian rozmiaru kontenera
+  if (typeof ResizeObserver !== 'undefined') {
+    ['size', 'spell'].forEach(function(type) {
+      var container = document.getElementById(type + 'CanvasContainer');
+      if (!container) return;
+      new ResizeObserver(function(entries) {
+        entries.forEach(function(entry) {
+          if (entry.contentRect.width > 0) rerenderCanvases();
+        });
+      }).observe(container);
+    });
+  }
+
+  window.addEventListener('resize', rerenderCanvases);
   
   window.addEventListener('orientationchange', function() {
     setTimeout(function() {

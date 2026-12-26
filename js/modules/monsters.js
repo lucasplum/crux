@@ -23,7 +23,7 @@ var MONSTER_TYPES = [
 // ---------- ŹRÓDŁA ----------
 var MONSTER_SOURCES = [
   'Basic Rules', 'Monster Manual', 'Mordenkainen\'s Tome',
-  'Volo\'s Guide', 'Tome of Beasts', 'Homebrew'
+  'Volo\'s Guide', 'Tome of Beasts', 'Homebrew', 'SRD 5.1 (EN, import)'
 ];
 
 // ---------- IKONY OBRAŻEŃ ----------
@@ -110,38 +110,57 @@ function extractType(typeStr) {
 }
 
 // ---------- ŁADOWANIE Z JSON ----------
+var LOCAL_MONSTER_FILES = ['cr-6', 'cr-7', 'cr-8']; // fallback, gdy brak index.json (np. file://)
+
 function loadMonsterCR(cr, callback) {
   if (monsterCache[cr]) {
     if (callback) callback(monsterCache[cr]);
     return;
   }
-  var urls = [
-    'data/monsters/cr-' + cr + '.json',
-    'cr-' + cr + '.json',
-    '../data/monsters/cr-' + cr + '.json'
-  ];
-  tryLoadMonsterUrls(urls, 0, cr, callback);
-}
-
-function tryLoadMonsterUrls(urls, idx, cr, callback) {
-  if (idx >= urls.length) {
-    monsterCache[cr] = [];
-    if (callback) callback([]);
-    return;
-  }
-  fetch(urls[idx])
+  fetch('data/monsters/' + cr + '.json')
     .then(function(r) {
-      if (!r.ok) throw new Error('Brak pliku: ' + urls[idx]);
+      if (!r.ok) throw new Error('Brak pliku ' + cr);
       return r.json();
     })
     .then(function(data) {
       monsterCache[cr] = data;
       if (callback) callback(data);
     })
-    .catch(function(err) {
-      if (idx === 0) console.warn('⚠️ Brak pliku potworów CR ' + cr + ' – pomijam');
-      tryLoadMonsterUrls(urls, idx + 1, cr, callback);
+    .catch(function() {
+      monsterCache[cr] = [];
+      if (callback) callback([]);
     });
+}
+
+function loadCustomMonsters() {
+  try {
+    var list = JSON.parse(localStorage.getItem('crux_custom_monsters') || '[]');
+    return (Array.isArray(list) ? list : []).filter(function(m) { return m && m.name; }).map(normalizeMonster);
+  } catch (e) { return []; }
+}
+
+// Dane z zapisu, API albo tłumaczenia: wymuszamy typy, na których polega render
+function normalizeMonster(m) {
+  m.name = String(m.name);
+  ['type', 'speed', 'desc', 'source', 'image', 'nameEn'].forEach(function(k) {
+    if (m[k] === undefined || m[k] === null) return;
+    m[k] = Array.isArray(m[k]) ? m[k].join('\n') : String(m[k]);
+  });
+  m.cr = toNum(m.cr, 1);
+  m.hp = toNum(m.hp, 10);
+  m.ac = toNum(m.ac, 10);
+  ['stats', 'saves', 'skills'].forEach(function(k) { if (m[k]) m[k] = toNumMap(m[k]); });
+  ['resistances', 'immunities', 'conditionImmunities', 'languages'].forEach(function(k) { m[k] = toTextList(m[k]); });
+  m.actions = (Array.isArray(m.actions) ? m.actions : []).filter(Boolean).map(function(a) {
+    return { name: String(a.name || ''), desc: String(a.desc || '') };
+  });
+  return m;
+}
+
+function saveCustomMonsters() {
+  try {
+    localStorage.setItem('crux_custom_monsters', JSON.stringify(MONSTERS.filter(function(m) { return m.custom; })));
+  } catch (e) { reportSaveError('własne potwory', e); }
 }
 
 function loadAllMonsters(callback) {
@@ -154,42 +173,41 @@ function loadAllMonsters(callback) {
     return;
   }
   monsterLoading = true;
-  var crs = ['0.125', '0.25', '0.5'];
-  for (var i = 1; i <= 30; i++) {
-    crs.push(String(i));
-  }
-  var loaded = 0;
-  var results = [];
-  
-  crs.forEach(function(cr) {
-    loadMonsterCR(cr, function(data) {
-      if (data && data.length > 0) {
-        results = results.concat(data);
-      }
-      loaded++;
-      if (loaded === crs.length) {
-        var unique = [];
-        var seen = {};
-        results.forEach(function(m) {
-          var key = m.name.toLowerCase().trim();
-          if (!seen[key]) {
-            seen[key] = true;
-            unique.push(m);
-          }
-        });
-        MONSTERS = unique;
-        monsterLoading = false;
-        console.log('🐉 Załadowano potworów:', MONSTERS.length);
-        if (callback) callback(MONSTERS);
-      }
-    });
-  });
-}
 
-// ---------- POBIERANIE OBRAZKÓW ----------
-function getMonsterImageUrl(monsterName) {
-  var formattedName = monsterName.toLowerCase().replace(/['".,()]/g, '').replace(/\s+/g, '-');
-  return 'https://www.dnd5eapi.co/api/images/monsters/' + formattedName + '.png';
+  var start = function(files) {
+    var loaded = 0;
+    var results = [];
+    files.forEach(function(cr) {
+      loadMonsterCR(cr, function(data) {
+        if (data && data.length > 0) results = results.concat(data);
+        loaded++;
+        if (loaded === files.length) {
+          // Własne potwory (importowane z API) z localStorage
+          results = results.concat(loadCustomMonsters());
+          var unique = [];
+          var seen = {};
+          results.forEach(function(m) {
+            var key = (m.name || '').toLowerCase().trim();
+            if (!seen[key]) {
+              seen[key] = true;
+              unique.push(m);
+            }
+          });
+          MONSTERS = unique;
+          monsterLoading = false;
+          if (callback) callback(MONSTERS);
+          // W tle: spróbuj dobrać zdjęcia potworom, które ich nie mają
+          updateMissingMonsterImages();
+        }
+      });
+    });
+  };
+
+  // Manifest plików (jedno zapytanie) zamiast odpytywania 33 poziomów CR
+  fetch('data/monsters/index.json')
+    .then(function(r) { if (!r.ok) throw new Error('brak index.json'); return r.json(); })
+    .then(function(idx) { start(idx.files || LOCAL_MONSTER_FILES); })
+    .catch(function() { start(LOCAL_MONSTER_FILES); });
 }
 
 // ---------- KONWERSJA PRĘDKOŚCI NA HEXY ----------
@@ -253,6 +271,47 @@ function filterAndSortMonsters(monsters, filters) {
   return filtered;
 }
 
+// ---------- ZABAWNE BRAKI WYSZUKIWAŃ W BESTIARIUSZU ----------
+var MONSTER_EMPTY_MESSAGES = [
+  {
+    icon: '🐉',
+    title: 'Smok wziął urlop w Podmroku...',
+    desc: 'Nawet najgroźniejsze gady potrzebują czasem drzemki na stosie złota. Żadna bestia nie pasuje do twoich kryteriów.'
+  },
+  {
+    icon: '🦴',
+    title: 'Nekromanta zgubił kości...',
+    desc: 'W tym lochu nie ostał się żaden szkielet ani ghul. Poluzuj filtry, zanim kościeje zaczną cię szukać same.'
+  },
+  {
+    icon: '📦',
+    title: 'To nie jest potwór... A może mimik?',
+    desc: 'Przeszukano wszystkie jaskinie i pieczary — pustka. Ale uważaj na krzesło, na którym właśnie siedzisz!'
+  },
+  {
+    icon: '🧙‍♂️',
+    title: 'Mistrz Gry zapomniał o encounterze...',
+    desc: 'Drużyna weszła do pustej komnaty i patrzy tępo w sufit. Wyczyść filtry, zanim ktoś poprosi o rzut na spostrzegawczość.'
+  },
+  {
+    icon: '🦹',
+    title: 'Gobliny wyczuły drużynę z 200 stóp...',
+    desc: 'Wszystkie potwory uciekły w popłochu przed waszym paladynem w pełnej płycie. Zmień filtry, by wytropić jakąś zwierzynę.'
+  }
+];
+
+function getMonsterEmptyStateHtml() {
+  var msg = MONSTER_EMPTY_MESSAGES[Math.floor(Math.random() * MONSTER_EMPTY_MESSAGES.length)];
+  return `
+    <div class="crux-empty" style="grid-column:1/-1;">
+      <span class="crux-empty-icon">${msg.icon}</span>
+      <h3>${msg.title}</h3>
+      <p>${msg.desc}</p>
+      <button type="button" class="btn outline" onclick="resetMonsterFilters()">✕ Wyczyść filtry</button>
+    </div>
+  `;
+}
+
 // ---------- RENDER ----------
 function renderMonsters() {
   var container = document.getElementById('monsterGrid');
@@ -267,7 +326,7 @@ function renderMonsters() {
     if (countEl) countEl.textContent = filtered.length + ' potworów';
 
     if (filtered.length === 0) {
-      container.innerHTML = '<div class="monster-empty"><span>🐉</span>Brak potworów spełniających kryteria</div>';
+      container.innerHTML = getMonsterEmptyStateHtml();
       return;
     }
 
@@ -306,39 +365,42 @@ filtered.forEach(function(m) {
   };
   typeIcon = typeIcons[typeKey] || '🐉';
 
-  var imgUrl = getMonsterImageUrl(m.name);
   var crDisplay = Number.isInteger(m.cr) ? m.cr : m.cr.toFixed(1);
   var speedDisplay = convertSpeed(m.speed);
   var initBonus = m.stats && m.stats.dex ? Math.floor((m.stats.dex - 10) / 2) : 0;
-  
+  var safeName = escapeHtml(m.name);
+
   div.innerHTML = `
   <div class="monster-card-band">
-    <div class="monster-card-avatar">${initial}</div>
+    <div class="monster-card-avatar">${escapeHtml(initial)}</div>
     <div class="monster-card-type-icon">${typeIcon}</div>
   </div>
   <div class="monster-card-body">
     <div class="monster-card-header">
-      <div class="monster-card-name" onclick="openMonsterDetail('${m.name.replace(/'/g, "\\'")}')">${m.name}</div>
-      <div class="monster-card-cr">CR ${crDisplay}</div>
+      <div class="monster-card-name" onclick="openMonsterDetail(${jsArg(m.name)})">${safeName}</div>
+      <div class="monster-card-cr">CR ${crDisplay}${m.custom ? ' ⭑' : ''}${m.translated ? ' 🌐' : ''}</div>
     </div>
-    <div class="monster-card-type">${m.type || 'Nieznany'}</div>
-    <div class="monster-card-image" onclick="openMonsterDetail('${m.name.replace(/'/g, "\\'")}')">
-      <img src="${imgUrl}" onerror="handleImageError(this)" alt="${m.name}">
-    </div>
+    <div class="monster-card-type">${escapeHtml(m.type || 'Nieznany')}</div>
+    ${m.image ? '<div class="monster-card-image" onclick="openMonsterDetail(' + jsArg(m.name) + ')"><img data-mimg="' + escapeHtml(m.image) + '" alt="' + safeName + '"></div>' : ''}
     <div class="monster-card-stats">
       <span>PW <b>${m.hp || '?'}</b></span>
       <span>KP <b>${m.ac || '?'}</b></span>
-      <span>Pręd. <b>${speedDisplay}</b></span>
+      <span>Pręd. <b>${escapeHtml(speedDisplay)}</b></span>
       <span>Init. <b>+${initBonus}</b></span>
     </div>
-    <div class="monster-card-desc">${m.desc || ''}</div>
+    <div class="monster-card-desc">${escapeHtml(m.desc || '')}</div>
     <div class="monster-card-actions">
-      <button class="monster-card-btn" onclick="openMonsterDetail('${m.name.replace(/'/g, "\\'")}')">📖 Szczegóły</button>
-      <button class="monster-card-btn primary" onclick="addMonsterToCombat('${m.name.replace(/'/g, "\\'")}', ${m.cr}, ${m.hp || 0}, ${m.ac || 0}, '${(m.type || '').replace(/'/g, "\\'")}')">⚔️ Do walki</button>
+      <button class="monster-card-btn" onclick="openMonsterDetail(${jsArg(m.name)})">📖 Szczegóły</button>
+      <button class="monster-card-btn primary" onclick="addMonsterToCombat(${jsArg(m.name)})">⚔️ Do walki</button>
     </div>
   </div>
 `;
   container.appendChild(div);
+  var cardImg = div.querySelector('.monster-card-image img');
+  if (cardImg) {
+    resolveMonsterImage(cardImg);
+    cardImg.addEventListener('error', function() { this.parentElement.style.display = 'none'; });
+  }
 });
   });
 }
@@ -459,7 +521,8 @@ function openMonsterDetail(name) {
   loadAllMonsters(function() {
     var monster = MONSTERS.find(function(m) { return m.name === name; });
     if (!monster) { 
-      alert('Nie znaleziono potwora: ' + name); 
+      if (typeof showToast === 'function') showToast('Nie znaleziono potwora: ' + name, 'warn');
+      else alert('Nie znaleziono potwora: ' + name); 
       return; 
     }
     selectedMonster = monster;
@@ -472,7 +535,7 @@ function openMonsterDetail(name) {
     var typeKey = extractType(monster.type);
     var typeColor = TYPE_COLORS[typeKey] || '#7f8c8d';
     
-    var imgUrl = getMonsterImageUrl(monster.name);
+    var imgUrl = monster.image || ''; // obrazek tylko dla potworów z importu API
     var attrLabels = { str: 'Siła', dex: 'Zr.', con: 'Kon.', int: 'Int.', wis: 'Mądr.', cha: 'Cha.' };
     var abShort = { str: 'SIŁ', dex: 'ZRE', con: 'KON', int: 'INT', wis: 'MDR', cha: 'CHA' };
     var crDisplay = Number.isInteger(monster.cr) ? monster.cr : monster.cr.toFixed(1);
@@ -489,7 +552,7 @@ function openMonsterDetail(name) {
         var mod = Math.floor((monster.stats[k] - 10) / 2);
         var modStr = mod >= 0 ? '+' + mod : '' + mod;
         return `<div class="monster-detail-ability">
-          <div class="ab-label">${abShort[k] || k}</div>
+          <div class="ab-label">${abShort[k] || escapeHtml(k)}</div>
           <div class="ab-mod">${modStr}</div>
           <div class="ab-score">${monster.stats[k]}</div>
         </div>`;
@@ -503,7 +566,7 @@ function openMonsterDetail(name) {
       savesHtml = Object.keys(monster.saves).map(function(k) {
         var val = monster.saves[k];
         var mod = val >= 0 ? '+' + val : '' + val;
-        return `<span class="monster-detail-tag">🛡️ ${saveLabels[k] || k}: ${mod}</span>`;
+        return `<span class="monster-detail-tag">🛡️ ${saveLabels[k] || escapeHtml(k)}: ${mod}</span>`;
       }).join('');
     }
     
@@ -513,7 +576,7 @@ function openMonsterDetail(name) {
       skillsHtml = Object.keys(monster.skills).map(function(k) {
         var val = monster.skills[k];
         var mod = val >= 0 ? '+' + val : '' + val;
-        return `<span class="monster-detail-tag skill">${k}: ${mod}</span>`;
+        return `<span class="monster-detail-tag skill">${escapeHtml(k)}: ${mod}</span>`;
       }).join('');
     }
     
@@ -525,7 +588,7 @@ function openMonsterDetail(name) {
         var icon = DAMAGE_ICONS[key] || '';
         var color = DAMAGE_COLORS[key] || 'var(--ink-dim)';
         return `<span class="monster-detail-tag resistance" style="color:${color};border-color:${color}44;">
-          ${icon ? `<span class="tag-icon">${icon}</span>` : ''} ${r}
+          ${icon ? `<span class="tag-icon">${icon}</span>` : ''} ${escapeHtml(r)}
         </span>`;
       }).join('');
     }
@@ -538,7 +601,7 @@ function openMonsterDetail(name) {
         var icon = DAMAGE_ICONS[key] || '';
         var color = DAMAGE_COLORS[key] || 'var(--ink-dim)';
         return `<span class="monster-detail-tag immunity" style="color:${color};border-color:${color}44;">
-          ${icon ? `<span class="tag-icon">${icon}</span>` : ''} ${i}
+          ${icon ? `<span class="tag-icon">${icon}</span>` : ''} ${escapeHtml(i)}
         </span>`;
       }).join('');
     }
@@ -546,7 +609,7 @@ function openMonsterDetail(name) {
     // Języki
     var languagesHtml = monster.languages && monster.languages.length > 0
       ? monster.languages.map(function(l) { 
-          return `<span class="monster-detail-tag language">🗣️ ${l}</span>`;
+          return `<span class="monster-detail-tag language">🗣️ ${escapeHtml(l)}</span>`;
         }).join('')
       : '';
     
@@ -563,7 +626,7 @@ function openMonsterDetail(name) {
           }
         }
         // Dodaj tagi obrażeń do opisu
-        var descWithTags = desc;
+        var descWithTags = escapeHtml(desc);
         damageTypes.forEach(function(type) {
           var color = DAMAGE_COLORS[type] || 'var(--ink-dim)';
           var icon = DAMAGE_ICONS[type] || '';
@@ -576,7 +639,7 @@ function openMonsterDetail(name) {
         });
         
         return `<div class="monster-detail-action">
-          <div class="action-name">⚔️ ${a.name}</div>
+          <div class="action-name">⚔️ ${escapeHtml(a.name)}</div>
           <div class="action-desc">${descWithTags}</div>
         </div>`;
       }).join('');
@@ -584,7 +647,7 @@ function openMonsterDetail(name) {
       actionsHtml = '<p style="color:var(--ink-faint);font-style:italic;">Brak akcji</p>';
     }
     
-    var sourceHtml = monster.source ? `<div class="source">📚 ${monster.source}</div>` : '';
+    var sourceHtml = monster.source ? `<div class="source">📚 ${escapeHtml(monster.source)}</div>` : '';
     
     container.innerHTML = `
       <!-- Przycisk zamknięcia -->
@@ -592,10 +655,10 @@ function openMonsterDetail(name) {
       
       <!-- HEADER -->
       <div class="monster-detail-head" style="--type-color: ${typeColor};">
-        <div class="monster-detail-medal">${initial}</div>
+        <div class="monster-detail-medal">${escapeHtml(initial)}</div>
         <div class="monster-detail-head-info">
-          <div class="name">${monster.name}</div>
-          <div class="type">${monster.type || 'Nieznany'} ${sourceHtml}</div>
+          <div class="name">${escapeHtml(monster.name)}</div>
+          <div class="type">${escapeHtml(monster.type || 'Nieznany')} ${sourceHtml}</div>
         </div>
         <div class="cr-badge">CR ${crDisplay}</div>
       </div>
@@ -604,14 +667,14 @@ function openMonsterDetail(name) {
       <div class="monster-detail-seals">
         <div class="monster-detail-seal"><div class="val">${monster.hp || '?'}</div><div class="lbl">Punkty Wytrzymałości</div></div>
         <div class="monster-detail-seal"><div class="val">${monster.ac || '?'}</div><div class="lbl">Klasa Pancerza</div></div>
-        <div class="monster-detail-seal"><div class="val">${speedDisplay}</div><div class="lbl">Prędkość</div></div>
+        <div class="monster-detail-seal"><div class="val">${escapeHtml(speedDisplay)}</div><div class="lbl">Prędkość</div></div>
         <div class="monster-detail-seal"><div class="val">+${initBonus}</div><div class="lbl">Inicjatywa</div></div>
       </div>
       
-      <!-- OBRAZ -->
-      <div class="monster-detail-image-wrap">
-        <img src="${imgUrl}" onerror="this.parentElement.innerHTML='<div style=\\'padding:40px;text-align:center;font-size:3rem;color:var(--ink-faint);\\'>🐉</div>'" alt="${monster.name}">
-      </div>
+      <!-- OBRAZ (tylko gdy potwór ma grafikę, np. z importu API) -->
+      ${imgUrl ? `<div class="monster-detail-image-wrap">
+        <img id="monsterDetailImg" data-mimg="${escapeHtml(imgUrl)}" alt="${escapeHtml(monster.name)}">
+      </div>` : ''}
       
       <!-- ATRYBUTY -->
       <div class="monster-detail-section">
@@ -658,19 +721,29 @@ function openMonsterDetail(name) {
       <!-- OPIS -->
       ${monster.desc ? `<div class="monster-detail-section">
         <div class="monster-detail-section-title">📖 Opis</div>
-        <div class="monster-detail-desc">${monster.desc}</div>
+        <div class="monster-detail-desc">${escapeHtml(monster.desc)}</div>
       </div>` : ''}
       
       <!-- PRZYCISKI -->
       <div class="monster-detail-actions-bar">
         <button class="action-btn primary" onclick="addMonsterDetailToCombat()">⚔️ Dodaj do walki</button>
         <button class="action-btn" onclick="addMonsterDetailAsCompanion()">🐾 Dodaj jako kompana</button>
+        ${monster.custom && !monster.translated ? '<button class="action-btn" id="monsterTranslateBtn" onclick="translateFromDetail()">🈯 Przetłumacz (Groq)</button>' : ''}
+        ${monster.custom ? '<button class="action-btn" onclick="removeCustomMonster(' + jsArg(monster.name) + ')">🗑️ Usuń</button>' : ''}
         <button class="action-btn" onclick="closeMonsterDetail()">✕ Zamknij</button>
       </div>
+      <div id="monsterTranslateStatus" style="font-size:0.68rem;color:var(--ink-faint);font-family:var(--font-mono);margin-top:8px;"></div>
     `;
     
     overlay.classList.add('active');
     document.body.style.overflow = 'hidden';
+    var detailImg = document.getElementById('monsterDetailImg');
+    if (detailImg) {
+      resolveMonsterImage(detailImg);
+      detailImg.addEventListener('error', function() {
+        this.parentElement.innerHTML = '<div style="padding:40px;text-align:center;font-size:3rem;color:var(--ink-faint);">🐉</div>';
+      });
+    }
   });
 }
 
@@ -685,22 +758,65 @@ function closeMonsterDetail() {
 
 function addMonsterDetailToCombat() {
   if (!selectedMonster) return;
-  addMonsterToCombat(
-    selectedMonster.name, 
-    selectedMonster.cr, 
-    selectedMonster.hp || 0, 
-    selectedMonster.ac || 0, 
-    selectedMonster.type || ''
-  );
+  addMonsterToCombat(selectedMonster.name);
   closeMonsterDetail();
 }
 
-function addMonsterToCombat(name, cr, hp, ac, type) {
+function getMonsterSize(m) {
+  if (!m) return 1;
+  if (typeof m.size === 'number' && m.size >= 1) return Math.min(4, Math.floor(m.size));
+  if (typeof m.size === 'string') {
+    var s = m.size.toLowerCase();
+    if (s.indexOf('gargantuan') !== -1 || s.indexOf('kolosalny') !== -1) return 4;
+    if (s.indexOf('huge') !== -1 || s.indexOf('wielki') !== -1) return 3;
+    if (s.indexOf('large') !== -1 || s.indexOf('duży') !== -1 || s.indexOf('duzy') !== -1) return 2;
+    return 1;
+  }
+  var text = ((m.type || '') + ' ' + (m.desc || '')).toLowerCase();
+  if (text.indexOf('kolosalny') !== -1 || text.indexOf('gargantuan') !== -1) return 4;
+  if (text.indexOf('wielki') !== -1 || text.indexOf('huge') !== -1) return 3;
+  if (text.indexOf('duży') !== -1 || text.indexOf('duzy') !== -1 || text.indexOf('large') !== -1 || text.indexOf('olbrzym') !== -1) return 2;
+  return 1;
+}
+
+// Pełny zestaw danych potwora dla addCombatant() - wspólny dla bestiariusza i potyczki
+function monsterToCombatant(m) {
+  var dex = m.stats && m.stats.dex ? Math.floor((m.stats.dex - 10) / 2) : 0;
+  return {
+    name: m.name,
+    init: Math.floor(Math.random() * 20) + 1 + dex,
+    hp: m.hp || 20,
+    maxHp: m.hp || 20,
+    ac: m.ac || 10,
+    role: 'Wróg',
+    avatar: '🐉',
+    img: m.image || '',
+    attacks: parseMonsterActions(m),
+    speed: parseMonsterSpeed(m.speed),
+    size: getMonsterSize(m),
+    cr: m.cr !== undefined ? m.cr : 1,
+    stats: m.stats || null,
+    saves: m.saves || null,
+    resistances: m.resistances || [],
+    immunities: m.immunities || []
+  };
+}
+
+function addMonsterToCombat(name) {
   if (typeof addCombatant !== 'function') {
-    alert('Moduł potyczki nie jest dostępny!');
+    if (typeof showToast === 'function') showToast('Moduł potyczki nie jest dostępny!', 'error');
+    else alert('Moduł potyczki nie jest dostępny!');
     return;
   }
-  
+
+  // Pełny rekord z bestiariusza (akcje, prędkość, grafika)
+  var m = MONSTERS.find(function(x) { return x.name === name; });
+  if (!m) {
+    if (typeof showToast === 'function') showToast('Nie znaleziono potwora: ' + name, 'warn');
+    else alert('Nie znaleziono potwora: ' + name);
+    return;
+  }
+
   if (typeof combatants !== 'undefined') {
     var exists = combatants.some(function(c) {
       return c.name === name && c.role === 'Wróg';
@@ -711,22 +827,9 @@ function addMonsterToCombat(name, cr, hp, ac, type) {
       }
     }
   }
-  
-  var initVal = Math.floor(Math.random() * 20) + 1 + Math.floor(cr / 2);
-  addCombatant({
-    name: name,
-    init: initVal,
-    hp: hp,
-    maxHp: hp,
-    ac: ac,
-    role: 'Wróg',
-    avatar: '🐉',
-    conditions: [],
-    exhaustionLevel: 0
-  });
-  
-  if (typeof playSound === 'function') playSound('add');
-  
+
+  addCombatant(monsterToCombatant(m));
+
   var combatTab = document.querySelector('.nav-btn[data-tab="combat"]');
   if (combatTab) combatTab.click();
 }
@@ -734,7 +837,8 @@ function addMonsterToCombat(name, cr, hp, ac, type) {
 function addMonsterDetailAsCompanion() {
   if (!selectedMonster) return;
   if (typeof players === 'undefined') {
-    alert('Moduł postaci nie jest dostępny!');
+    if (typeof showToast === 'function') showToast('Moduł postaci nie jest dostępny!', 'error');
+    else alert('Moduł postaci nie jest dostępny!');
     return;
   }
   
@@ -783,8 +887,475 @@ function addMonsterDetailAsCompanion() {
   if (typeof renderPlayers === 'function') renderPlayers();
   if (typeof savePlayers === 'function') savePlayers();
   if (typeof playSound === 'function') playSound('add');
-  alert('🐾 Dodano kompana: ' + name);
+  if (typeof showToast === 'function') showToast('🐾 Dodano kompana: ' + name, 'success');
+  else alert('🐾 Dodano kompana: ' + name);
   closeMonsterDetail();
+}
+
+// ---------- CACHE OBRAZÓW (IndexedDB: raz pobrane, nie pobierane ponownie) ----------
+var _imgDbPromise = null;
+
+function imgDb() {
+  if (_imgDbPromise) return _imgDbPromise;
+  _imgDbPromise = new Promise(function(resolve) {
+    try {
+      var req = indexedDB.open('crux_images', 1);
+      req.onupgradeneeded = function() { req.result.createObjectStore('imgs'); };
+      req.onsuccess = function() { resolve(req.result); };
+      req.onerror = function() { resolve(null); };
+    } catch (e) { resolve(null); }
+  });
+  return _imgDbPromise;
+}
+
+function imgDbGet(key) {
+  return imgDb().then(function(db) {
+    if (!db) return null;
+    return new Promise(function(resolve) {
+      try {
+        var tx = db.transaction('imgs').objectStore('imgs').get(key);
+        tx.onsuccess = function() { resolve(tx.result || null); };
+        tx.onerror = function() { resolve(null); };
+      } catch (e) { resolve(null); }
+    });
+  });
+}
+
+function imgDbPut(key, blob) {
+  return imgDb().then(function(db) {
+    if (!db) return;
+    try {
+      var tx = db.transaction('imgs', 'readwrite');
+      tx.objectStore('imgs').put(blob, key);
+    } catch (e) {}
+  });
+}
+
+// Ustawia src obrazka z cache (blob) albo pobiera raz i zapisuje
+function resolveMonsterImage(imgEl) {
+  if (!imgEl) return;
+  var url = imgEl.dataset.mimg;
+  if (!url) return;
+  imgDbGet(url).then(function(blob) {
+    if (blob) {
+      imgEl.src = URL.createObjectURL(blob);
+      return;
+    }
+    fetch(url)
+      .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
+      .then(function(b) {
+        imgDbPut(url, b);
+        imgEl.src = URL.createObjectURL(b);
+      })
+      .catch(function() { imgEl.src = url; });
+  });
+}
+
+// ---------- UZUPEŁNIANIE BRAKUJĄCYCH ZDJĘĆ (próba sluga z dnd5eapi) ----------
+function slugifyEn(text) {
+  var map = { 'ą': 'a', 'ć': 'c', 'ę': 'e', 'ł': 'l', 'ń': 'n', 'ó': 'o', 'ś': 's', 'ź': 'z', 'ż': 'z' };
+  return String(text || '').toLowerCase()
+    .replace(/[ąćęłńóśźż]/g, function(ch) { return map[ch] || ch; })
+    .replace(/['".,()]/g, '')
+    .replace(/\s+/g, '-');
+}
+
+function updateMissingMonsterImages() {
+  var map;
+  try { map = JSON.parse(localStorage.getItem('crux_monster_images') || '{}'); } catch (e) { map = {}; }
+  var changed = false;
+  var pending = 0;
+
+  MONSTERS.forEach(function(m) {
+    if (m.image) return;
+    var known = map[m.name];
+    if (known && typeof known === 'string' && known !== 'x') { m.image = known; changed = true; return; }
+    // Brak zdjęcia pamiętamy tydzień; stary wpis 'x' (bez daty) sprawdzamy ponownie
+    if (known && known.missing && Date.now() - known.missing < 7 * 24 * 3600 * 1000) return;
+    // API zna tylko angielskie nazwy, więc polskiej bez odpowiednika nie szukamy
+    if (!m.nameEn && !m.custom) return;
+    pending++;
+    var slug = slugifyEn(m.nameEn || m.name);
+    var url = 'https://www.dnd5eapi.co/api/images/monsters/' + slug + '.png';
+    fetch(url, { method: 'HEAD' })
+      .then(function(r) {
+        if (r.ok) { map[m.name] = url; m.image = url; changed = true; }
+        else if (r.status === 403 || r.status === 404) map[m.name] = { missing: Date.now() };
+      })
+      .catch(function() { /* brak sieci - spróbujemy przy następnym starcie */ })
+      .then(function() {
+        pending--;
+        if (pending === 0) {
+          writeJson('crux_monster_images', map);
+          if (changed) { saveCustomMonsters(); renderMonsters(); }
+        }
+      });
+  });
+
+  if (pending === 0) {
+    writeJson('crux_monster_images', map);
+    if (changed) { saveCustomMonsters(); renderMonsters(); }
+  }
+}
+
+// ---------- IMPORT Z D&D 5e API (SRD, angielski) ----------
+var API_TYPE_PL = {
+  aberration: 'Aberracja', beast: 'Bestia', celestial: 'Niebiosy', construct: 'Konstrukt',
+  dragon: 'Smok', elemental: 'Elemental', fey: 'Istota bajkowa', fiend: 'Demon',
+  giant: 'Olbrzym', humanoid: 'Humanoid', monstrosity: 'Potwór', ooze: 'Ooze',
+  plant: 'Roślina', undead: 'Nieumarły', swarm: 'Rój'
+};
+
+function convertApiMonster(api) {
+  var speedParts = [];
+  ['walk', 'burrow', 'climb', 'fly', 'swim'].forEach(function(k) {
+    if (api.speed && api.speed[k]) speedParts.push(api.speed[k].replace(' ft.', ' ft'));
+  });
+  var actions = (api.actions || []).map(function(a) { return { name: a.name, desc: a.desc }; });
+  (api.legendary_actions || []).forEach(function(a) {
+    actions.push({ name: '⚡ ' + a.name, desc: a.desc });
+  });
+  (api.special_abilities || []).forEach(function(a) {
+    actions.push({ name: '★ ' + a.name, desc: a.desc });
+  });
+
+  // Rozmiar w heksach (Tiny/Small/Medium: 1, Large: 2, Huge: 3, Gargantuan: 4)
+  var sizeNum = 1;
+  if (api.size) {
+    var sz = api.size.toLowerCase();
+    if (sz === 'large') sizeNum = 2;
+    else if (sz === 'huge') sizeNum = 3;
+    else if (sz === 'gargantuan') sizeNum = 4;
+  }
+
+  // Rzuty obronne i umiejętności z API proficiencies
+  var saves = {};
+  var skills = {};
+  (api.proficiencies || []).forEach(function(p) {
+    if (!p || !p.proficiency) return;
+    var idx = (p.proficiency.index || '').toLowerCase();
+    if (idx.indexOf('saving-throw-') === 0) {
+      var stat = idx.replace('saving-throw-', '');
+      saves[stat] = p.value;
+    } else if (idx.indexOf('skill-') === 0) {
+      var sk = idx.replace('skill-', '');
+      skills[sk] = p.value;
+    }
+  });
+
+  var condImms = (api.condition_immunities || []).map(function(c) {
+    return typeof c === 'string' ? c : (c.name || c.index);
+  });
+
+  return {
+    name: api.name,
+    cr: api.challenge_rating !== undefined ? api.challenge_rating : 1,
+    size: sizeNum,
+    type: (API_TYPE_PL[api.type] || api.type || 'Potwór') + (api.subtype ? ' (' + api.subtype + ')' : ''),
+    hp: api.hit_points || 10,
+    ac: (api.armor_class && api.armor_class[0] && api.armor_class[0].value) || 10,
+    speed: speedParts.join(', ') || '30 ft',
+    stats: {
+      str: api.strength || 10, dex: api.dexterity || 10, con: api.constitution || 10,
+      int: api.intelligence || 10, wis: api.wisdom || 10, cha: api.charisma || 10
+    },
+    saves: saves,
+    skills: skills,
+    resistances: api.damage_resistances || [],
+    immunities: api.damage_immunities || [],
+    conditionImmunities: condImms,
+    languages: typeof api.languages === 'string' ? api.languages.split(', ').filter(Boolean) : [],
+    actions: actions,
+    desc: api.desc || 'Zaimportowano z D&D 5e API (ang.). Rozmiar: ' + (api.size || '?') + ', typ: ' + (api.type || '?') + '.',
+    image: api.image ? 'https://www.dnd5eapi.co' + api.image : '',
+    source: 'SRD 5.1 (EN, import)',
+    custom: true
+  };
+}
+
+function openMonsterImportModal() {
+  var existing = document.getElementById('monsterImportModal');
+  if (existing) existing.remove();
+
+  var modal = document.createElement('div');
+  modal.className = 'popup-overlay';
+  modal.id = 'monsterImportModal';
+  modal.style.cssText = 'display:flex;';
+  modal.innerHTML = `
+    <div class="popup-content" style="max-width:560px;width:100%;">
+      <div class="popup-title">🌐 Import potwora z D&D 5e API</div>
+      <p style="font-size:0.75rem;color:var(--ink-dim);margin:6px 0 12px;">
+        Pełna lista SRD (~330 potworów, opisy po angielsku). Zaimportowane potwory zapisują się w bestiariuszu na tym urządzeniu.
+      </p>
+      <input type="text" id="apiSearchInput" class="grimoire-search" style="width:100%;" placeholder="Szukaj po nazwie (np. dragon, lich, goblin)..." autocomplete="off">
+      <div id="apiSearchStatus" style="font-size:0.7rem;color:var(--ink-faint);margin:8px 0;font-family:var(--font-mono);">Ładowanie listy potworów z API...</div>
+      <div id="apiSearchResults" style="max-height:320px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;"></div>
+      <div class="modal-actions" style="margin-top:14px;">
+        <button class="btn outline" onclick="closeMonsterImportModal()">✕ Zamknij</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  var input = document.getElementById('apiSearchInput');
+  var status = document.getElementById('apiSearchStatus');
+  var results = document.getElementById('apiSearchResults');
+
+  fetchMonsterList(function(list) {
+    status.textContent = list.length > 0 ? ('✓ Gotowe: ' + list.length + ' potworów w bazie SRD') : '✗ Nie udało się połączyć z API (sprawdź internet)';
+    renderApiResults(list.slice(0, 40));
+  });
+
+  var debounce = null;
+  input.addEventListener('input', function() {
+    clearTimeout(debounce);
+    debounce = setTimeout(function() {
+      var q = input.value.trim().toLowerCase();
+      fetchMonsterList(function(list) {
+        var hits = !q ? list.slice(0, 40) : list.filter(function(m) { return m.name.toLowerCase().indexOf(q) > -1; });
+        renderApiResults(hits.slice(0, 40));
+      });
+    }, 250);
+  });
+
+  function renderApiResults(items) {
+    if (!items.length) {
+      results.innerHTML = '<div style="text-align:center;color:var(--ink-faint);padding:16px;font-size:0.75rem;">Brak wyników</div>';
+      return;
+    }
+    results.innerHTML = items.map(function(m) {
+      var have = MONSTERS.some(function(x) { return x.name.toLowerCase() === m.name.toLowerCase(); });
+      return '<button class="btn outline" data-index="' + escapeHtml(m.index) + '" style="width:100%;justify-content:space-between;text-align:left;">' +
+        '<span>' + escapeHtml(m.name) + '</span><span style="font-size:0.65rem;color:var(--ink-faint);">' + (have ? '✓ w bestiariuszu' : '⬇ importuj') + '</span></button>';
+    }).join('');
+    results.querySelectorAll('button[data-index]').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        importMonsterFromApi(this.dataset.index, btn);
+      });
+    });
+  }
+}
+
+function importMonsterFromApi(monsterIndex, btn) {
+  btn.disabled = true;
+  btn.style.opacity = '0.5';
+  fetch('https://www.dnd5eapi.co/api/2014/monsters/' + encodeURIComponent(monsterIndex))
+    .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function(api) {
+      var local = normalizeMonster(convertApiMonster(api));
+      var dupeIdx = MONSTERS.findIndex(function(x) { return x.name.toLowerCase() === local.name.toLowerCase(); });
+      if (dupeIdx > -1) MONSTERS[dupeIdx] = local; else MONSTERS.push(local);
+      saveCustomMonsters();
+      renderMonsters();
+      btn.innerHTML = '<span>' + escapeHtml(local.name) + '</span><span style="font-size:0.65rem;color:var(--gold);">⏳ tłumaczenie...</span>';
+      if (typeof playSound === 'function') playSound('add');
+
+      // Auto-tłumaczenie na polski, jeśli ustawiono klucz Groq
+      var finish = function() {
+        btn.innerHTML = '<span>' + escapeHtml(local.name) + '</span><span style="font-size:0.65rem;color:var(--green);">✓ dodano</span>';
+      };
+      if (getGroqKey()) {
+        translateMonsterWithGroq(local.name, null).then(finish);
+      } else {
+        finish();
+      }
+    })
+    .catch(function() {
+      btn.disabled = false;
+      btn.style.opacity = '1';
+      if (typeof showToast === 'function') showToast('Nie udało się pobrać potwora z API.', 'error');
+      else alert('Nie udało się pobrać potwora z API.');
+    });
+}
+
+function closeMonsterImportModal() {
+  var modal = document.getElementById('monsterImportModal');
+  if (modal) modal.remove();
+}
+
+function removeCustomMonster(name) {
+  if (!confirm('Usunąć "' + name + '" z bestiariusza?')) return;
+  MONSTERS = MONSTERS.filter(function(m) { return m.name !== name; });
+  saveCustomMonsters();
+  renderMonsters();
+  closeMonsterDetail();
+}
+
+// Tłumaczenie z poziomu widoku szczegółów (status pod przyciskami)
+function translateFromDetail() {
+  var statusEl = document.getElementById('monsterTranslateStatus');
+  translateMonsterWithGroq(selectedMonster.nameEn || selectedMonster.name, function(txt) {
+    if (statusEl) statusEl.textContent = txt;
+  }).then(function(ok) {
+    if (ok) openMonsterDetail(selectedMonster.name);
+  });
+}
+
+// Czyszczenie wszystkich filtrów bestiariusza
+function resetMonsterFilters() {
+  currentFilters.search = ''; currentFilters.cr = 'all'; currentFilters.type = 'all';
+  currentFilters.source = 'all'; currentFilters.sort = 'name-asc';
+  var search = document.getElementById('monsterSearch');
+  if (search) search.value = '';
+  document.querySelectorAll('.monster-filters .grimoire-select').forEach(function(sel) {
+    sel.dataset.value = sel.querySelector('.option') ? sel.querySelector('.option').dataset.value : 'all';
+    sel.querySelectorAll('.option').forEach(function(o, i) { o.classList.toggle('selected', i === 0); });
+    var text = sel.querySelector('.trigger-content .text');
+    var first = sel.querySelector('.option');
+    if (text && first) text.textContent = first.textContent.trim();
+  });
+  renderMonsters();
+}
+
+// ---------- GROQ: TŁUMACZENIE POTWORÓW NA POLSKI ----------
+var GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
+var GROQ_MODELS = [
+  { id: 'llama-3.1-8b-instant', label: 'Llama 3.1 8B — szybki' },
+  { id: 'llama-3.3-70b-versatile', label: 'Llama 3.3 70B — dokładniejszy' },
+  { id: 'openai/gpt-oss-120b', label: 'GPT-OSS 120B — najwyższa jakość' }
+];
+
+function getGroqKey() {
+  // Klucz z config.local.js (window.CRUX_CONFIG, patrz config.local.example.js),
+  // fallback: klucz zapisany kiedyś w przeglądarce.
+  if (window.CRUX_CONFIG && window.CRUX_CONFIG.GROQ_KEY) return window.CRUX_CONFIG.GROQ_KEY;
+  return localStorage.getItem('crux_groq_key') || '';
+}
+
+function getGroqModel() {
+  if (window.CRUX_CONFIG && window.CRUX_CONFIG.GROQ_MODEL) return window.CRUX_CONFIG.GROQ_MODEL;
+  return localStorage.getItem('crux_groq_model') || 'llama-3.1-8b-instant';
+}
+
+function openGroqSettings() {
+  var existing = document.getElementById('groqSettingsModal');
+  if (existing) existing.remove();
+
+  var modal = document.createElement('div');
+  modal.className = 'popup-overlay';
+  modal.id = 'groqSettingsModal';
+  modal.style.cssText = 'display:flex;';
+  modal.innerHTML = `
+    <div class="popup-content" style="max-width:460px;width:100%;">
+      <div class="popup-title">🔑 Groq API — tłumaczenie na polski</div>
+      <p style="font-size:0.72rem;color:var(--ink-dim);margin:6px 0 12px;">
+        Tłumaczy potwory zaimportowane z D&D 5e API. Klucz wygenerujesz bezpłatnie na
+        <a href="https://console.groq.com/keys" target="_blank" rel="noopener" style="color:var(--gold);">console.groq.com/keys</a>.
+        Klucz zapisuje się <b>lokalnie w tej przeglądarce</b> (localStorage) i jest wysyłany tylko do Groq.
+      </p>
+      <div class="field"><label>Klucz API</label>
+        <input type="password" id="groqKeyInput" class="modal-input" style="width:100%;" placeholder="gsk_..." value="${escapeHtml(getGroqKey())}" autocomplete="off">
+      </div>
+      <div class="field"><label>Model</label>
+        <select id="groqModelSelect" style="width:100%;">
+          ${GROQ_MODELS.map(function(m) {
+            return '<option value="' + m.id + '"' + (m.id === getGroqModel() ? ' selected' : '') + '>' + m.label + '</option>';
+          }).join('')}
+        </select>
+      </div>
+      <div id="groqTestStatus" style="font-size:0.68rem;color:var(--ink-faint);font-family:var(--font-mono);margin:8px 0;min-height:1em;"></div>
+      <div class="modal-actions" style="display:flex;gap:8px;margin-top:12px;">
+        <button class="btn" id="groqSaveBtn" style="flex:1;">✓ Zapisz</button>
+        <button class="btn outline" id="groqCancelBtn" style="flex:1;">Anuluj</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  modal.querySelector('#groqSaveBtn').addEventListener('click', function() {
+    var key = modal.querySelector('#groqKeyInput').value.trim();
+    var model = modal.querySelector('#groqModelSelect').value;
+    if (key) localStorage.setItem('crux_groq_key', key); else localStorage.removeItem('crux_groq_key');
+    localStorage.setItem('crux_groq_model', model);
+    modal.remove();
+  });
+  modal.querySelector('#groqCancelBtn').addEventListener('click', function() { modal.remove(); });
+  modal.addEventListener('mousedown', function(e) { if (e.target === modal) modal.remove(); });
+}
+
+function translateMonsterWithGroq(name, statusCb) {
+  var m = MONSTERS.find(function(x) { return x.name === name; });
+  var key = getGroqKey();
+  if (!m) {
+    if (typeof showToast === 'function') showToast('Nie znaleziono potwora: ' + name, 'warn');
+    else alert('Nie znaleziono potwora: ' + name);
+    return Promise.resolve(false);
+  }
+  if (!key) {
+    if (typeof showToast === 'function') showToast('Najpierw ustaw klucz Groq API.', 'warn');
+    else alert('Najpierw ustaw klucz Groq API (przycisk 🔑 przy filtrach bestiariusza).');
+    openGroqSettings();
+    return Promise.resolve(false);
+  }
+
+  var report = function(txt) { if (typeof statusCb === 'function') statusCb(txt); };
+  report('⏳ Tłumaczenie (' + getGroqModel() + ')...');
+
+  var payload = {
+    name: m.name,
+    type: m.type || '',
+    desc: m.desc || '',
+    languages: m.languages || [],
+    actions: (m.actions || []).map(function(a) { return { name: a.name, desc: a.desc }; })
+  };
+  var system = 'Jesteś tłumaczem podręczników D&D 5e na język polski. Tłumaczysz dane potwora. ' +
+    'Nazwy własne ataków i zaklęć tłumacz na polski (np. "Bite"->"Ugryzienie", "Fire Breath"->"Ognisty Oddech"). ' +
+    'Notację kości (2d6+4, DC 15, ft) zostaw bez zmian. Typy potworów podawaj po polsku (np. Humanoid, Bestia, Nieumarły). ' +
+    'Odpowiedz WYŁĄCZNIE poprawnym JSON-em o kluczach: name, type, desc, languages (tablica), actions (tablica obiektów {name, desc}).';
+  var user = JSON.stringify(payload);
+
+  return fetch(GROQ_API_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + key
+    },
+    body: JSON.stringify({
+      model: getGroqModel(),
+      temperature: 0.2,
+      response_format: { type: 'json_object' },
+      messages: [
+        { role: 'system', content: system },
+        { role: 'user', content: user }
+      ]
+    })
+  })
+  .then(function(r) {
+    if (!r.ok) {
+      return r.json().catch(function() { return {}; }).then(function(err) {
+        var msg = err && err.error && err.error.message ? err.error.message : ('HTTP ' + r.status);
+        throw new Error(msg);
+      });
+    }
+    return r.json();
+  })
+  .then(function(data) {
+    var out = JSON.parse(data.choices[0].message.content);
+    m.nameEn = m.name;
+    if (out.name) m.name = out.name;
+    if (out.type) m.type = out.type;
+    if (out.desc) m.desc = out.desc;
+    if (Array.isArray(out.languages) && out.languages.length) m.languages = out.languages;
+    if (Array.isArray(out.actions) && out.actions.length) {
+      m.actions = m.actions.map(function(a, i) {
+        var t = out.actions[i] || {};
+        return { name: t.name || a.name, desc: t.desc || a.desc };
+      });
+    }
+    normalizeMonster(m);
+    m.translated = true;
+    saveCustomMonsters();
+    renderMonsters();
+    report('✓ Przetłumaczono: ' + m.name);
+    if (typeof showToast === 'function') showToast('✓ Przetłumaczono: ' + m.name, 'success');
+    return true;
+  })
+  .catch(function(err) {
+    report('✗ Błąd tłumaczenia: ' + err.message);
+    if (typeof showToast === 'function') showToast('Tłumaczenie nie powiodło się: ' + err.message, 'error');
+    else alert('Tłumaczenie nie powiodło się: ' + err.message);
+    return false;
+  });
 }
 
 // ---------- INICJALIZACJA ----------
@@ -801,16 +1372,30 @@ document.addEventListener('DOMContentLoaded', function() {
   renderMonsters();
 });
 
+function toggleMonsterFilters() {
+  var filters = document.getElementById('monsterFilters');
+  var arrow = document.getElementById('monsterFilterArrow');
+  if (!filters) return;
+  var isOpen = filters.classList.toggle('is-open');
+  if (arrow) arrow.textContent = isOpen ? '▲' : '▼';
+}
+
 // ---------- EKSPORT ----------
 window.renderMonsters = renderMonsters;
+window.toggleMonsterFilters = toggleMonsterFilters;
 window.openMonsterDetail = openMonsterDetail;
 window.closeMonsterDetail = closeMonsterDetail;
 window.addMonsterToCombat = addMonsterToCombat;
 window.addMonsterDetailToCombat = addMonsterDetailToCombat;
 window.addMonsterDetailAsCompanion = addMonsterDetailAsCompanion;
 window.MONSTERS = MONSTERS;
-window.getMonsterImageUrl = getMonsterImageUrl;
-window.handleImageError = handleImageError;
 window.currentFilters = currentFilters;
 window.DAMAGE_ICONS = DAMAGE_ICONS;
 window.DAMAGE_COLORS = DAMAGE_COLORS;
+window.openMonsterImportModal = openMonsterImportModal;
+window.closeMonsterImportModal = closeMonsterImportModal;
+window.removeCustomMonster = removeCustomMonster;
+window.resetMonsterFilters = resetMonsterFilters;
+window.openGroqSettings = openGroqSettings;
+window.translateMonsterWithGroq = translateMonsterWithGroq;
+window.getMonsterSize = getMonsterSize;
