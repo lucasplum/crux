@@ -12,7 +12,7 @@ Asystent Mistrza Podziemi do D&D 5e w czystym HTML/CSS/JavaScript — bez framew
 | ⚔️ **Potyczka** | tracker inicjatywy: tury, rundy, HP/tymczasowe HP, **Kalkulator trudności starcia DMG 5e** (XP/CR z dynamiczną odznaką Łatwe/Średnie/Trudne/Śmiertelne), 21 stanów z efektami (w tym **koncentracja z auto-rzutem CON uwzględniającym statystyki potwora/postaci**), ataki z prawdziwymi premiami i kośćmi, krytyki, log bitwy, widok MG/gracz, **🎬 Ekran tury** (pełnoekranowy widok aktywnej postaci z banerem wyników akcji), efekty czasowe odliczane co turę, rzuty kośćmi |
 | 🗺️ **Mapa** | heksowa mapa taktyczna 30×20: **Mini-pasek inicjatywy** (kolejka tur, HP, szybka zmiana tury i ekran tury bez opuszczania mapy), żetony uczestników (ruch z powiadomieniami toast, ściany, trudny teren), aury, elewacja, LoS/mgła, strefy zaklęć, linijka, pingi (Spacja+klik), edytor żetonów z pełnymi statusami, zapis/odczyt sceny |
 | 🐉 **Potwory** | **pełny bestiariusz SRD 5.1 (334 potwory)** pobierany jednym zapytaniem z D&D 5e API i trzymany na urządzeniu; polskie nazwy, statystyki, ataki i standardowe zdolności (szukanie po polsku i angielsku, filtry CR/typ/źródło, sortowanie po CR); nietypowe opisy zostają po angielsku, a **Groq API** może je dotłumaczyć |
-| ✨ **Księga Zaklęć** | grimuar 149 zaklęć (filtry: krąg, szkoła, klasa; PL+EN), **rzucanie zaklęć bezpośrednio w walce** (z automatycznym zużyciem slotu czaru u aktywnej postaci) + **przycisk natychmiastowego podglądu obszaru w kalkulatorze** |
+| ✨ **Księga Zaklęć** | grimuar 375 zaklęć, w tym komplet 319 z SRD 5.1 (filtry: krąg, szkoła, klasa; PL+EN), **rzucanie zaklęć bezpośrednio w walce** (z automatycznym zużyciem slotu czaru u aktywnej postaci) + **przycisk natychmiastowego podglądu obszaru w kalkulatorze** |
 | 📖 **Zasady** | kompendium reguł i mechanik D&D 5e z wyszukiwarką |
 | ↶ **Cofanie** | przycisk „Cofnij” i Ctrl+Z w Potyczce: do 30 ostatnich zmian (PW, stany, tury, ruch żetonów, usunięcia, reset), razem z kartą postaci |
 | 📜 **Starcia** | grupy przeciwników przygotowane przed sesją: trudność dla drużyny na żywo i wystawienie jednym kliknięciem |
@@ -56,7 +56,7 @@ Android i komputer: przycisk „⬇ Zainstaluj” pod nagłówkiem albo menu prz
 | **D&D 5e API** (dnd5eapi.co) | 334 potwory z SRD 5.1: jedno zapytanie GraphQL, kopia w IndexedDB odświeżana co 30 dni; grafika potwora schodzi dopiero przy jego otwarciu (ok. 700 KB, limit API: 100 pobrań w krótkim oknie) | `https://www.dnd5eapi.co/graphql/2014` |
 | **Groq API** | dotłumaczanie opisów, które zostały po angielsku. **Klucz w pliku `config.local.js`** (skopiuj z `config.local.example.js`; plik jest w `.gitignore`) albo przycisk „🔑 Tłumaczenie”. Bez klucza wszystko inne działa | `https://api.groq.com/openai/v1/chat/completions` |
 | **Google Fonts** | Cinzel, EB Garamond, JetBrains Mono (ładowane w `<head>`) | fonts.googleapis.com |
-| **Lokalne JSON** | zaklęcia (149, PL/EN; własne mają źródło „Własne”), potwory startowe (CR 6–8, PL), domyślna drużyna | `data/` |
+| **Lokalne JSON** | zaklęcia (375, PL/EN; polskie skróty zasad, a przy źródle „SRD 5.1” także pełny tekst angielski z D&D 5e API; własne mają źródło „Własne”), potwory startowe (CR 6–8, PL), domyślna drużyna | `data/` |
 
 Zaklęcia i potwory startowe to dane własne/wolne tłumaczenia; importy z API to treści SRD 5.1 (CC-BY-4.0, Wizards of the Coast).
 
@@ -108,7 +108,7 @@ Stan żyje w `localStorage` przeglądarki (per urządzenie):
 
 ## Wersja
 
-Nagłówek aplikacji pokazuje wersję („ASYSTENT DLA BIEDNEJ DRUŻYNY V40"). Przy każdej widocznej zmianie podbijamy numer.
+Nagłówek aplikacji pokazuje wersję („ASYSTENT DLA BIEDNEJ DRUŻYNY V41"). Przy każdej widocznej zmianie podbijamy numer.
 
 ## Skróty mapy
 

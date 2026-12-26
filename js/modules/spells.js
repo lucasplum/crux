@@ -108,6 +108,15 @@ function parseSpellMetrics(spell) {
     castingRangeFt = 0;
   }
 
+  // Czary z SRD mają obszar podany wprost (null = działa na wskazane cele)
+  if (spell.area !== undefined) {
+    return {
+      castingRangeFt: castingRangeFt,
+      shape: spell.area ? spell.area.shape : 'sphere',
+      aoeSize: spell.area ? spell.area.size : 5
+    };
+  }
+
   // 2. Kształt i Rozmiar Obszaru Działania (AoE)
   var shape = 'sphere';
   var aoeSize = 20;

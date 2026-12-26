@@ -802,3 +802,20 @@
     right: 10px;
   }
 }
+
+/* Pełny tekst angielski czarów z SRD */
+.grimoire-modal .desc-full { margin-top: 20px; }
+.grimoire-modal .desc-full summary { cursor: pointer; padding: 8px 0; color: var(--gold); }
+.grimoire-modal .modal-body .desc-full .desc-en { margin-top: 8px; font-style: normal; }
+
+/* Opisy czytelnym krojem, tytuł nie wchodzi pod przycisk zamknięcia */
+.grimoire-modal .modal-body .desc-pl {
+  font-family: var(--font-garamond);
+  font-size: 1.1rem;
+  line-height: 1.55;
+  text-align: left;
+  font-variant: normal;
+  text-transform: none;
+}
+.grimoire-modal .modal-header { padding-right: 60px; }
+.grimoire-modal .modal-header h2 { overflow-wrap: anywhere; }

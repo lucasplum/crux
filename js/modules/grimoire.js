@@ -127,8 +127,12 @@ function loadGrimoireSpells(callback) {
         compShort: s.components || '—',
         components: s.components || '—',
         duration: s.duration || '—',
-        attackSave: detectAttackSave(s),
-        damageEffect: dmgKey ? (DAMAGE_TYPE_MAP[dmgKey] || dmgKey) : '—',
+        // Czary z SRD mają te pola wprost, starsze zgadujemy z opisu
+        attackSave: s.check || detectAttackSave(s),
+        damageEffect: s.damage || (dmgKey ? (DAMAGE_TYPE_MAP[dmgKey] || dmgKey) : '—'),
+        ritual: !!s.ritual,
+        area: s.area,
+        fullEn: s.source === 'SRD 5.1', // pełny tekst zasad, nie skrót
         descPl: s.desc_pl || '<p>Brak opisu</p>',
         descEn: s.desc_en || '<p>No description</p>',
         source: s.source || 'PHB',
@@ -289,7 +293,8 @@ function openGrimoireModal(spell) {
       <div class="detail-tags">
         <span class="detail-tag">${spell.school}</span>
         <span class="detail-tag">${tagLevel}</span>
-        ${spell.classes && spell.classes.length > 0 ? spell.classes.slice(0, 4).map(function(c) { return '<span class="detail-tag secondary">' + escapeHtml(c) + '</span>'; }).join('') : ''}
+        ${spell.ritual ? '<span class="detail-tag" title="Można rzucić bez slotu, jeśli klasa na to pozwala. Trwa to 10 minut dłużej.">Rytuał</span>' : ''}
+        ${spell.classes && spell.classes.length > 0 ? spell.classes.map(function(c) { return '<span class="detail-tag secondary">' + escapeHtml(c) + '</span>'; }).join('') : ''}
       </div>
       <div class="detail-grid">
         <div class="detail-box"><div class="lbl">Poziom</div><div class="val">${spell.level}</div></div>
@@ -303,7 +308,9 @@ function openGrimoireModal(spell) {
       </div>
       <div class="desc-section">
         <div class="desc-pl">${spell.descPl}</div>
-        <div class="desc-en">${spell.descEn}</div>
+        ${spell.fullEn
+          ? '<details class="desc-full"><summary>Pełny opis po angielsku</summary><div class="desc-en">' + escapeHtml(spell.descEn).replace(/\n+/g, '<br><br>') + '</div></details>'
+          : '<div class="desc-en">' + spell.descEn + '</div>'}
       </div>
       <div class="grimoire-modal-actions" style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;">
         <button class="btn primary" id="btnGrimoireCast" style="flex:1;min-width:140px;">⚔️ Rzuć czar w walce</button>
@@ -345,9 +352,14 @@ function showGrimoireSpellArea(spell) {
 
   if (typeof setSpellFromData === 'function') {
     setSpellFromData({
+      name_pl: spell.namePl,
+      name_en: spell.nameEn,
+      level: spell.levelNum,
+      school: spell.school,
       desc_pl: spell.descPl,
       desc_en: spell.descEn,
-      range: spell.rangeArea
+      range: spell.rangeArea,
+      area: spell.area
     });
   }
   if (typeof showToast === 'function') {

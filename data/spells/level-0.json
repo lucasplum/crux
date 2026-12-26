@@ -37,7 +37,8 @@
    "Czarodziej",
    "Czarownik",
    "Mag",
-   "Bard"
+   "Bard",
+   "Zaklinacz"
   ],
   "source": "Własne (spoza podręczników)"
  },
@@ -56,10 +57,11 @@
   "desc_pl": "Małe efekty: zapalasz świecę, czyścisz przedmiot, tworzysz drobny przedmiot, zmieniasz smak jedzenia.",
   "desc_en": "Minor effects: light a candle, clean an object, create a trinket, flavor food.",
   "classes": [
-   "Czarodziej",
+   "Bard",
+   "Zaklinacz",
    "Czarownik",
-   "Mag",
-   "Bard"
+   "Czarodziej",
+   "Mag"
   ],
   "source": "PHB"
  },
@@ -81,7 +83,8 @@
    "Czarodziej",
    "Czarownik",
    "Mag",
-   "Bard"
+   "Bard",
+   "Zaklinacz"
   ],
   "source": "SCAG"
  },
@@ -103,7 +106,8 @@
    "Kapłan",
    "Czarodziej",
    "Czarownik",
-   "Mag"
+   "Mag",
+   "Zaklinacz"
   ],
   "source": "XGtE"
  },
@@ -124,7 +128,8 @@
   "classes": [
    "Czarodziej",
    "Czarownik",
-   "Mag"
+   "Mag",
+   "Zaklinacz"
   ],
   "source": "Własne (spoza podręczników)"
  },
@@ -184,7 +189,8 @@
   "classes": [
    "Czarodziej",
    "Czarownik",
-   "Mag"
+   "Mag",
+   "Zaklinacz"
   ],
   "source": "SCAG"
  },
@@ -223,10 +229,11 @@
   "desc_pl": "Tworzysz widmową rękę. Może przenosić do 10 funtów, otwierać drzwi, manipulować obiektami. Nie może atakować.",
   "desc_en": "You create a spectral hand. Can carry up to 10 pounds, open doors, manipulate objects. Cannot attack.",
   "classes": [
-   "Czarodziej",
+   "Bard",
+   "Zaklinacz",
    "Czarownik",
-   "Mag",
-   "Bard"
+   "Czarodziej",
+   "Mag"
   ],
   "source": "PHB"
  },
@@ -265,10 +272,11 @@
   "desc_pl": "Tworzysz dźwięk lub obraz przedmiotu w kostce 5 ft. Badanie (Inteligencja) może odkryć iluzję.",
   "desc_en": "You create a sound or image of an object within a 5-ft cube. Investigation check reveals it.",
   "classes": [
-   "Czarodziej",
+   "Bard",
+   "Zaklinacz",
    "Czarownik",
-   "Mag",
-   "Bard"
+   "Czarodziej",
+   "Mag"
   ],
   "source": "PHB"
  },
@@ -287,8 +295,9 @@
   "desc_pl": "Rzut na trafienie czarem dystansowym. 1k8 obrażeń nekrotycznych. Cel nie może odzyskać HP do końca twojej następnej tury.",
   "desc_en": "Ranged spell attack. 1d8 necrotic damage. Target cannot regain HP until the end of your next turn.",
   "classes": [
-   "Czarodziej",
+   "Zaklinacz",
    "Czarownik",
+   "Czarodziej",
    "Mag"
   ],
   "source": "PHB"
@@ -330,7 +339,8 @@
    "Czarodziej",
    "Czarownik",
    "Mag",
-   "Bard"
+   "Bard",
+   "Zaklinacz"
   ],
   "source": "SCAG"
  },
@@ -352,7 +362,8 @@
    "Czarodziej",
    "Czarownik",
    "Mag",
-   "Bard"
+   "Bard",
+   "Zaklinacz"
   ],
   "source": "PHB"
  },
@@ -371,8 +382,8 @@
   "desc_pl": "Rzut na trafienie czarem dystansowym. 1k10 obrażeń ogniowych. Obrażenia rosną na wyższych poziomach (5: 2k10, 11: 3k10, 17: 4k10).",
   "desc_en": "Ranged spell attack. 1d10 fire damage. Damage increases at higher levels (5: 2d10, 11: 3d10, 17: 4d10).",
   "classes": [
+   "Zaklinacz",
    "Czarodziej",
-   "Czarownik",
    "Mag"
   ],
   "source": "PHB"
@@ -415,7 +426,8 @@
    "Czarodziej",
    "Czarownik",
    "Mag",
-   "Bard"
+   "Bard",
+   "Zaklinacz"
   ],
   "source": "PHB"
  },
@@ -436,7 +448,8 @@
   "classes": [
    "Czarodziej",
    "Czarownik",
-   "Mag"
+   "Mag",
+   "Zaklinacz"
   ],
   "source": "SCAG"
  },
@@ -457,7 +470,8 @@
   "classes": [
    "Czarodziej",
    "Czarownik",
-   "Mag"
+   "Mag",
+   "Zaklinacz"
   ],
   "source": "TCoE"
  },
@@ -498,7 +512,8 @@
    "Czarodziej",
    "Czarownik",
    "Mag",
-   "Druid"
+   "Druid",
+   "Zaklinacz"
   ],
   "source": "XGtE"
  },
@@ -536,11 +551,11 @@
   "desc_pl": "Dotykasz przedmiotu. Emituje jasne światło 20 ft i słabe 20 ft. Wybierasz kolor.",
   "desc_en": "You touch an object. It sheds bright light 20 ft and dim light 20 ft. Choose color.",
   "classes": [
-   "Czarodziej",
-   "Czarownik",
-   "Mag",
+   "Bard",
    "Kapłan",
-   "Bard"
+   "Zaklinacz",
+   "Czarodziej",
+   "Mag"
   ],
   "source": "PHB"
  },
@@ -559,10 +574,11 @@
   "desc_pl": "Chmura trucizny. Cel wykonuje rzut obronny na Kondycję. 1k12 obrażeń trucizną.",
   "desc_en": "A cloud of poison. Target makes Constitution save. 1d12 poison damage.",
   "classes": [
-   "Czarodziej",
+   "Druid",
+   "Zaklinacz",
    "Czarownik",
-   "Mag",
-   "Druid"
+   "Czarodziej",
+   "Mag"
   ],
   "source": "PHB"
  },
@@ -600,10 +616,10 @@
   "desc_pl": "Szeptem przekazujesz wiadomość do celu. Cel może odpowiedzieć. Tylko cel słyszy.",
   "desc_en": "You whisper a message to a target. Target can reply. Only target hears.",
   "classes": [
+   "Bard",
+   "Zaklinacz",
    "Czarodziej",
-   "Czarownik",
-   "Mag",
-   "Bard"
+   "Mag"
   ],
   "source": "PHB"
  },
@@ -625,7 +641,8 @@
    "Czarodziej",
    "Czarownik",
    "Mag",
-   "Druid"
+   "Druid",
+   "Zaklinacz"
   ],
   "source": "XGtE"
  },
@@ -667,7 +684,8 @@
    "Czarodziej",
    "Czarownik",
    "Mag",
-   "Druid"
+   "Druid",
+   "Zaklinacz"
   ],
   "source": "XGtE"
  },
@@ -689,5 +707,240 @@
    "Łotrzyk"
   ],
   "source": "Własne (spoza podręczników)"
+ },
+ {
+  "name_pl": "Taniec Świateł",
+  "name_en": "Dancing Lights",
+  "level": 0,
+  "school": "wywoływanie",
+  "school_en": "Evocation",
+  "casting": "1 akcja",
+  "casting_en": "1 action",
+  "range": "120 ft",
+  "components": "V, S",
+  "duration": "1 minuta (koncentracja)",
+  "duration_en": "1 minute (concentration)",
+  "desc_pl": "Tworzysz do czterech świateł. Możesz nimi poruszać. Światła mogą przybrać formę humanoidalną.",
+  "desc_en": "You create up to four lights. You can move them. Lights can take a humanoid form.",
+  "classes": [
+   "Bard",
+   "Zaklinacz",
+   "Czarodziej",
+   "Mag"
+  ],
+  "source": "PHB"
+ },
+ {
+  "name_pl": "Kwasowy Rozprysk",
+  "name_en": "Acid Splash",
+  "level": 0,
+  "school": "przywoływanie",
+  "school_en": "Conjuration",
+  "casting": "1 akcja",
+  "casting_en": "1 action",
+  "range": "60 ft",
+  "components": "V, S",
+  "duration": "Błyskawiczny",
+  "duration_en": "Instantaneous",
+  "desc_pl": "Ciskasz bańką kwasu w jedno stworzenie albo w dwa stojące do 5 ft od siebie. Rzut obronny na Zręczność albo 1k6 obrażeń od kwasu. Obrażenia rosną na 5. (2k6), 11. (3k6) i 17. poziomie (4k6).",
+  "desc_en": "You hurl a bubble of acid. Choose one creature within range, or choose two creatures within range that are within 5 feet of each other. A target must succeed on a dexterity saving throw or take 1d6 acid damage.\nThis spell's damage increases by 1d6 when you reach 5th level (2d6), 11th level (3d6), and 17th level (4d6).",
+  "classes": [
+   "Zaklinacz",
+   "Czarodziej",
+   "Mag"
+  ],
+  "source": "SRD 5.1",
+  "check": "Rzut obronny: Zręczność",
+  "damage": "kwas",
+  "area": null
+ },
+ {
+  "name_pl": "Mistyczny Podmuch",
+  "name_en": "Eldritch Blast",
+  "level": 0,
+  "school": "wywoływanie",
+  "school_en": "Evocation",
+  "casting": "1 akcja",
+  "casting_en": "1 action",
+  "range": "120 ft",
+  "components": "V, S",
+  "duration": "Błyskawiczny",
+  "duration_en": "Instantaneous",
+  "desc_pl": "Promień trzaskającej energii. Atak czarem dystansowy: 1k10 obrażeń od mocy. Na 5., 11. i 17. poziomie dochodzi kolejny promień (razem 2, 3 i 4). Każdy ma osobny atak i może mieć inny cel.",
+  "desc_en": "A beam of crackling energy streaks toward a creature within range. Make a ranged spell attack against the target. On a hit, the target takes 1d10 force damage. The spell creates more than one beam when you reach higher levels: two beams at 5th level, three beams at 11th level, and four beams at 17th level. You can direct the beams at the same target or at different ones. Make a separate attack roll for each beam.",
+  "classes": [
+   "Czarownik"
+  ],
+  "source": "SRD 5.1",
+  "check": "Atak czarem",
+  "damage": "moc",
+  "area": null
+ },
+ {
+  "name_pl": "Naprawa",
+  "name_en": "Mending",
+  "level": 0,
+  "school": "przemiany",
+  "school_en": "Transmutation",
+  "casting": "1 minuta",
+  "casting_en": "1 minute",
+  "range": "dotyk",
+  "components": "V, S, M",
+  "duration": "Błyskawiczny",
+  "duration_en": "Instantaneous",
+  "desc_pl": "Naprawiasz jedno pęknięcie lub rozdarcie w przedmiocie, nie większe niż 1 ft, na przykład zerwane ogniwo łańcucha albo dziurę w bukłaku. Nie przywraca magii zniszczonemu przedmiotowi.",
+  "desc_en": "This spell repairs a single break or tear in an object you touch, such as a broken key, a torn cloak, or a leaking wineskin. As long as the break or tear is no longer than 1 foot in any dimension, you mend it, leaving no trace of the former damage.\nThis spell can physically repair a magic item or construct, but the spell can't restore magic to such an object.",
+  "classes": [
+   "Bard",
+   "Kapłan",
+   "Druid",
+   "Zaklinacz",
+   "Czarodziej",
+   "Mag"
+  ],
+  "source": "SRD 5.1",
+  "check": "—",
+  "damage": "—",
+  "area": null
+ },
+ {
+  "name_pl": "Promień Mrozu",
+  "name_en": "Ray of Frost",
+  "level": 0,
+  "school": "wywoływanie",
+  "school_en": "Evocation",
+  "casting": "1 akcja",
+  "casting_en": "1 action",
+  "range": "60 ft",
+  "components": "V, S",
+  "duration": "Błyskawiczny",
+  "duration_en": "Instantaneous",
+  "desc_pl": "Atak czarem dystansowy: 1k8 obrażeń od zimna, a prędkość celu spada o 10 ft do początku twojej następnej tury. Obrażenia rosną na 5. (2k8), 11. (3k8) i 17. poziomie (4k8).",
+  "desc_en": "A frigid beam of blue-white light streaks toward a creature within range. Make a ranged spell attack against the target. On a hit, it takes 1d8 cold damage, and its speed is reduced by 10 feet until the start of your next turn.\nThe spell's damage increases by 1d8 when you reach 5th level (2d8), 11th level (3d8), and 17th level (4d8).",
+  "classes": [
+   "Zaklinacz",
+   "Czarodziej",
+   "Mag"
+  ],
+  "source": "SRD 5.1",
+  "check": "Atak czarem",
+  "damage": "zimno",
+  "area": null
+ },
+ {
+  "name_pl": "Święty Ogień",
+  "name_en": "Sacred Flame",
+  "level": 0,
+  "school": "wywoływanie",
+  "school_en": "Evocation",
+  "casting": "1 akcja",
+  "casting_en": "1 action",
+  "range": "60 ft",
+  "components": "V, S",
+  "duration": "Błyskawiczny",
+  "duration_en": "Instantaneous",
+  "desc_pl": "Na cel spływa blask podobny do płomienia. Rzut obronny na Zręczność albo 1k8 obrażeń promienistych. Osłona nie daje celowi premii do tego rzutu. Obrażenia rosną na 5. (2k8), 11. (3k8) i 17. poziomie (4k8).",
+  "desc_en": "Flame-like radiance descends on a creature that you can see within range. The target must succeed on a dexterity saving throw or take 1d8 radiant damage. The target gains no benefit from cover for this saving throw.\nThe spell's damage increases by 1d8 when you reach 5th level (2d8), 11th level (3d8), and 17th level (4d8).",
+  "classes": [
+   "Kapłan"
+  ],
+  "source": "SRD 5.1",
+  "check": "Rzut obronny: Zręczność",
+  "damage": "promieniste",
+  "area": null
+ },
+ {
+  "name_pl": "Zaklęta Pałka",
+  "name_en": "Shillelagh",
+  "level": 0,
+  "school": "przemiany",
+  "school_en": "Transmutation",
+  "casting": "1 akcja bonusowa",
+  "casting_en": "1 bonus action",
+  "range": "dotyk",
+  "components": "V, S, M",
+  "duration": "1 minuta",
+  "duration_en": "1 minute",
+  "desc_pl": "Trzymana przez ciebie pałka lub kostur nabiera mocy natury. Atakujesz i zadajesz nią obrażenia, używając cechy czarowania zamiast Siły, a jej kość obrażeń to k8. Broń staje się magiczna. Czar kończy się, gdy rzucisz go ponownie albo wypuścisz broń.",
+  "desc_en": "The wood of a club or a quarterstaff you are holding is imbued with nature's power. For the duration, you can use your spellcasting ability instead of Strength for the attack and damage rolls of melee attacks using that weapon, and the weapon's damage die becomes a d8. The weapon also becomes magical, if it isn't already. The spell ends if you cast it again or if you let go of the weapon.",
+  "classes": [
+   "Druid"
+  ],
+  "source": "SRD 5.1",
+  "check": "—",
+  "damage": "—",
+  "area": null
+ },
+ {
+  "name_pl": "Porażający Chwyt",
+  "name_en": "Shocking Grasp",
+  "level": 0,
+  "school": "wywoływanie",
+  "school_en": "Evocation",
+  "casting": "1 akcja",
+  "casting_en": "1 action",
+  "range": "dotyk",
+  "components": "V, S",
+  "duration": "Błyskawiczny",
+  "duration_en": "Instantaneous",
+  "desc_pl": "Atak czarem w zwarciu, z ułatwieniem, jeśli cel nosi metalowy pancerz: 1k8 obrażeń od elektryczności i cel nie może używać reakcji do początku swojej następnej tury. Obrażenia rosną na 5. (2k8), 11. (3k8) i 17. poziomie (4k8).",
+  "desc_en": "Lightning springs from your hand to deliver a shock to a creature you try to touch. Make a melee spell attack against the target. You have advantage on the attack roll if the target is wearing armor made of metal. On a hit, the target takes 1d8 lightning damage, and it can't take reactions until the start of its next turn.\nThe spell's damage increases by 1d8 when you reach 5th level (2d8), 11th level (3d8), and 17th level (4d8).",
+  "classes": [
+   "Zaklinacz",
+   "Czarodziej",
+   "Mag"
+  ],
+  "source": "SRD 5.1",
+  "check": "Atak czarem (zwarcie)",
+  "damage": "elektryczność",
+  "area": null
+ },
+ {
+  "name_pl": "Pewny Cios",
+  "name_en": "True Strike",
+  "level": 0,
+  "school": "wieszczenie",
+  "school_en": "Divination",
+  "casting": "1 akcja",
+  "casting_en": "1 action",
+  "range": "30 ft",
+  "components": "S",
+  "duration": "1 runda (koncentracja)",
+  "duration_en": "1 round (concentration)",
+  "desc_pl": "Wskazujesz cel i poznajesz jego obronę. W swojej następnej turze masz ułatwienie w pierwszym ataku przeciw niemu, o ile czar wciąż trwa.",
+  "desc_en": "You extend your hand and point a finger at a target in range. Your magic grants you a brief insight into the target's defenses. On your next turn, you gain advantage on your first attack roll against the target, provided that this spell hasn't ended.",
+  "classes": [
+   "Bard",
+   "Zaklinacz",
+   "Czarownik",
+   "Czarodziej",
+   "Mag"
+  ],
+  "source": "SRD 5.1",
+  "check": "—",
+  "damage": "—",
+  "area": null
+ },
+ {
+  "name_pl": "Zjadliwe Szyderstwo",
+  "name_en": "Vicious Mockery",
+  "level": 0,
+  "school": "uroki",
+  "school_en": "Enchantment",
+  "casting": "1 akcja",
+  "casting_en": "1 action",
+  "range": "60 ft",
+  "components": "V",
+  "duration": "Błyskawiczny",
+  "duration_en": "Instantaneous",
+  "desc_pl": "Obrzucasz cel obelgami przesyconymi magią. Jeśli cię słyszy: rzut obronny na Mądrość albo 1k4 obrażeń psychicznych i utrudnienie w następnym ataku przed końcem jego następnej tury. Obrażenia rosną na 5. (2k4), 11. (3k4) i 17. poziomie (4k4).",
+  "desc_en": "You unleash a string of insults laced with subtle enchantments at a creature you can see within range. If the target can hear you (though it need not understand you), it must succeed on a wisdom saving throw or take 1d4 psychic damage and have disadvantage on the next attack roll it makes before the end of its next turn.\nThis spell's damage increases by 1d4 when you reach 5th level (2d4), 11th level (3d4), and 17th level (4d4).",
+  "classes": [
+   "Bard"
+  ],
+  "source": "SRD 5.1",
+  "check": "Rzut obronny: Mądrość",
+  "damage": "psychiczne",
+  "area": null
  }
 ]

@@ -17,7 +17,8 @@
    "Czarodziej",
    "Czarownik",
    "Mag",
-   "Druid"
+   "Druid",
+   "Zaklinacz"
   ],
   "source": "Własne (spoza podręczników)"
  },
@@ -39,7 +40,8 @@
    "Kapłan",
    "Czarodziej",
    "Czarownik",
-   "Mag"
+   "Mag",
+   "Zaklinacz"
   ],
   "source": "Własne (spoza podręczników)"
  },
@@ -47,8 +49,8 @@
   "name_pl": "Mocna Ściana",
   "name_en": "Wall of Force",
   "level": 5,
-  "school": "odpychanie",
-  "school_en": "Abjuration",
+  "school": "wywoływanie",
+  "school_en": "Evocation",
   "casting": "1 akcja",
   "casting_en": "1 action",
   "range": "120 ft",
@@ -59,7 +61,6 @@
   "desc_en": "You create a wall of force 10 ft x 10 ft. Impermeable, immune to damage. Lasts 10 minutes.",
   "classes": [
    "Czarodziej",
-   "Czarownik",
    "Mag"
   ],
   "source": "PHB"
@@ -79,9 +80,9 @@
   "desc_pl": "Do 6 celów w zasięgu odzyskuje 3k8 + mod. rzucającego HP. Wyższe poziomy +1k8/poziom.",
   "desc_en": "Up to 6 targets within range regain 3d8 + spellcasting mod HP. Higher levels +1d8/level.",
   "classes": [
+   "Bard",
    "Kapłan",
-   "Druid",
-   "Bard"
+   "Druid"
   ],
   "source": "PHB"
  },
@@ -100,9 +101,9 @@
   "desc_pl": "Leczy wyczerpanie, efekty obniżające atrybuty, klątwy, petryfikację, wszelkie choroby.",
   "desc_en": "Cures exhaustion, ability score reduction, curses, petrification, any disease.",
   "classes": [
+   "Bard",
    "Kapłan",
-   "Druid",
-   "Bard"
+   "Druid"
   ],
   "source": "PHB"
  },
@@ -143,7 +144,8 @@
    "Bard",
    "Czarodziej",
    "Czarownik",
-   "Mag"
+   "Mag",
+   "Zaklinacz"
   ],
   "source": "Własne (spoza podręczników)"
  },
@@ -162,10 +164,9 @@
   "desc_pl": "Stożek zimna 60 ft. 8k6 obrażeń zimnych. Rzut obronny na Kondycję. Wyższe poziomy +1k6/poziom.",
   "desc_en": "A cone of cold 60 ft. 8d6 cold damage. Constitution save. Higher levels +1d6/level.",
   "classes": [
+   "Zaklinacz",
    "Czarodziej",
-   "Czarownik",
-   "Mag",
-   "Druid"
+   "Mag"
   ],
   "source": "PHB"
  },
@@ -173,8 +174,8 @@
   "name_pl": "Ściana Kamienia",
   "name_en": "Wall of Stone",
   "level": 5,
-  "school": "przywoływanie",
-  "school_en": "Conjuration",
+  "school": "wywoływanie",
+  "school_en": "Evocation",
   "casting": "1 akcja",
   "casting_en": "1 action",
   "range": "120 ft",
@@ -184,10 +185,10 @@
   "desc_pl": "Tworzysz ścianę z kamienia 10 ft x 10 ft x 0.5 ft. Możesz łączyć segmenty. Kamień ma 15 AC i 30 HP na segment.",
   "desc_en": "You create a stone wall 10 ft x 10 ft x 0.5 ft. You can combine segments. Stone has 15 AC and 30 HP per segment.",
   "classes": [
+   "Druid",
+   "Zaklinacz",
    "Czarodziej",
-   "Czarownik",
-   "Mag",
-   "Druid"
+   "Mag"
   ],
   "source": "PHB"
  },
@@ -206,9 +207,777 @@
   "desc_pl": "Przywraca do życia stworzenie zmarłe w ciągu 10 dni. 1 HP, kary -4 do testów ataków, obron i umiejętności. Kary znikają po 4 długich odpoczynkach.",
   "desc_en": "Returns to life a creature dead within 10 days. 1 HP, -4 penalty to attack rolls, saves, ability checks. Penalty fades after 4 long rests.",
   "classes": [
+   "Bard",
    "Kapłan",
-   "Bard"
+   "Paladyn"
   ],
   "source": "PHB"
+ },
+ {
+  "name_pl": "Ożywienie Przedmiotów",
+  "name_en": "Animate Objects",
+  "level": 5,
+  "school": "przemiany",
+  "school_en": "Transmutation",
+  "casting": "1 akcja",
+  "casting_en": "1 action",
+  "range": "120 ft",
+  "components": "V, S",
+  "duration": "1 minuta (koncentracja)",
+  "duration_en": "1 minute (concentration)",
+  "desc_pl": "Ożywiasz do dziesięciu niemagicznych przedmiotów. Średni liczy się za dwa, Duży za cztery, Ogromny za osiem. Akcją dodatkową wydajesz im rozkazy do 500 ft. Statystyki zależą od rozmiaru, np. Maleńki ma KP 18, 20 PW i atak +8 za 1k4+4. Wyższe kręgi: +2 przedmioty za krąg.",
+  "desc_en": "Objects come to life at your command. Choose up to ten nonmagical objects within range that are not being worn or carried. Medium targets count as two objects, Large targets count as four objects, Huge targets count as eight objects. You can't animate any object larger than Huge. Each target animates and becomes a creature under your control until the spell ends or until reduced to 0 hit points.\nAs a bonus action, you can mentally command any creature you made with this spell if the creature is within 500 feet of you (if you control multiple creatures, you can command any or all of them at the same time, issuing the same command to each one). You decide what action the creature will take and where it will move during its next turn, or you can issue a general command, such as to guard a particular chamber or corridor. If you issue no commands, the creature only defends itself against hostile creatures. Once given an order, the creature continues to follow it until its task is complete.\nAnimated Object Statistics\nSize — HP — AC — Attack — Str — Dex\nTiny — 20 — 18 — +8 to hit, 1d4 + 4 damage — 4 — 18\nSmall — 25 — 16 — +6 to hit, 1d8 + 2 damage — 6 — 14\nMedium — 40 — 13 — +5 to hit, 2d6 + 1 damage — 10 — 12\nLarge — 50 — 10 — +6 to hit, 2d10 + 2 damage — 14 — 10\nHuge — 80 — 10 — +8 to hit, 2d12 + 4 damage — 18 — 6\nAn animated object is a construct with AC, hit points, attacks, Strength, and Dexterity determined by its size. Its Constitution is 10 and its Intelligence and Wisdom are 3, and its Charisma is 1. Its speed is 30 feet; if the object lacks legs or other appendages it can use for locomotion, it instead has a flying speed of 30 feet and can hover. If the object is securely attached to a surface or a larger object, such as a chain bolted to a wall, its speed is 0. It has blindsight with a radius of 30 feet and is blind beyond that distance. When the animated object drops to 0 hit points, it reverts to its original object form, and any remaining damage carries over to its original object form.\nIf you command an object to attack, it can make a single melee attack against a creature within 5 feet of it. It makes a slam attack with an attack bonus and bludgeoning damage determined by its size. The GM might rule that a specific object inflicts slashing or piercing damage based on its form.\nAt Higher Levels. If you cast this spell using a spell slot of 6th level or higher, you can animate two additional objects for each slot level above 5th.",
+  "classes": [
+   "Bard",
+   "Zaklinacz",
+   "Czarodziej",
+   "Mag"
+  ],
+  "source": "SRD 5.1",
+  "check": "—",
+  "damage": "—",
+  "area": null
+ },
+ {
+  "name_pl": "Bariera Życia",
+  "name_en": "Antilife Shell",
+  "level": 5,
+  "school": "odpychanie",
+  "school_en": "Abjuration",
+  "casting": "1 akcja",
+  "casting_en": "1 action",
+  "range": "osobisty",
+  "components": "V, S",
+  "duration": "1 godzina (koncentracja)",
+  "duration_en": "1 hour (concentration)",
+  "desc_pl": "Wokół ciebie powstaje bariera o promieniu 10 ft, która porusza się z tobą. Nie przejdą przez nią stworzenia inne niż nieumarli i konstrukty, ale mogą atakować bronią dosięgającą, pociskami i czarami. Kończy się, gdy ruchem przepchniesz przez nią stworzenie.",
+  "desc_en": "A shimmering barrier extends out from you in a 10-foot radius and moves with you, remaining centered on you and hedging out creatures other than undead and constructs. The barrier lasts for the duration.\nThe barrier prevents an affected creature from passing or reaching through. An affected creature can cast spells or make attacks with ranged or reach weapons through the barrier.\nIf you move so that an affected creature is forced to pass through the barrier, the spell ends.",
+  "classes": [
+   "Druid"
+  ],
+  "source": "SRD 5.1",
+  "check": "—",
+  "damage": "—",
+  "area": {
+   "shape": "sphere",
+   "size": 10
+  }
+ },
+ {
+  "name_pl": "Tajemna Dłoń",
+  "name_en": "Arcane Hand",
+  "level": 5,
+  "school": "wywoływanie",
+  "school_en": "Evocation",
+  "casting": "1 akcja",
+  "casting_en": "1 action",
+  "range": "120 ft",
+  "components": "V, S, M",
+  "duration": "1 minuta (koncentracja)",
+  "duration_en": "1 minute (concentration)",
+  "desc_pl": "Tworzysz Dużą dłoń z mocy (KP 20, PW równe twojemu maksimum, Siła 26). Akcją dodatkową przesuwasz ją o 60 ft i wybierasz: pięść (atak czarem, 4k8 obrażeń od mocy), pchnięcie, chwyt i zgniatanie (2k6 + modyfikator obrażeń obuchowych) albo osłona połowiczna. Wyższe kręgi: pięść +2k8, zgniatanie +2k6 za krąg.",
+  "desc_en": "You create a Large hand of shimmering, translucent force in an unoccupied space that you can see within range. The hand lasts for the spell's duration, and it moves at your command, mimicking the movements of your own hand.\nThe hand is an object that has AC 20 and hit points equal to your hit point maximum. If it drops to 0 hit points, the spell ends. It has a Strength of 26 (+8) and a Dexterity of 10 (+0). The hand doesn't fill its space.\nWhen you cast the spell and as a bonus action on your subsequent turns, you can move the hand up to 60 feet and then cause one of the following effects with it.\nClenched Fist. The hand strikes one creature or object within 5 feet of it. Make a melee spell attack for the hand using your game statistics. On a hit, the target takes 4d8 force damage.\nForceful Hand. The hand attempts to push a creature within 5 feet of it in a direction you choose. Make a check with the hand's Strength contested by the Strength (Athletics) check of the target. If the target is Medium or smaller, you have advantage on the check. If you succeed, the hand pushes the target up to 5 feet plus a number of feet equal to five times your spellcasting ability modifier. The hand moves with the target to remain within 5 feet of it.\nGrasping Hand. The hand attempts to grapple a Huge or smaller creature within 5 feet of it. You use the hand's Strength score to resolve the grapple. If the target is Medium or smaller, you have advantage on the check. While the hand is grappling the target, you can use a bonus action to have the hand crush it. When you do so, the target takes bludgeoning damage equal to 2d6 + your spellcasting ability modifier.\nInterposing Hand. The hand interposes itself between you and a creature you choose until you give the hand a different command. The hand moves to stay between you and the target, providing you with half cover against the target. The target can't move through the hand's space if its Strength score is less than or equal to the hand's Strength score. If its Strength score is higher than the hand's Strength score, the target can move toward you through the hand's space, but that space is difficult terrain for the target.\nAt Higher Levels. When you cast this spell using a spell slot of 6th level or higher, the damage from the clenched fist option increases by 2d8 and the damage from the grasping hand increases by 2d6 for each slot level above 5th.",
+  "classes": [
+   "Czarodziej",
+   "Mag"
+  ],
+  "source": "SRD 5.1",
+  "check": "—",
+  "damage": "—",
+  "area": null
+ },
+ {
+  "name_pl": "Przebudzenie",
+  "name_en": "Awaken",
+  "level": 5,
+  "school": "przemiany",
+  "school_en": "Transmutation",
+  "casting": "8 godzin",
+  "casting_en": "8 hours",
+  "range": "dotyk",
+  "components": "V, S, M",
+  "duration": "Błyskawiczny",
+  "duration_en": "Instantaneous",
+  "desc_pl": "Bestia lub roślina o Inteligencji najwyżej 3 zyskuje Inteligencję 10 i zna jeden twój język, a roślina może się poruszać. Jest zauroczona przez 30 dni albo do chwili, gdy ją skrzywdzicie. Wymaga agatu za 1000 sz, który się zużywa.",
+  "desc_en": "After spending the casting time tracing magical pathways within a precious gemstone, you touch a Huge or smaller beast or plant. The target must have either no Intelligence score or an Intelligence of 3 or less. The target gains an Intelligence of 10. The target also gains the ability to speak one language you know. If the target is a plant, it gains the ability to move its limbs, roots, vines, creepers, and so forth, and it gains senses similar to a human's. Your GM chooses statistics appropriate for the awakened plant, such as the statistics for the awakened shrub or the awakened tree.\nThe awakened beast or plant is charmed by you for 30 days or until you or your companions do anything harmful to it. When the charmed condition ends, the awakened creature chooses whether to remain friendly to you, based on how you treated it while it was charmed.",
+  "classes": [
+   "Bard",
+   "Druid"
+  ],
+  "source": "SRD 5.1",
+  "check": "—",
+  "damage": "—",
+  "area": null
+ },
+ {
+  "name_pl": "Zabójcza Chmura",
+  "name_en": "Cloudkill",
+  "level": 5,
+  "school": "przywoływanie",
+  "school_en": "Conjuration",
+  "casting": "1 akcja",
+  "casting_en": "1 action",
+  "range": "120 ft",
+  "components": "V, S",
+  "duration": "10 min (koncentracja)",
+  "duration_en": "10 minutes (concentration)",
+  "desc_pl": "Kula trującej mgły o promieniu 20 ft całkowicie przesłania obszar. Kto wejdzie pierwszy raz w turze lub zacznie tam turę: rzut obronny na Kondycję, 5k8 obrażeń od trucizny albo połowa. Na początku twojej tury oddala się od ciebie o 10 ft i spływa w dół. Wyższe kręgi: +1k8 za krąg.",
+  "desc_en": "You create a 20-foot-radius sphere of poisonous, yellow-green fog centered on a point you choose within range. The fog spreads around corners. It lasts for the duration or until strong wind disperses the fog, ending the spell. Its area is heavily obscured.\nWhen a creature enters the spell's area for the first time on a turn or starts its turn there, that creature must make a constitution saving throw. The creature takes 5d8 poison damage on a failed save, or half as much damage on a successful one. Creatures are affected even if they hold their breath or don't need to breathe.\nThe fog moves 10 feet away from you at the start of each of your turns, rolling along the surface of the ground. The vapors, being heavier than air, sink to the lowest level of the land, even pouring down openings.\nAt Higher Levels. When you cast this spell using a spell slot of 6th level or higher, the damage increases by 1d8 for each slot level above 5th.",
+  "classes": [
+   "Zaklinacz",
+   "Czarodziej",
+   "Mag"
+  ],
+  "source": "SRD 5.1",
+  "check": "Rzut obronny: Kondycja",
+  "damage": "trucizna",
+  "area": {
+   "shape": "sphere",
+   "size": 20
+  }
+ },
+ {
+  "name_pl": "Rozmowa z Bóstwem",
+  "name_en": "Commune",
+  "level": 5,
+  "school": "wieszczenie",
+  "school_en": "Divination",
+  "casting": "1 minuta",
+  "casting_en": "1 minute",
+  "range": "osobisty",
+  "components": "V, S, M",
+  "duration": "1 minuta",
+  "duration_en": "1 minute",
+  "desc_pl": "Zadajesz bóstwu lub jego posłańcowi do trzech pytań, na które odpowiada „tak” lub „nie” (albo „nie wiadomo”). Każde kolejne rzucenie przed długim odpoczynkiem ma narastającą szansę 25% na brak odpowiedzi.",
+  "desc_en": "You contact your deity or a divine proxy and ask up to three questions that can be answered with a yes or no. You must ask your questions before the spell ends. You receive a correct answer for each question.\nDivine beings aren't necessarily omniscient, so you might receive \"unclear\" as an answer if a question pertains to information that lies beyond the deity's knowledge. In a case where a one-word answer could be misleading or contrary to the deity's interests, the GM might offer a short phrase as an answer instead.\nIf you cast the spell two or more times before finishing your next long rest, there is a cumulative 25 percent chance for each casting after the first that you get no answer. The GM makes this roll in secret.",
+  "classes": [
+   "Kapłan"
+  ],
+  "source": "SRD 5.1",
+  "ritual": true,
+  "check": "—",
+  "damage": "—",
+  "area": null
+ },
+ {
+  "name_pl": "Rozmowa z Naturą",
+  "name_en": "Commune With Nature",
+  "level": 5,
+  "school": "wieszczenie",
+  "school_en": "Divination",
+  "casting": "1 minuta",
+  "casting_en": "1 minute",
+  "range": "osobisty",
+  "components": "V, S",
+  "duration": "Błyskawiczny",
+  "duration_en": "Instantaneous",
+  "desc_pl": "Poznajesz do trzech faktów o okolicy: ukształtowanie i wody, rośliny, minerały i zwierzęta, potężne istoty, wpływ innych planów albo budowle. Zasięg to 3 mile na powierzchni i 300 ft pod ziemią. Nie działa w miastach i lochach.",
+  "desc_en": "You briefly become one with nature and gain knowledge of the surrounding territory. In the outdoors, the spell gives you knowledge of the land within 3 miles of you. In caves and other natural underground settings, the radius is limited to 300 feet. The spell doesn't function where nature has been replaced by construction, such as in dungeons and towns.\nYou instantly gain knowledge of up to three facts of your choice about any of the following subjects as they relate to the area:\n- terrain and bodies of water\n- prevalent plants, minerals, animals, or peoples\n- powerful celestials, fey, fiends, elementals, or undead\n- influence from other planes of existence\n- buildings\nFor example, you could determine the location of powerful undead in the area, the location of major sources of safe drinking water, and the location of any nearby towns.",
+  "classes": [
+   "Druid",
+   "Łowca"
+  ],
+  "source": "SRD 5.1",
+  "ritual": true,
+  "check": "—",
+  "damage": "—",
+  "area": null
+ },
+ {
+  "name_pl": "Przywołanie Żywiołaka",
+  "name_en": "Conjure Elemental",
+  "level": 5,
+  "school": "przywoływanie",
+  "school_en": "Conjuration",
+  "casting": "1 minuta",
+  "casting_en": "1 minute",
+  "range": "90 ft",
+  "components": "V, S, M",
+  "duration": "1 godzina (koncentracja)",
+  "duration_en": "1 hour (concentration)",
+  "desc_pl": "Z żywiołu w sześcianie 10 ft przywołujesz żywiołaka o CR 5 lub niższym, który słucha twoich poleceń. Jeśli stracisz koncentrację, nie znika, tylko staje się wrogi i odchodzi po godzinie. Wyższe kręgi: +1 do CR za krąg.",
+  "desc_en": "You call forth an elemental servant. Choose an area of air, earth, fire, or water that fills a 10-foot cube within range. An elemental of challenge rating 5 or lower appropriate to the area you chose appears in an unoccupied space within 10 feet of it. For example, a fire elemental emerges from a bonfire, and an earth elemental rises up from the ground. The elemental disappears when it drops to 0 hit points or when the spell ends.\nThe elemental is friendly to you and your companions for the duration. Roll initiative for the elemental, which has its own turns. It obeys any verbal commands that you issue to it (no action required by you). If you don't issue any commands to the elemental, it defends itself from hostile creatures but otherwise takes no actions.\nIf your concentration is broken, the elemental doesn't disappear. Instead, you lose control of the elemental, it becomes hostile toward you and your companions, and it might attack. An uncontrolled elemental can't be dismissed by you, and it disappears 1 hour after you summoned it.\nThe GM has the elemental's statistics.\nAt Higher Levels. When you cast this spell using a spell slot of 6th level or higher, the challenge rating increases by 1 for each slot level above 5th.",
+  "classes": [
+   "Druid",
+   "Czarodziej",
+   "Mag"
+  ],
+  "source": "SRD 5.1",
+  "check": "—",
+  "damage": "—",
+  "area": null
+ },
+ {
+  "name_pl": "Kontakt z Innym Planem",
+  "name_en": "Contact Other Plane",
+  "level": 5,
+  "school": "wieszczenie",
+  "school_en": "Divination",
+  "casting": "1 minuta",
+  "casting_en": "1 minute",
+  "range": "osobisty",
+  "components": "V",
+  "duration": "1 minuta",
+  "duration_en": "1 minute",
+  "desc_pl": "Łączysz się umysłem z istotą spoza świata. Wykonaj rzut obronny na Inteligencję o ST 15. Porażka: 6k6 obrażeń psychicznych i szaleństwo do długiego odpoczynku. Sukces: pięć pytań, na które MG odpowiada jednym słowem, np. „tak”, „nie”, „może”.",
+  "desc_en": "You mentally contact a demigod, the spirit of a long-dead sage, or some other mysterious entity from another plane. Contacting this extraplanar intelligence can strain or even break your mind. When you cast this spell, make a DC 15 intelligence saving throw. On a failure, you take 6d6 psychic damage and are insane until you finish a long rest. While insane, you can't take actions, can't understand what other creatures say, can't read, and speak only in gibberish. A greater restoration spell cast on you ends this effect.\nOn a successful save, you can ask the entity up to five questions. You must ask your questions before the spell ends. The GM answers each question with one word, such as \"yes,\" \"no,\" \"maybe,\" \"never,\" \"irrelevant,\" or \"unclear\" (if the entity doesn't know the answer to the question). If a one-word answer would be misleading, the GM might instead offer a short phrase as an answer.",
+  "classes": [
+   "Czarownik",
+   "Czarodziej",
+   "Mag"
+  ],
+  "source": "SRD 5.1",
+  "ritual": true,
+  "check": "Rzut obronny: Inteligencja",
+  "damage": "—",
+  "area": null
+ },
+ {
+  "name_pl": "Zaraza",
+  "name_en": "Contagion",
+  "level": 5,
+  "school": "nekromancja",
+  "school_en": "Necromancy",
+  "casting": "1 akcja",
+  "casting_en": "1 action",
+  "range": "dotyk",
+  "components": "V, S",
+  "duration": "7 dni",
+  "duration_en": "7 days",
+  "desc_pl": "Atak czarem w zwarciu. Trafiony zapada na wybraną chorobę, np. ślepą niemoc, gorączkę plugastwa lub śluzowatą zagładę. Na końcu każdej swojej tury wykonuje rzut obronny na Kondycję: trzy porażki utrwalają chorobę na 7 dni, a trzy sukcesy ją kończą.",
+  "desc_en": "Your touch inflicts disease. Make a melee spell attack against a creature within your reach. On a hit, you afflict the creature with a disease of your choice from any of the ones described below.\nAt the end of each of the target's turns, it must make a constitution saving throw. After failing three of these saving throws, the disease's effects last for the duration, and the creature stops making these saves. After succeeding on three of these saving throws, the creature recovers from the disease, and the spell ends.\nSince this spell induces a natural disease in its target, any effect that removes a disease or otherwise ameliorates a disease's effects apply to it.\nBlinding Sickness. Pain grips the creature's mind, and its eyes turn milky white. The creature has disadvantage on wisdom checks and wisdom saving throws and is blinded.\nFilth Fever. A raging fever sweeps through the creature's body. The creature has disadvantage on strength checks, strength saving throws, and attack rolls that use Strength.\nFlesh Rot. The creature's flesh decays. The creature has disadvantage on Charisma checks and vulnerability to all damage.\nMindfire. The creature's mind becomes feverish. The creature has disadvantage on intelligence checks and intelligence saving throws, and the creature behaves as if under the effects of the confusion spell during combat.\nSeizure. The creature is overcome with shaking. The creature has disadvantage on dexterity checks, dexterity saving throws, and attack rolls that use Dexterity.\nSlimy Doom. The creature begins to bleed uncontrollably. The creature has disadvantage on constitution checks and constitution saving throws. In addition, whenever the creature takes damage, it is stunned until the end of its next turn.",
+  "classes": [
+   "Kapłan",
+   "Druid"
+  ],
+  "source": "SRD 5.1",
+  "check": "Atak czarem (zwarcie) · Rzut obronny: Kondycja",
+  "damage": "—",
+  "area": null
+ },
+ {
+  "name_pl": "Kreacja",
+  "name_en": "Creation",
+  "level": 5,
+  "school": "iluzje",
+  "school_en": "Illusion",
+  "casting": "1 minuta",
+  "casting_en": "1 minute",
+  "range": "30 ft",
+  "components": "V, S, M",
+  "duration": "Specjalny",
+  "duration_en": "Special",
+  "desc_pl": "Z materii cienia tworzysz nieożywiony przedmiot roślinny lub mineralny w sześcianie do 5 ft. Trwałość zależy od materiału: roślinny 1 dzień, kamień 12 godzin, metale szlachetne 1 godzina, klejnoty 10 minut, adamantyt i mithral 1 minuta. Wyższe kręgi: +5 ft boku za krąg.",
+  "desc_en": "You pull wisps of shadow material from the Shadowfell to create a nonliving object of vegetable matter within range: soft goods, rope, wood, or something similar. You can also use this spell to create mineral objects such as stone, crystal, or metal. The object created must be no larger than a 5-foot cube, and the object must be of a form and material that you have seen before.\nThe duration depends on the object's material. If the object is composed of multiple materials, use the shortest duration.\nMaterial — Duration\nVegetable matter — 1 day\nStone or crystal — 12 hours\nPrecious metals — 1 hour\nGems — 10 minutes\nAdamantine or mithral — 1 minute\nUsing any material created by this spell as another spell's material component causes that spell to fail.\nAt Higher Levels. When you cast this spell using a spell slot of 6th level or higher, the cube increases by 5 feet for each slot level above 5th.",
+  "classes": [
+   "Zaklinacz",
+   "Czarodziej",
+   "Mag"
+  ],
+  "source": "SRD 5.1",
+  "check": "—",
+  "damage": "—",
+  "area": {
+   "shape": "cube",
+   "size": 5
+  }
+ },
+ {
+  "name_pl": "Odegnanie Dobra i Zła",
+  "name_en": "Dispel Evil and Good",
+  "level": 5,
+  "school": "odpychanie",
+  "school_en": "Abjuration",
+  "casting": "1 akcja",
+  "casting_en": "1 action",
+  "range": "osobisty",
+  "components": "V, S, M",
+  "duration": "1 minuta (koncentracja)",
+  "duration_en": "1 minute (concentration)",
+  "desc_pl": "Niebianie, żywiołaki, istoty baśniowe, czarty i nieumarli mają utrudnienie w atakach przeciw tobie. Akcją możesz zakończyć czar, aby dotykiem zdjąć z kogoś ich zauroczenie, strach lub opętanie albo trafieniem w zwarciu odesłać istotę na jej plan (rzut obronny na Charyzmę).",
+  "desc_en": "Shimmering energy surrounds and protects you from fey, undead, and creatures originating from beyond the Material Plane. For the duration, celestials, elementals, fey, fiends, and undead have disadvantage on attack rolls against you.\nYou can end the spell early by using either of the following special functions.\nBreak Enchantment. As your action, you touch a creature you can reach that is charmed, frightened, or possessed by a celestial, an elemental, a fey, a fiend, or an undead. The creature you touch is no longer charmed, frightened, or possessed by such creatures.\nDismissal. As your action, make a melee spell attack against a celestial, an elemental, a fey, a fiend, or an undead you can reach. On a hit, you attempt to drive the creature back to its home plane. The creature must succeed on a charisma saving throw or be sent back to its home plane (if it isn't there already). If they aren't on their home plane, undead are sent to the Shadowfell, and fey are sent to the Feywild.",
+  "classes": [
+   "Kapłan",
+   "Paladyn"
+  ],
+  "source": "SRD 5.1",
+  "check": "Rzut obronny: Charyzma",
+  "damage": "—",
+  "area": null
+ },
+ {
+  "name_pl": "Zdominowanie Osoby",
+  "name_en": "Dominate Person",
+  "level": 5,
+  "school": "uroki",
+  "school_en": "Enchantment",
+  "casting": "1 akcja",
+  "casting_en": "1 action",
+  "range": "60 ft",
+  "components": "V, S",
+  "duration": "1 minuta (koncentracja)",
+  "duration_en": "1 minute (concentration)",
+  "desc_pl": "Humanoid: rzut obronny na Mądrość (z ułatwieniem, jeśli walczycie) albo zauroczenie. Wydajesz mu polecenia telepatycznie, a akcją przejmujesz pełną kontrolę do końca następnej tury. Po każdych obrażeniach powtarza rzut. Wyższe kręgi: dłuższe trwanie, do 10 min (6.), 1 godz. (7.) i 8 godz. (8.+).",
+  "desc_en": "You attempt to beguile a humanoid that you can see within range. It must succeed on a wisdom saving throw or be charmed by you for the duration. If you or creatures that are friendly to you are fighting it, it has advantage on the saving throw.\nWhile the target is charmed, you have a telepathic link with it as long as the two of you are on the same plane of existence. You can use this telepathic link to issue commands to the creature while you are conscious (no action required), which it does its best to obey. You can specify a simple and general course of action, such as \"Attack that creature,\" \"Run over there,\" or \"Fetch that object.\" If the creature completes the order and doesn't receive further direction from you, it defends and preserves itself to the best of its ability.\nYou can use your action to take total and precise control of the target. Until the end of your next turn, the creature takes only the actions you choose, and doesn't do anything that you don't allow it to do. During this time you can also cause the creature to use a reaction, but this requires you to use your own reaction as well.\nEach time the target takes damage, it makes a new wisdom saving throw against the spell. If the saving throw succeeds, the spell ends.\nAt Higher Levels. When you cast this spell using a 6th-level spell slot, the duration is concentration, up to 10 minutes. When you use a 7th-level spell slot, the duration is concentration, up to 1 hour. When you use a spell slot of 8th level or higher, the duration is concentration, up to 8 hours.",
+  "classes": [
+   "Bard",
+   "Zaklinacz",
+   "Czarodziej",
+   "Mag"
+  ],
+  "source": "SRD 5.1",
+  "check": "Rzut obronny: Mądrość",
+  "damage": "—",
+  "area": null
+ },
+ {
+  "name_pl": "Sen",
+  "name_en": "Dream",
+  "level": 5,
+  "school": "iluzje",
+  "school_en": "Illusion",
+  "casting": "1 minuta",
+  "casting_en": "1 minute",
+  "range": "specjalny",
+  "components": "V, S, M",
+  "duration": "8 godzin",
+  "duration_en": "8 hours",
+  "desc_pl": "Kształtujesz sen znanego ci stworzenia na tym samym planie, ty lub wskazany posłaniec. Możecie rozmawiać, a sen zostanie zapamiętany. Posłaniec może stać się koszmarem: rzut obronny na Mądrość albo cel nic nie zyskuje z odpoczynku i otrzymuje 3k6 obrażeń psychicznych.",
+  "desc_en": "This spell shapes a creature's dreams. Choose a creature known to you as the target of this spell. The target must be on the same plane of existence as you. Creatures that don't sleep, such as elves, can't be contacted by this spell. You, or a willing creature you touch, enters a trance state, acting as a messenger.\nWhile in the trance, the messenger is aware of his or her surroundings, but can't take actions or move.\nIf the target is asleep, the messenger appears in the target's dreams and can converse with the target as long as it remains asleep, through the duration of the spell. The messenger can also shape the environment of the dream, creating landscapes, objects, and other images. The messenger can emerge from the trance at any time, ending the effect of the spell early. The target recalls the dream perfectly upon waking. If the target is awake when you cast the spell, the messenger knows it, and can either end the trance (and the spell) or wait for the target to fall asleep, at which point the messenger appears in the target's dreams.\nYou can make the messenger appear monstrous and terrifying to the target. If you do, the messenger can deliver a message of no more than ten words and then the target must make a wisdom saving throw. On a failed save, echoes of the phantasmal monstrosity spawn a nightmare that lasts the duration of the target's sleep and prevents the target from gaining any benefit from that rest. In addition, when the target wakes up, it takes 3d6 psychic damage.\nIf you have a body part, lock of hair, clipping from a nail, or similar portion of the target's body, the target makes its saving throw with disadvantage.",
+  "classes": [
+   "Bard",
+   "Czarownik",
+   "Czarodziej",
+   "Mag"
+  ],
+  "source": "SRD 5.1",
+  "check": "Rzut obronny: Mądrość",
+  "damage": "psychiczne",
+  "area": null
+ },
+ {
+  "name_pl": "Słup Ognia",
+  "name_en": "Flame Strike",
+  "level": 5,
+  "school": "wywoływanie",
+  "school_en": "Evocation",
+  "casting": "1 akcja",
+  "casting_en": "1 action",
+  "range": "60 ft",
+  "components": "V, S, M",
+  "duration": "Błyskawiczny",
+  "duration_en": "Instantaneous",
+  "desc_pl": "Z nieba spada boski ogień w walcu o promieniu 10 ft i wysokości 40 ft. Rzut obronny na Zręczność, 4k6 obrażeń od ognia i 4k6 promienistych albo połowa. Wyższe kręgi: +1k6 do wybranego typu za krąg.",
+  "desc_en": "A vertical column of divine fire roars down from the heavens in a location you specify. Each creature in a 10-foot-radius, 40-foot-high cylinder centered on a point within range must make a dexterity saving throw. A creature takes 4d6 fire damage and 4d6 radiant damage on a failed save, or half as much damage on a successful one.\nAt Higher Levels. When you cast this spell using a spell slot of 6th level or higher, the fire damage or the radiant damage (your choice) increases by 1d6 for each slot level above 5th.",
+  "classes": [
+   "Kapłan"
+  ],
+  "source": "SRD 5.1",
+  "check": "Rzut obronny: Zręczność",
+  "damage": "ogień, promieniste",
+  "area": {
+   "shape": "sphere",
+   "size": 10
+  }
+ },
+ {
+  "name_pl": "Przysięga",
+  "name_en": "Geas",
+  "level": 5,
+  "school": "uroki",
+  "school_en": "Enchantment",
+  "casting": "1 minuta",
+  "casting_en": "1 minute",
+  "range": "60 ft",
+  "components": "V",
+  "duration": "30 dni",
+  "duration_en": "30 days",
+  "desc_pl": "Nakładasz na stworzenie magiczny nakaz lub zakaz. Rzut obronny na Mądrość albo zauroczenie. Raz dziennie, gdy postąpi wbrew nakazowi, otrzymuje 5k10 obrażeń psychicznych. Rozkaz samobójczy kończy czar. Zdejmuje go Zdjęcie Klątwy, Większe Przywrócenie lub Życzenie. Wyższe kręgi: rok (7.–8.), na stałe (9.).",
+  "desc_en": "You place a magical command on a creature that you can see within range, forcing it to carry out some service or refrain from some action or course of activity as you decide. If the creature can understand you, it must succeed on a wisdom saving throw or become charmed by you for the duration. While the creature is charmed by you, it takes 5d10 psychic damage each time it acts in a manner directly counter to your instructions, but no more than once each day. A creature that can't understand you is unaffected by the spell.\nYou can issue any command you choose, short of an activity that would result in certain death. Should you issue a suicidal command, the spell ends.\nYou can end the spell early by using an action to dismiss it. A remove curse, greater restoration, or wish spell also ends it.\nAt Higher Levels. When you cast this spell using a spell slot of 7th or 8th level, the duration is 1 year. When you cast this spell using a spell slot of 9th level, the spell lasts until it is ended by one of the spells mentioned above.",
+  "classes": [
+   "Bard",
+   "Kapłan",
+   "Druid",
+   "Paladyn",
+   "Czarodziej",
+   "Mag"
+  ],
+  "source": "SRD 5.1",
+  "check": "Rzut obronny: Mądrość",
+  "damage": "—",
+  "area": null
+ },
+ {
+  "name_pl": "Uświęcenie",
+  "name_en": "Hallow",
+  "level": 5,
+  "school": "wywoływanie",
+  "school_en": "Evocation",
+  "casting": "24 godziny",
+  "casting_en": "24 hours",
+  "range": "dotyk",
+  "components": "V, S, M",
+  "duration": "Do rozproszenia",
+  "duration_en": "Until dispelled",
+  "desc_pl": "Poświęcasz obszar o promieniu do 60 ft. Niebianie, żywiołaki, istoty baśniowe, czarty i nieumarli nie mogą tam wejść ani nikogo zauroczyć, przestraszyć czy opętać. Dodajesz jeden efekt (niechętni: rzut obronny na Charyzmę), np. odwagę, ciemność, światło, ochronę przed energią, ciszę lub języki. Wymaga składników za 1000 sz, które się zużywają.",
+  "desc_en": "You touch a point and infuse an area around it with holy (or unholy) power. The area can have a radius up to 60 feet, and the spell fails if the radius includes an area already under the effect a hallow spell. The affected area is subject to the following effects.\nFirst, celestials, elementals, fey, fiends, and undead can't enter the area, nor can such creatures charm, frighten, or possess creatures within it. Any creature charmed, frightened, or possessed by such a creature is no longer charmed, frightened, or possessed upon entering the area. You can exclude one or more of those types of creatures from this effect.\nSecond, you can bind an extra effect to the area. Choose the effect from the following list, or choose an effect offered by the GM. Some of these effects apply to creatures in the area; you can designate whether the effect applies to all creatures, creatures that follow a specific deity or leader, or creatures of a specific sort, such as ores or trolls. When a creature that would be affected enters the spell's area for the first time on a turn or starts its turn there, it can make a charisma saving throw. On a success, the creature ignores the extra effect until it leaves the area.\nCourage. Affected creatures can't be frightened while in the area.\nDarkness. Darkness fills the area. Normal light, as well as magical light created by spells of a lower level than the slot you used to cast this spell, can't illuminate the area.\nDaylight. Bright light fills the area. Magical darkness created by spells of a lower level than the slot you used to cast this spell can't extinguish the light.\nEnergy Protection. Affected creatures in the area have resistance to one damage type of your choice, except for bludgeoning, piercing, or slashing.\nEnergy Vulnerability. Affected creatures in the area have vulnerability to one damage type of your choice, except for bludgeoning, piercing, or slashing.\nEverlasting Rest. Dead bodies interred in the area can't be turned into undead.\nExtradimensional Interference. Affected creatures can't move or travel using teleportation or by extradimensional or interplanar means.\nFear. Affected creatures are frightened while in the area.\nSilence. No sound can emanate from within the area, and no sound can reach into it.\nTongues. Affected creatures can communicate with any other creature in the area, even if they don't share a common language.",
+  "classes": [
+   "Kapłan"
+  ],
+  "source": "SRD 5.1",
+  "check": "Rzut obronny: Charyzma",
+  "damage": "—",
+  "area": {
+   "shape": "sphere",
+   "size": 60
+  }
+ },
+ {
+  "name_pl": "Unieruchomienie Potwora",
+  "name_en": "Hold Monster",
+  "level": 5,
+  "school": "uroki",
+  "school_en": "Enchantment",
+  "casting": "1 akcja",
+  "casting_en": "1 action",
+  "range": "90 ft",
+  "components": "V, S, M",
+  "duration": "1 minuta (koncentracja)",
+  "duration_en": "1 minute (concentration)",
+  "desc_pl": "Dowolne stworzenie poza nieumarłymi: rzut obronny na Mądrość albo paraliż. Powtarza rzut na końcu każdej swojej tury. Wyższe kręgi: +1 cel za krąg (cele do 30 ft od siebie).",
+  "desc_en": "Choose a creature you can see and reach. The target must make a saving throw of Wisdom or be paralyzed for the duration of the spell. This spell has no effect against the undead. At the end of each round, the target can make a new saving throw of Wisdom. If successful, the spell ends for the creature.\nAt Higher Levels. When you cast this spell using a level 6 or higher location, you can target an additional creature for each level of location beyond the fifth. The creatures must be within 30 feet o f each other when you target them.",
+  "classes": [
+   "Bard",
+   "Zaklinacz",
+   "Czarownik",
+   "Czarodziej",
+   "Mag"
+  ],
+  "source": "SRD 5.1",
+  "check": "Rzut obronny: Mądrość",
+  "damage": "—",
+  "area": null
+ },
+ {
+  "name_pl": "Plaga Owadów",
+  "name_en": "Insect Plague",
+  "level": 5,
+  "school": "przywoływanie",
+  "school_en": "Conjuration",
+  "casting": "1 akcja",
+  "casting_en": "1 action",
+  "range": "300 ft",
+  "components": "V, S, M",
+  "duration": "10 min (koncentracja)",
+  "duration_en": "10 minutes (concentration)",
+  "desc_pl": "Chmara gryzącej szarańczy wypełnia kulę o promieniu 20 ft. Obszar jest lekko przesłonięty, a teren trudny. Kto jest tam w chwili rzucenia, wejdzie pierwszy raz w turze lub skończy tam turę: rzut obronny na Kondycję, 4k10 obrażeń kłutych albo połowa. Wyższe kręgi: +1k10 za krąg.",
+  "desc_en": "Swarming, biting locusts fill a 20-foot-radius sphere centered on a point you choose within range. The sphere spreads around corners. The sphere remains for the duration, and its area is lightly obscured. The sphere's area is difficult terrain.\nWhen the area appears, each creature in it must make a constitution saving throw. A creature takes 4d10 piercing damage on a failed save, or half as much damage on a successful one. A creature must also make this saving throw when it enters the spell's area for the first time on a turn or ends its turn there.\nAt Higher Levels. When you cast this spell using a spell slot of 6th level or higher, the damage increases by 1d10 for each slot level above 5th.",
+  "classes": [
+   "Kapłan",
+   "Druid",
+   "Zaklinacz"
+  ],
+  "source": "SRD 5.1",
+  "check": "Rzut obronny: Kondycja",
+  "damage": "kłute",
+  "area": {
+   "shape": "sphere",
+   "size": 20
+  }
+ },
+ {
+  "name_pl": "Wiedza Legend",
+  "name_en": "Legend Lore",
+  "level": 5,
+  "school": "wieszczenie",
+  "school_en": "Divination",
+  "casting": "10 minut",
+  "casting_en": "10 minutes",
+  "range": "osobisty",
+  "components": "V, S, M",
+  "duration": "Błyskawiczny",
+  "duration_en": "Instantaneous",
+  "desc_pl": "Nazywasz sławną osobę, miejsce lub przedmiot i poznajesz najważniejsze legendy na ich temat, czasem w formie zagadki. Im więcej już wiesz, tym dokładniejsza odpowiedź. Wymaga kadzidła za 250 sz, które się zużywa, i pasków kości słoniowej wartych 200 sz.",
+  "desc_en": "Name or describe a person, place, or object. The spell brings to your mind a brief summary of the significant lore about the thing you named. The lore might consist of current tales, forgotten stories, or even secret lore that has never been widely known. If the thing you named isn't of legendary importance, you gain no information. The more information you already have about the thing, the more precise and detailed the information you receive is.\nThe information you learn is accurate but might be couched in figurative language. For example, if you have a mysterious magic axe on hand the spell might yield this information: \"Woe to the evildoer whose hand touches the axe, for even the haft slices the hand of the evil ones. Only a true Child of Stone, lover and beloved of Moradin, may awaken the true powers of the axe, and only with the sacred word *Rudnogg* on the lips.\"",
+  "classes": [
+   "Bard",
+   "Kapłan",
+   "Czarodziej",
+   "Mag"
+  ],
+  "source": "SRD 5.1",
+  "check": "—",
+  "damage": "—",
+  "area": null
+ },
+ {
+  "name_pl": "Zwiedzenie",
+  "name_en": "Mislead",
+  "level": 5,
+  "school": "iluzje",
+  "school_en": "Illusion",
+  "casting": "1 akcja",
+  "casting_en": "1 action",
+  "range": "osobisty",
+  "components": "S",
+  "duration": "1 godzina (koncentracja)",
+  "duration_en": "1 hour (concentration)",
+  "desc_pl": "Stajesz się niewidzialny, a w twoim miejscu pojawia się iluzoryczny sobowtór. Akcją poruszasz nim z podwójną prędkością i sprawiasz, że mówi. Możesz widzieć i słyszeć jego zmysłami. Niewidzialność kończy się, gdy zaatakujesz lub rzucisz czar.",
+  "desc_en": "You become invisible at the same time that an illusory double of you appears where you are standing. The double lasts for the duration, but the invisibility ends if you attack or cast a spell.\nYou can use your action to move your illusory double up to twice your speed and make it gesture, speak, and behave in whatever way you choose.\nYou can see through its eyes and hear through its ears as if you were located where it is. On each of your turns as a bonus action, you can switch from using its senses to using your own, or back again. While you are using its senses, you are blinded and deafened in regard to your own surroundings.",
+  "classes": [
+   "Bard",
+   "Czarodziej",
+   "Mag"
+  ],
+  "source": "SRD 5.1",
+  "check": "—",
+  "damage": "—",
+  "area": null
+ },
+ {
+  "name_pl": "Zmiana Wspomnień",
+  "name_en": "Modify Memory",
+  "level": 5,
+  "school": "uroki",
+  "school_en": "Enchantment",
+  "casting": "1 akcja",
+  "casting_en": "1 action",
+  "range": "30 ft",
+  "components": "V, S",
+  "duration": "1 minuta (koncentracja)",
+  "duration_en": "1 minute (concentration)",
+  "desc_pl": "Rzut obronny na Mądrość (z ułatwieniem, jeśli walczycie) albo cel jest zauroczony i obezwładniony. Możesz usunąć, wyostrzyć lub zmienić wspomnienie zdarzenia z ostatnich 24 godzin, trwającego do 10 minut. Wyższe kręgi: sprzed 7 dni (6.), 30 dni (7.), roku (8.) i dowolne (9.).",
+  "desc_en": "You attempt to reshape another creature's memories. One creature that you can see must make a wisdom saving throw. If you are fighting the creature, it has advantage on the saving throw. On a failed save, the target becomes charmed by you for the duration. The charmed target is incapacitated and unaware of its surroundings, though it can still hear you. If it takes any damage or is targeted by another spell, this spell ends, and none of the target's memories are modified.\nWhile this charm lasts, you can affect the target's memory of an event that it experienced within the last 24 hours and that lasted no more than 10 minutes. You can permanently eliminate all memory of the event, allow the target to recall the event with perfect clarity and exacting detail, change its memory of the details of the event, or create a memory of some other event.\nYou must speak to the target to describe how its memories are affected, and it must be able to understand your language for the modified memories to take root. Its mind fills in any gaps in the details of your description. If the spell ends before you have finished describing the modified memories, the creature's memory isn't altered. Otherwise, the modified memories take hold when the spell ends.\nA modified memory doesn't necessarily affect how a creature behaves, particularly if the memory contradicts the creature's natural inclinations, alignment, or beliefs. An illogical modified memory, such as implanting a memory of how much the creature enjoyed dousing itself in acid, is dismissed, perhaps as a bad dream. The GM might deem a modified memory too nonsensical to affect a creature in a significant manner.\nA remove curse or greater restoration spell cast on the target restores the creature's true memory.\nAt Higher Levels. If you cast this spell using a spell slot of 6th level or higher, you can alter the target's memories of an event that took place up to 7 days ago (6th level), 30 days ago (7th level), 1 year ago (8th level), or any time in the creature's past (9th level).",
+  "classes": [
+   "Bard",
+   "Czarodziej",
+   "Mag"
+  ],
+  "source": "SRD 5.1",
+  "check": "Rzut obronny: Mądrość",
+  "damage": "—",
+  "area": null
+ },
+ {
+  "name_pl": "Przejście przez Ścianę",
+  "name_en": "Passwall",
+  "level": 5,
+  "school": "przemiany",
+  "school_en": "Transmutation",
+  "casting": "1 akcja",
+  "casting_en": "1 action",
+  "range": "30 ft",
+  "components": "V, S, M",
+  "duration": "1 godzina",
+  "duration_en": "1 hour",
+  "desc_pl": "W ścianie z drewna, gipsu lub kamienia otwierasz przejście do 5 ft szerokości, 8 ft wysokości i 20 ft głębokości. Nie osłabia budowli. Po końcu czaru wszystko w środku zostaje bezpiecznie wypchnięte.",
+  "desc_en": "A passage appears at a point of your choice that you can see on a wooden, plaster, or stone surface (such as a wall, a ceiling, or a floor) within range, and lasts for the duration. You choose the opening's dimensions: up to 5 feet wide, 8 feet tall, and 20 feet deep. The passage creates no instability in a structure surrounding it.\nWhen the opening disappears, any creatures or objects still in the passage created by the spell are safely ejected to an unoccupied space nearest to the surface on which you cast the spell.",
+  "classes": [
+   "Czarodziej",
+   "Mag"
+  ],
+  "source": "SRD 5.1",
+  "check": "—",
+  "damage": "—",
+  "area": null
+ },
+ {
+  "name_pl": "Związanie Istoty",
+  "name_en": "Planar Binding",
+  "level": 5,
+  "school": "odpychanie",
+  "school_en": "Abjuration",
+  "casting": "1 godzina",
+  "casting_en": "1 hour",
+  "range": "60 ft",
+  "components": "V, S, M",
+  "duration": "24 godziny",
+  "duration_en": "24 hours",
+  "desc_pl": "Niebianin, żywiołak, istota baśniowa lub czart: rzut obronny na Charyzmę albo służy ci przez czas trwania czaru. Wypełnia rozkazy najlepiej, jak potrafi, ale może przekręcać ich sens. Musi być w zasięgu przez cały czas rzucania. Wymaga klejnotu za 1000 sz, który się zużywa. Wyższe kręgi: 10, 30, 180 dni oraz rok i dzień.",
+  "desc_en": "With this spell, you attempt to bind a celestial, an elemental, a fey, or a fiend to your service. The creature must be within range for the entire casting of the spell. (Typically, the creature is first summoned into the center of an inverted magic circle in order to keep it trapped while this spell is cast.) At the completion of the casting, the target must make a charisma saving throw. On a failed save, it is bound to serve you for the duration. If the creature was summoned or created by another spell, that spell's duration is extended to match the duration of this spell.\nA bound creature must follow your instructions to the best of its ability. You might command the creature to accompany you on an adventure, to guard a location, or to deliver a message. The creature obeys the letter of your instructions, but if the creature is hostile to you, it strives to twist your words to achieve its own objectives. If the creature carries out your instructions completely before the spell ends, it travels to you to report this fact if you are on the same plane of existence. If you are on a different plane of existence, it returns to the place where you bound it and remains there until the spell ends.\nAt Higher Levels. When you cast this spell using a spell slot of a higher level, the duration increases to 10 days with a 6th-level slot, to 30 days with a 7th-level slot, to 180 days with an 8th-level slot, and to a year and a day with a 9th-level spell slot.",
+  "classes": [
+   "Bard",
+   "Kapłan",
+   "Druid",
+   "Czarodziej",
+   "Mag"
+  ],
+  "source": "SRD 5.1",
+  "check": "Rzut obronny: Charyzma",
+  "damage": "—",
+  "area": null
+ },
+ {
+  "name_pl": "Reinkarnacja",
+  "name_en": "Reincarnate",
+  "level": 5,
+  "school": "przemiany",
+  "school_en": "Transmutation",
+  "casting": "1 godzina",
+  "casting_en": "1 hour",
+  "range": "dotyk",
+  "components": "V, S, M",
+  "duration": "Błyskawiczny",
+  "duration_en": "Instantaneous",
+  "desc_pl": "Dusza humanoida zmarłego nie dawniej niż 10 dni temu powraca w nowym, dorosłym ciele, którego rasę losuje MG. Zachowuje wspomnienia i umiejętności, zmieniają się cechy rasowe. Wymaga olejków za 1000 sz, które się zużywają.",
+  "desc_en": "You touch a dead humanoid or a piece of a dead humanoid. Provided that the creature has been dead no longer than 10 days, the spell forms a new adult body for it and then calls the soul to enter that body. If the target's soul isn't free or willing to do so, the spell fails.\nThe magic fashions a new body for the creature to inhabit, which likely causes the creature's race to change. The GM rolls a d 100 and consults the following table to determine what form the creature takes when restored to life, or the GM chooses a form.\nd100 — Race\n01-04 — Dragonborn\n05-13 — Dwarf, hill\n14-21 — Dwarf, mountain\n22-25 — Elf, dark\n26-34 — Elf, high\n35-42 — Elf, wood\n43-46 — Gnome, forest\n47-52 — Gnome, rock\n53-56 — Half-elf\n57-60 — Half-orc\n61-68 — Halfling, lightfoot\n69-76 — Halfling, stout\n77-96 — Human\n97-00 — Tiefling\nThe reincarnated creature recalls its former life and experiences. It retains the capabilities it had in its original form, except it exchanges its original race for the new one and changes its racial traits accordingly.",
+  "classes": [
+   "Druid"
+  ],
+  "source": "SRD 5.1",
+  "check": "—",
+  "damage": "—",
+  "area": null
+ },
+ {
+  "name_pl": "Podglądanie",
+  "name_en": "Scrying",
+  "level": 5,
+  "school": "wieszczenie",
+  "school_en": "Divination",
+  "casting": "10 minut",
+  "casting_en": "10 minutes",
+  "range": "osobisty",
+  "components": "V, S, M",
+  "duration": "10 min (koncentracja)",
+  "duration_en": "10 minutes (concentration)",
+  "desc_pl": "Widzisz i słyszysz wybrane stworzenie na tym samym planie. Rzut obronny na Mądrość z premią lub karą zależną od tego, jak dobrze je znasz i co z niego masz. Przy porażce pojawia się przy nim niewidzialny czujnik. Przy sukcesie nie spróbujesz ponownie przez 24 godziny. Możesz też obserwować znane miejsce. Wymaga ogniska wartego 1000 sz.",
+  "desc_en": "You can see and hear a particular creature you choose that is on the same plane of existence as you. The target must make a wisdom saving throw, which is modified by how well you know the target and the sort of physical connection you have to it. If a target knows you're casting this spell, it can fail the saving throw voluntarily if it wants to be observed.\nKnowledge — Save Modifier\nSecondhand (you have heard of the target) — +5\nFirsthand (you have met the target) — +0\nFamiliar (you know the target well) — -5\nConnection — Save Modifier\nLikeness or picture — -2\nPossession or garment — -4\nBody part, lock of hair, bit of nail, or the like — -10\nOn a successful save, the target isn't affected, and you can't use this spell against it again for 24 hours.\nOn a failed save, the spell creates an invisible sensor within 10 feet of the target. You can see and hear through the sensor as if you were there. The sensor moves with the target, remaining within 10 feet of it for the duration. A creature that can see invisible objects sees the sensor as a luminous orb about the size of your fist.\nInstead of targeting a creature, you can choose a location you have seen before as the target of this spell. When you do, the sensor appears at that location and doesn't move.",
+  "classes": [
+   "Bard",
+   "Kapłan",
+   "Druid",
+   "Czarownik",
+   "Czarodziej",
+   "Mag"
+  ],
+  "source": "SRD 5.1",
+  "check": "Rzut obronny: Mądrość",
+  "damage": "—",
+  "area": null
+ },
+ {
+  "name_pl": "Pozory",
+  "name_en": "Seeming",
+  "level": 5,
+  "school": "iluzje",
+  "school_en": "Illusion",
+  "casting": "1 akcja",
+  "casting_en": "1 action",
+  "range": "30 ft",
+  "components": "V, S",
+  "duration": "8 godzin",
+  "duration_en": "8 hours",
+  "desc_pl": "Zmieniasz wygląd dowolnej liczby widocznych stworzeń razem z ubraniem i bronią. Niechętny cel: rzut obronny na Charyzmę. Dotyk zdradza iluzję, a akcją można ją przejrzeć testem Inteligencji (Śledztwo) przeciw ST twoich czarów.",
+  "desc_en": "This spell allows you to change the appearance of any number of creatures that you can see within range. You give each target you choose a new, illusory appearance. An unwilling target can make a charisma saving throw, and if it succeeds, it is unaffected by this spell.\nThe spell disguises physical appearance as well as clothing, armor, weapons, and equipment. You can make each creature seem 1 foot shorter or taller and appear thin, fat, or in between. You can't change a target's body type, so you must choose a form that has the same basic arrangement of limbs. Otherwise, the extent of the illusion is up to you. The spell lasts for the duration, unless you use your action to dismiss it sooner.\nThe changes wrought by this spell fail to hold up to physical inspection. For example, if you use this spell to add a hat to a creature's outfit, objects pass through the hat, and anyone who touches it would feel nothing or would feel the creature's head and hair. If you use this spell to appear thinner than you are, the hand of someone who reaches out to touch you would bump into you while it was seemingly still in midair.\nA creature can use its action to inspect a target and make an Intelligence (Investigation) check against your spell save DC. If it succeeds, it becomes aware that the target is disguised.",
+  "classes": [
+   "Bard",
+   "Zaklinacz",
+   "Czarodziej",
+   "Mag"
+  ],
+  "source": "SRD 5.1",
+  "check": "Rzut obronny",
+  "damage": "—",
+  "area": null
+ },
+ {
+  "name_pl": "Telekineza",
+  "name_en": "Telekinesis",
+  "level": 5,
+  "school": "przemiany",
+  "school_en": "Transmutation",
+  "casting": "1 akcja",
+  "casting_en": "1 action",
+  "range": "60 ft",
+  "components": "V, S",
+  "duration": "10 min (koncentracja)",
+  "duration_en": "10 minutes (concentration)",
+  "desc_pl": "Akcją przesuwasz umysłem stworzenie Ogromne lub mniejsze o 30 ft: twój test cechy czarowania przeciw jego testowi Siły, a pokonany jest spętany do końca twojej następnej tury. Możesz też przesuwać przedmioty do 1000 funtów, także z precyzją.",
+  "desc_en": "You gain the ability to move or manipulate creatures or objects by thought. When you cast the spell, and as your action each round for the duration, you can exert your will on one creature or object that you can see within range, causing the appropriate effect below. You can affect the same target round after round, or choose a new one at any time. If you switch targets, the prior target is no longer affected by the spell.\nCreature. You can try to move a Huge or smaller creature. Make an ability check with your spellcasting ability contested by the creature's Strength check. If you win the contest, you move the creature up to 30 feet in any direction, including upward but not beyond the range of this spell. Until the end of your next turn, the creature is restrained in your telekinetic grip. A creature lifted upward is suspended in mid-air.\nOn subsequent rounds, you can use your action to attempt to maintain your telekinetic grip on the creature by repeating the contest.\nObject. You can try to move an object that weighs up to 1,000 pounds. If the object isn't being worn or carried, you automatically move it up to 30 feet in any direction, but not beyond the range of this spell.\nIf the object is worn or carried by a creature, you must make an ability check with your spellcasting ability contested by that creature's Strength check. If you succeed, you pull the object away from that creature and can move it up to 30 feet in any direction but not beyond the range of this spell.\nYou can exert fine control on objects with your telekinetic grip, such as manipulating a simple tool, opening a door or a container, stowing or retrieving an item from an open container, or pouring the contents from a vial.",
+  "classes": [
+   "Zaklinacz",
+   "Czarodziej",
+   "Mag"
+  ],
+  "source": "SRD 5.1",
+  "check": "—",
+  "damage": "—",
+  "area": null
+ },
+ {
+  "name_pl": "Telepatyczna Więź",
+  "name_en": "Telepathic Bond",
+  "level": 5,
+  "school": "wieszczenie",
+  "school_en": "Divination",
+  "casting": "1 akcja",
+  "casting_en": "1 action",
+  "range": "30 ft",
+  "components": "V, S, M",
+  "duration": "1 godzina",
+  "duration_en": "1 hour",
+  "desc_pl": "Łączysz umysły do ośmiu chętnych stworzeń. Porozumiewają się telepatycznie na dowolną odległość, nawet bez wspólnego języka, ale nie między planami. Nie działa na Inteligencję 2 lub niższą.",
+  "desc_en": "You forge a telepathic link among up to eight willing creatures of your choice within range, psychically linking each creature to all the others for the duration. Creatures with Intelligence scores of 2 or less aren't affected by this spell.\nUntil the spell ends, the targets can communicate telepathically through the bond whether or not they have a common language. The communication is possible over any distance, though it can't extend to other planes of existence.",
+  "classes": [
+   "Czarodziej",
+   "Mag"
+  ],
+  "source": "SRD 5.1",
+  "ritual": true,
+  "check": "—",
+  "damage": "—",
+  "area": null
+ },
+ {
+  "name_pl": "Krąg Teleportacji",
+  "name_en": "Teleportation Circle",
+  "level": 5,
+  "school": "przywoływanie",
+  "school_en": "Conjuration",
+  "casting": "1 minuta",
+  "casting_en": "1 minute",
+  "range": "10 ft",
+  "components": "V, M",
+  "duration": "1 runda",
+  "duration_en": "1 round",
+  "desc_pl": "Rysujesz krąg o średnicy 10 ft połączony z trwałym kręgiem, którego znaki znasz. Portal jest otwarty do końca twojej następnej tury. Rzucany w tym samym miejscu codziennie przez rok tworzy trwały krąg. Wymaga kred i tuszu za 50 sz, które się zużywają.",
+  "desc_en": "As you cast the spell, you draw a 10-foot-diameter circle on the ground inscribed with sigils that link your location to a permanent teleportation circle of your choice whose sigil sequence you know and that is on the same plane of existence as you. A shimmering portal opens within the circle you drew and remains open until the end of your next turn. Any creature that enters the portal instantly appears within 5 feet of the destination circle or in the nearest unoccupied space if that space is occupied.\nMany major temples, guilds, and other important places have permanent teleportation circles inscribed somewhere within their confines. Each such circle includes a unique sigil sequence--a string of magical runes arranged in a particular pattern. When you first gain the ability to cast this spell, you learn the sigil sequences for two destinations on the Material Plane, determined by the GM. You can learn additional sigil sequences during your adventures. You can commit a new sigil sequence to memory after studying it for 1 minute.\nYou can create a permanent teleportation circle by casting this spell in the same location every day for one year. You need not use the circle to teleport when you cast the spell in this way.",
+  "classes": [
+   "Bard",
+   "Zaklinacz",
+   "Czarodziej",
+   "Mag"
+  ],
+  "source": "SRD 5.1",
+  "check": "—",
+  "damage": "—",
+  "area": {
+   "shape": "sphere",
+   "size": 5
+  }
+ },
+ {
+  "name_pl": "Krok przez Drzewa",
+  "name_en": "Tree Stride",
+  "level": 5,
+  "school": "przywoływanie",
+  "school_en": "Conjuration",
+  "casting": "1 akcja",
+  "casting_en": "1 action",
+  "range": "osobisty",
+  "components": "V, S",
+  "duration": "1 minuta (koncentracja)",
+  "duration_en": "1 minute (concentration)",
+  "desc_pl": "Raz na turę wchodzisz w żywe drzewo i wychodzisz z innego tego samego gatunku do 500 ft, kosztem 5 ft ruchu za każde. Drzewa muszą być co najmniej twojego rozmiaru. Turę kończysz poza drzewem.",
+  "desc_en": "You gain the ability to enter a tree and move from inside it to inside another tree of the same kind within 500 feet. Both trees must be living and at least the same size as you. You must use 5 feet of movement to enter a tree. You instantly know the location of all other trees of the same kind within 500 feet and, as part of the move used to enter the tree, can either pass into one of those trees or step out of the tree you're in. You appear in a spot of your choice within 5 feet of the destination tree, using another 5 feet of movement. If you have no movement left, you appear within 5 feet of the tree you entered.\nYou can use this transportation ability once per round for the duration. You must end each turn outside a tree.",
+  "classes": [
+   "Druid",
+   "Łowca"
+  ],
+  "source": "SRD 5.1",
+  "check": "—",
+  "damage": "—",
+  "area": null
  }
 ]
