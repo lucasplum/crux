@@ -183,7 +183,7 @@ function setSpellFromData(spell) {
         '<span>✨ ' + escapeHtml(spell.name_pl || spell.name_en) +
           (spell.name_en && spell.name_pl ? ' <small style="color:var(--parchment-dim);font-weight:400;">(' + escapeHtml(spell.name_en) + ')</small>' : '') +
         '</span>' +
-        '<button type="button" class="btn outline small" style="padding:2px 8px;min-height:22px;font-size:0.65rem;" onclick="clearSelectedSpell(event)">✕ Wyczyść</button>' +
+        '<button type="button" class="btn outline small" style="padding:2px 8px;min-height:22px;font-size:0.6875rem;" onclick="clearSelectedSpell(event)">✕ Wyczyść</button>' +
       '</div>' +
       '<div class="spell-selected-sub" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:4px;">' +
         '<span>📜 ' + lvl + ' · ' + schoolDisplay + '</span>' +
@@ -216,18 +216,6 @@ function detectShape(desc) {
     }
   }
   return 'sphere';
-}
-
-// ====== EKSTRAKCJA ZASIĘGU ======
-function extractRange(text) {
-  var match = text.match(/(\d+)\s*ft/);
-  if (match) return parseInt(match[1]);
-  var match2 = text.match(/zasi(?:ę|e)g\s*(\d+)\s*ft/);
-  if (match2) return parseInt(match2[1]);
-  var match3 = text.match(/promie(?:ń|n)\s*(\d+)\s*ft/);
-  if (match3) return parseInt(match3[1]);
-  if (text.includes('dotyk') || text.includes('osobisty')) return 5;
-  return null;
 }
 
 // ====== RENDER CANVAS OBSZARÓW ======
@@ -520,7 +508,6 @@ window.allSpellsData = allSpellsData;
 window.loadSpellsForSuggestions = loadSpellsForSuggestions;
 window.setSpellFromData = setSpellFromData;
 window.detectShape = detectShape;
-window.extractRange = extractRange;
 window.setSpellVisualizerMode = setSpellVisualizerMode;
 window.clearSelectedSpell = clearSelectedSpell;
 window.quickSelectSpell = quickSelectSpell;

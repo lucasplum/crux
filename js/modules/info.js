@@ -368,7 +368,7 @@ function getInfoEmptyStateHtml() {
   if (hits.length === 0) {
     resultsBox.innerHTML = getInfoEmptyStateHtml();
   } else {
-    resultsBox.innerHTML = '<p style="font-size:0.68rem;color:var(--ink-faint);font-family:var(--font-mono);margin:0 0 10px;">Znaleziono: ' + hits.length + '</p>' +
+    resultsBox.innerHTML = '<p style="font-size:0.6875rem;color:var(--ink-faint);font-family:var(--font-mono);margin:0 0 10px;">Znaleziono: ' + hits.length + '</p>' +
       hits.map(function(h) {
         return '<div class="info-item" data-section="' + h.section + '" data-index="' + h.index + '">' +
           '<span class="info-section-badge">' + (INFO_SECTION_NAMES[h.section] || '') + '</span>' +

@@ -18,18 +18,6 @@ function getStateEmoji(state) {
   return map[String(state || '').toLowerCase()] || '⚡';
 }
 
-function getStateColor(state) {
-  var map = {
-    'nieprzytomny': '#555', 'niewidzialny': '#6bb8ff', 'obezwładniony': '#d4a843',
-    'ogłuchly': '#777', 'ogłuszony': '#a87cff', 'zaślepiony': '#aaa',
-    'pochwycony': '#8b4', 'powalony': '#c84', 'przerażony': '#ff6b6b',
-    'skamieniały': '#888', 'sparaliżowany': '#a0f', 'unieruchomiony': '#ba0',
-    'zatruty': '#6bff9e', 'oczarowany': '#f0a', 'wyczerpanie': '#f55',
-    'płonący': '#ff8844', 'krwawiący': '#aa2222', 'tarcza': '#c9a24b', 'błogosławieństwo': '#e9cd85'
-  };
-  return map[String(state || '').toLowerCase()] || '#a87cff';
-}
-
 // Lista stanów do wyboru: rejestr CONDITIONS + wyczerpanie
 function getConditionList() {
   var list = (typeof CONDITIONS !== 'undefined') ? Object.keys(CONDITIONS) : [
@@ -82,7 +70,7 @@ function showCondPopup(name, currentConds, exhaustionLevel, onToggle) {
         <button type="button" class="btn" id="exhMinus" style="padding:4px 10px;">−</button>
         <b id="exhLevel" style="font-family:var(--font-mono);color:var(--gold);min-width:20px;text-align:center;">${exhaust}</b>
         <button type="button" class="btn" id="exhPlus" style="padding:4px 10px;">+</button>
-        <span style="font-size:0.6rem;color:var(--ink-faint);flex:1;">poziom 0–6</span>
+        <span style="font-size:0.6875rem;color:var(--ink-faint);flex:1;">poziom 0–6</span>
       </div>
       <button class="btn primary" id="condPopupClose" style="width:100%;justify-content:center;">✕ Zamknij</button>
     </div>
@@ -170,6 +158,7 @@ function showToast(message, type, duration) {
     container = document.createElement('div');
     container.id = 'cruxToastContainer';
     container.className = 'crux-toast-container';
+    container.setAttribute('role', 'status');
     document.body.appendChild(container);
   }
   var toast = document.createElement('div');
@@ -189,7 +178,6 @@ document.addEventListener('keydown', function(e) {
   if (e.key === 'Escape') {
     if (typeof closeCondPopup === 'function') closeCondPopup();
     if (typeof closeDmgPopup === 'function') closeDmgPopup();
-    if (typeof closeDicePopup === 'function') closeDicePopup();
     if (typeof closeTimerPopup === 'function') closeTimerPopup();
     if (typeof closeAddPlayerModal === 'function') closeAddPlayerModal();
     if (typeof closeEditPlayerModal === 'function') closeEditPlayerModal();
@@ -251,7 +239,6 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
 
 // Eksport
 window.getStateEmoji = getStateEmoji;
-window.getStateColor = getStateColor;
 window.STATE_EN_MAP = STATE_EN_MAP;
 window.POLISH_STATES = POLISH_STATES;
 window.showCruxConfirm = showCruxConfirm;

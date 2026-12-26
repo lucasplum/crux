@@ -193,13 +193,6 @@ function startAutoSave(intervalMs) {
   autoSaveInterval = setInterval(saveState, intervalMs);
 }
 
-function stopAutoSave() {
-  if (autoSaveInterval) {
-    clearInterval(autoSaveInterval);
-    autoSaveInterval = null;
-  }
-}
-
 function initStorage() {
   loadState();
   startAutoSave(30000);
@@ -211,6 +204,5 @@ window.loadState = loadState;
 window.exportState = exportState;
 window.importState = importState;
 window.startAutoSave = startAutoSave;
-window.stopAutoSave = stopAutoSave;
 window.initStorage = initStorage;
 window.serializeSession = serializeSession;

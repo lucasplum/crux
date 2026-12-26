@@ -54,7 +54,7 @@
     justify-content: center;
     padding: 0 8px;
     font-family: var(--font-cinzel);
-    font-size: 0.62rem;
+    font-size: 0.6875rem;
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -335,7 +335,7 @@
 .char-seal-lbl {
     margin-top: 8px;
     font-family: 'JetBrains Mono', monospace;
-    font-size: 10px;
+    font-size: 0.6875rem;
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: #786c53;
@@ -398,7 +398,7 @@
 
 .char-ability-name {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 10px;
+    font-size: 0.6875rem;
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: #786c53;
@@ -552,7 +552,7 @@
 
 .char-quote-label {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 10px;
+    font-size: 0.6875rem;
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: #786c53;
@@ -687,13 +687,13 @@
 
 /* ===== FIX: Z-indexy - edycja nad kartą ===== */
 #editPlayerPopup {
-  z-index: 2000 !important;
+  z-index: 2000;
 }
 #characterDetailOverlay {
-  z-index: 1500 !important;
+  z-index: 1500;
 }
 #addPlayerPopup,
 #addCombatantPopup,
 #monsterDetailPopup {
-  z-index: 1800 !important;
+  z-index: 1800;
 }

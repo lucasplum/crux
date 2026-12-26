@@ -99,7 +99,7 @@ Stan żyje w `localStorage` przeglądarki (per urządzenie):
 
 ## Wersja
 
-Nagłówek aplikacji pokazuje wersję („ASYSTENT DLA BIEDNEJ DRUŻYNY V38"). Przy każdej widocznej zmianie podbijamy numer.
+Nagłówek aplikacji pokazuje wersję („ASYSTENT DLA BIEDNEJ DRUŻYNY V39"). Przy każdej widocznej zmianie podbijamy numer.
 
 ## Skróty mapy
 
@@ -111,15 +111,17 @@ Nagłówek aplikacji pokazuje wersję („ASYSTENT DLA BIEDNEJ DRUŻYNY V38"). P
 index.html            – całe UI (7 zakładek + modale)
 css/main.css          – importuje moduły 01–15 (zmienna→baza→komponenty→responsive)
 js/config/data.js     – stałe, escapeHtml, SIZE_DATA
-js/core/              – navigation (hash-routing), audio (WebAudio + mute toggle), dice, timers, popups (rejestr stanów + fantasy toasts), storage (snapshot v2)
+js/core/              – navigation (hash-routing), audio (WebAudio + mute toggle), dice (notacja), dice-3d (animacja kości), timers, popups (rejestr stanów + fantasy toasts), storage (snapshot v2)
 js/modules/           – spell-data (wspólny loader), spells, grimoire, players, combat (inicjatywa, kalkulator starcia DMG 5e, ekran tury), battlemap (heksy, mini-pasek inicjatywy), monsters (bestiariusz, auto-statystyki, wielkość), monster-api, converter, distance, size, info
-js/ui/                – canvas (pan/zoom), render
+js/ui/                – canvas (pan/zoom), render, a11y (etykiety, listy z klawiatury)
 data/                 – spells/level-0..9.json, monsters/, players/
+tests/                – testy zasad walki, kości i danych (Node 20+, bez instalacji)
 ```
 
 ## Deweloperskie
 
 - Brak zależności i build-stepu; ES5-compatible vanilla JS (globalne moduły w kolejności z `index.html`).
 - Kontrola składni: `for f in js/*.js js/*/*.js; do node --check "$f"; done` — chroni przed martwym modułem.
+- Testy: `node --test` w folderze projektu.
 - Bezpieczeństwo: wszystkie dane użytkownika wstrzymywane do HTML przez `escapeHtml()`.
 

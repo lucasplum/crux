@@ -239,7 +239,7 @@
 }
 .battle-card-title .type-tag {
   font-family: var(--font-mono);
-  font-size: 0.6rem;
+  font-size: 0.6875rem;
   letter-spacing: .1em;
   text-transform: uppercase;
   color: var(--c-accent);
@@ -267,7 +267,7 @@
   line-height: 1;
 }
 .battle-init-box .lbl {
-  font-size: 0.55rem;
+  font-size: 0.6875rem;
   letter-spacing: .1em;
   text-transform: uppercase;
   color: var(--ink-faint);
@@ -467,7 +467,7 @@
 .battle-log-entry .rnd {
   color: var(--gold);
   font-family: var(--font-mono);
-  font-size: 0.65rem;
+  font-size: 0.6875rem;
   margin-right: 6px;
 }
 
@@ -509,7 +509,7 @@
   align-items: center;
   justify-content: center;
   font-family: var(--font-mono);
-  font-size: 0.55rem;
+  font-size: 0.6875rem;
   font-weight: 600;
   color: #1b170f;
   border: 2px solid rgba(255, 255, 255, 0.3);
@@ -737,7 +737,7 @@
 .battle-field label {
   display: block;
   font-family: var(--font-mono);
-  font-size: 0.6rem;
+  font-size: 0.6875rem;
   letter-spacing: .08em;
   text-transform: uppercase;
   color: var(--ink-faint);
@@ -840,17 +840,6 @@
   100% { opacity: 0; width: 180px; height: 180px; margin: -90px 0 0 -90px; }
 }
 
-/* ---------- ANIMACJA KOŚCI ---------- */
-.battle-dice-result.rolling {
-  animation: diceRoll 0.1s infinite;
-}
-@keyframes diceRoll {
-  0% { transform: scale(1) rotate(0deg); }
-  25% { transform: scale(1.1) rotate(5deg); }
-  75% { transform: scale(0.9) rotate(-5deg); }
-  100% { transform: scale(1) rotate(0deg); }
-}
-
 /* ---------- ANIMACJA RUNDY ---------- */
 .battle-round-seal.stamp .battle-round-num {
   animation: stampNum .55s cubic-bezier(.2, 1.4, .4, 1);
@@ -933,7 +922,7 @@
 
 @media (max-width: 480px) {
   .battle-control-buttons .battle-btn {
-    font-size: 0.6rem;
+    font-size: 0.6875rem;
     padding: 6px 10px;
     min-height: 32px;
   }
@@ -978,7 +967,7 @@
 .ts-portrait img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; }
 .ts-headline { flex: 1; min-width: 0; }
 .ts-eyebrow {
-  font-family: var(--font-mono); font-size: 0.62rem;
+  font-family: var(--font-mono); font-size: 0.6875rem;
   letter-spacing: 0.2em; text-transform: uppercase;
   color: var(--gold); margin-bottom: 4px;
 }
@@ -988,7 +977,7 @@
 }
 .ts-cond-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .ts-cond {
-  font-family: var(--font-cinzel); font-size: 0.66rem;
+  font-family: var(--font-cinzel); font-size: 0.6875rem;
   padding: 5px 9px; background: var(--ink-dark);
   border: 1px solid var(--hairline); color: var(--parchment-dim);
   clip-path: var(--cut-sm); cursor: help;
@@ -1005,7 +994,7 @@
   display: flex; flex-direction: column; gap: 2px;
 }
 .ts-seal b { font-family: var(--font-mono); font-size: 1.4rem; color: var(--gold-bright); }
-.ts-seal span { font-family: var(--font-mono); font-size: 0.6rem; color: var(--ink-faint); letter-spacing: 0.08em; }
+.ts-seal span { font-family: var(--font-mono); font-size: 0.6875rem; color: var(--ink-faint); letter-spacing: 0.08em; }
 .ts-hp-bar {
   height: 7px; background: var(--ink-dark);
   border: 1px solid var(--hairline-soft); margin-top: 6px;
@@ -1106,180 +1095,66 @@
   box-shadow: 0 0 18px var(--blood-glow), inset 0 1px 0 rgba(255,224,190,0.3);
 }
 
-/* Animowana kość */
-#diceAnimOverlay {
-  position: fixed;
-  inset: 0;
-  z-index: 3200;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0,0,0,0.55);
-  backdrop-filter: blur(2px);
-  pointer-events: none;
-}
-
-/* ============================================================
-   TRUE 3D ROLLING DICE ENGINE (CZASZKA I KOŚCI 3D)
-   ============================================================ */
+/* ---------- RZUT KOŚĆMI (kości rysuje js/core/dice-3d.js) ---------- */
 .dice-3d-overlay {
   position: fixed;
   inset: 0;
   z-index: 3500;
-  background: rgba(8, 6, 4, 0.78);
-  backdrop-filter: blur(4px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  perspective: 1000px;
-  pointer-events: auto;
-  transition: opacity 0.3s ease;
+  cursor: pointer;
+  background: radial-gradient(ellipse at 50% 42%, rgba(36, 26, 14, 0.82) 0%, rgba(8, 6, 4, 0.95) 75%);
+  animation: diceOverlayIn 0.16s ease-out;
+  transition: opacity 0.24s ease;
 }
-.dice-3d-overlay.fade-out {
-  opacity: 0;
-  pointer-events: none;
-}
+.dice-3d-overlay.fade-out { opacity: 0; pointer-events: none; }
+@keyframes diceOverlayIn { from { opacity: 0; } }
 
-.dice-3d-stage {
-  position: relative;
-  width: 220px;
-  height: 220px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transform-style: preserve-3d;
-}
-
-.dice-3d-shadow {
+.dice-3d-overlay canvas {
   position: absolute;
-  width: 130px;
-  height: 50px;
-  background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0.85) 0%, transparent 70%);
-  bottom: 10px;
-  transform: rotateX(90deg) translateZ(-40px);
-  filter: blur(4px);
-  animation: diceShadowBounce 0.85s ease-out forwards;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
-
-.dice-3d-cube {
-  position: relative;
-  width: 90px;
-  height: 90px;
-  transform-style: preserve-3d;
-  will-change: transform;
-}
-
-.dice-3d-cube.tumbling {
-  animation: diceTumble3D 0.85s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
-}
-
-.dice-3d-cube.settle {
-  transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg);
-  animation: diceLandImpact 0.4s ease-out;
-}
-
-@keyframes diceTumble3D {
-  0% {
-    transform: translate3d(-140px, -180px, 150px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(0.65);
-  }
-  35% {
-    transform: translate3d(50px, 30px, 50px) rotateX(720deg) rotateY(540deg) rotateZ(360deg) scale(1.15);
-  }
-  65% {
-    transform: translate3d(-20px, -30px, 0px) rotateX(1080deg) rotateY(900deg) rotateZ(720deg) scale(1.03);
-  }
-  85% {
-    transform: translate3d(10px, 10px, 0px) rotateX(1260deg) rotateY(1080deg) rotateZ(900deg) scale(1);
-  }
-  100% {
-    transform: translate3d(0px, 0px, 0px) rotateX(1440deg) rotateY(1440deg) rotateZ(1080deg) scale(1);
-  }
-}
-
-@keyframes diceLandImpact {
-  0% { transform: scale(1.2) translateY(-14px); }
-  50% { transform: scale(0.92) translateY(6px); }
-  100% { transform: scale(1) translateY(0); }
-}
-
-@keyframes diceShadowBounce {
-  0% { transform: scale(0.4) rotateX(90deg); opacity: 0.3; }
-  35% { transform: scale(1.3) rotateX(90deg); opacity: 0.9; }
-  65% { transform: scale(0.85) rotateX(90deg); opacity: 0.6; }
-  100% { transform: scale(1) rotateX(90deg); opacity: 0.85; }
-}
-
-.dice-face {
-  position: absolute;
-  width: 90px;
-  height: 90px;
-  background: linear-gradient(145deg, #241c13 0%, #110e09 100%);
-  border: 2px solid var(--gold);
-  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.9), 0 0 10px rgba(201, 162, 75, 0.25);
-  backface-visibility: hidden;
-}
-
-.face-front  { transform: translateZ(45px); }
-.face-back   { transform: rotateY(180deg) translateZ(45px); }
-.face-right  { transform: rotateY(90deg) translateZ(45px); }
-.face-left   { transform: rotateY(-90deg) translateZ(45px); }
-.face-top    { transform: rotateX(90deg) translateZ(45px); }
-.face-bottom { transform: rotateX(-90deg) translateZ(45px); }
-
-.dice-num {
-  font-family: 'JetBrains Mono', var(--font-cinzel), monospace;
-  font-size: 2.3rem;
-  font-weight: 700;
-  color: #ffeaad;
-  text-shadow: 0 0 10px rgba(255, 222, 130, 0.7), 0 2px 4px #000;
-}
-
-.dice-3d-cube.is-crit .face-front {
-  background: linear-gradient(145deg, #422d0c 0%, #1c1305 100%);
-  border-color: #ffd700;
-  box-shadow: 0 0 30px #ffd700, inset 0 0 15px rgba(255, 215, 0, 0.5);
-}
-.dice-3d-cube.is-crit .face-front .dice-num {
-  color: #fff2a3;
-  text-shadow: 0 0 20px #ffd700;
-}
-
-.dice-3d-cube.is-fumble .face-front {
-  background: linear-gradient(145deg, #3d120d 0%, #170705 100%);
-  border-color: #ff4d4d;
-  box-shadow: 0 0 26px #ff3333, inset 0 0 15px rgba(255, 50, 50, 0.5);
-}
-.dice-3d-cube.is-fumble .face-front .dice-num {
-  color: #ff9999;
-  text-shadow: 0 0 16px #ff3333;
-}
-
 .dice-3d-tag {
   position: absolute;
-  bottom: -46px;
+  left: 0;
+  right: 0;
+  padding: 0 16px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
   text-align: center;
   pointer-events: none;
 }
 .dice-tag-label {
   font-family: var(--font-cinzel);
-  font-size: 0.85rem;
+  font-size: 1rem;
   font-weight: 700;
-  color: var(--gold-bright);
+  color: var(--gold);
   letter-spacing: 0.08em;
-  text-transform: uppercase;
+}
+.dice-tag-total {
+  min-height: 1.1em;
+  font-family: var(--font-cinzel);
+  font-size: 4rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--gold-bright);
 }
 .dice-tag-status {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.74rem;
+  min-height: 1.4em;
+  font-family: var(--font-garamond);
+  font-size: 1.15rem;
   color: var(--parchment);
+}
+.dice-3d-overlay.settled .dice-tag-total { animation: diceTotalIn 0.32s cubic-bezier(0.2, 1.5, 0.4, 1); }
+.dice-3d-overlay.is-crit .dice-tag-total { color: #ffe9a6; }
+.dice-3d-overlay.is-fumble .dice-tag-total { color: var(--blood-bright); }
+@keyframes diceTotalIn { from { opacity: 0; transform: scale(1.5); } }
+@media (max-height: 520px) {
+  .dice-tag-total { font-size: 2.4rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dice-3d-overlay, .dice-3d-overlay.settled .dice-tag-total { animation: none; }
 }
 
 /* ============================================================
@@ -1347,10 +1222,10 @@
 }
 .battle-hp-input {
   width: 52px !important;
-  min-width: 48px !important;
-  max-width: 56px !important;
+  min-width: 48px;
+  max-width: 56px;
   min-height: 28px !important;
-  height: 28px !important;
+  height: 28px;
   background: var(--ink-dark);
   border: 1px solid var(--hairline);
   color: var(--parchment);
@@ -1374,7 +1249,7 @@
 }
 .battle-hp-btn {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.04em;
   padding: 4px 8px;
   min-height: 28px;
@@ -1420,7 +1295,7 @@
 }
 .battle-micro-btn {
   font-family: var(--font-mono);
-  font-size: 0.65rem;
+  font-size: 0.6875rem;
   padding: 2px 6px;
   min-height: 26px;
   min-width: 26px;
@@ -1476,7 +1351,7 @@
   align-items: center;
   gap: 5px;
   font-family: var(--font-mono);
-  font-size: 0.65rem;
+  font-size: 0.6875rem;
   color: var(--ink-dim);
 }
 .ds-pip {
@@ -1501,7 +1376,7 @@
 }
 .ds-roll-btn {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   padding: 4px 10px;
   background: rgba(163, 69, 63, 0.25);
   border: 1px solid var(--red);
@@ -1605,7 +1480,7 @@
 }
 .tactical-subtitle {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   color: var(--ink-dim);
   margin-top: 2px;
 }
@@ -1630,7 +1505,7 @@
 }
 .tactical-vital-chip .v-lbl {
   font-family: var(--font-mono);
-  font-size: 0.58rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-faint);
@@ -1657,7 +1532,7 @@
 }
 .tactical-stat-box .s-lbl {
   font-family: var(--font-mono);
-  font-size: 0.55rem;
+  font-size: 0.6875rem;
   text-transform: uppercase;
   color: var(--ink-faint);
 }
@@ -1710,7 +1585,7 @@
 }
 .tactical-atk-desc {
   font-family: var(--font-mono);
-  font-size: 0.65rem;
+  font-size: 0.6875rem;
   color: var(--ink-dim);
 }
 .tactical-atk-btns {
@@ -1719,7 +1594,7 @@
 }
 .tactical-atk-btn {
   font-family: var(--font-mono);
-  font-size: 0.65rem;
+  font-size: 0.6875rem;
   padding: 4px 8px;
   min-height: 26px;
   background: rgba(201, 162, 75, 0.12);
@@ -1822,7 +1697,7 @@
   border: 1px solid var(--red);
   color: #ff9e9e;
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
   font-weight: 700;
   padding: 2px 6px;
   clip-path: polygon(3px 0, 100% 0, 100% calc(100% - 3px), calc(100% - 3px) 100%, 0 100%, 0 3px);
@@ -1867,7 +1742,7 @@
 }
 .card-type-tag {
   font-family: var(--font-mono);
-  font-size: 0.54rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.08em;
   color: var(--gold-dim);
   text-transform: uppercase;
@@ -1896,7 +1771,7 @@
 }
 .card-target-row label {
   font-family: var(--font-mono);
-  font-size: 0.55rem;
+  font-size: 0.6875rem;
   color: var(--gold-dim);
   text-transform: uppercase;
 }
@@ -1906,7 +1781,7 @@
   border: 1px solid var(--hairline);
   color: var(--parchment);
   font-family: var(--font-mono);
-  font-size: 0.65rem;
+  font-size: 0.6875rem;
   padding: 2px 4px;
   outline: none;
   clip-path: polygon(2px 0, 100% 0, 100% calc(100% - 2px), calc(100% - 2px) 100%, 0 100%, 0 2px);
@@ -1957,7 +1832,7 @@
   border: 1px solid var(--hairline);
   color: var(--parchment-dim);
   font-family: 'JetBrains Mono', monospace;
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.04em;
   padding: 4px 10px;
   cursor: pointer;
@@ -1993,7 +1868,7 @@
   border: 1px solid var(--hairline-soft);
   color: var(--gold);
   font-family: 'JetBrains Mono', monospace;
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
   padding: 2px 6px;
   cursor: pointer;
   clip-path: var(--cut-sm);

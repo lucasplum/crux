@@ -145,12 +145,6 @@ function canAct(combatant) {
   return true;
 }
 
-function canReact(combatant) {
-  if (!combatant || combatant.hp <= 0) return false;
-  if (hasEffect(combatant, 'no_reactions')) return false;
-  return true;
-}
-
 function isHero(c) { return !!c && (c.role === 'Gracz' || c.role === 'Companion'); }
 
 // Cele ataków: żywi oraz umierający bohaterowie (nieprzytomnego też można trafić lub uleczyć)
@@ -574,8 +568,8 @@ function renderBattleCard(c, isActive) {
         <div class="num">${c.init || '—'}</div>
         <div class="lbl">Inicj.</div>
       </div>
-      ${canEdit ? '<button class="battle-btn small" data-action="add-cond" title="Dodaj kondycję / stan" style="font-size:0.55rem;padding:2px 6px;">⚠</button>' : ''}
-      ${viewMode === 'gm' ? '<button class="battle-btn small danger" data-action="remove" title="Usuń z walki" style="font-size:0.55rem;padding:2px 6px;">✕</button>' : ''}
+      ${canEdit ? '<button class="battle-btn small" data-action="add-cond" title="Dodaj kondycję / stan" style="font-size:0.6875rem;padding:2px 6px;">⚠</button>' : ''}
+      ${viewMode === 'gm' ? '<button class="battle-btn small danger" data-action="remove" title="Usuń z walki" style="font-size:0.6875rem;padding:2px 6px;">✕</button>' : ''}
     </div>
     <div class="battle-card-body">
       <div class="battle-hp-block">
@@ -590,8 +584,8 @@ function renderBattleCard(c, isActive) {
       ${deathSavesHtml}
       ${quickHpRowHtml}
       ${conditionsHtml ? '<div class="battle-conditions-row">' + conditionsHtml + '</div>' : ''}
-      ${canActNow ? '<button class="battle-btn primary" data-action="open-actions" style="width:100%;justify-content:center;font-size:0.65rem;padding:6px;margin-top:2px;">🎯 Akcje & Zaklęcia</button>' : ''}
-      ${isActive && !canActNow && combatStarted ? '<div style="font-size:0.65rem;color:var(--ink-faint);text-align:center;font-style:italic;">Nie może wykonać akcji w tej turze</div>' : ''}
+      ${canActNow ? '<button class="battle-btn primary" data-action="open-actions" style="width:100%;justify-content:center;font-size:0.6875rem;padding:6px;margin-top:2px;">🎯 Akcje & Zaklęcia</button>' : ''}
+      ${isActive && !canActNow && combatStarted ? '<div style="font-size:0.6875rem;color:var(--ink-faint);text-align:center;font-style:italic;">Nie może wykonać akcji w tej turze</div>' : ''}
     </div>
   </div>
   `;
@@ -1463,26 +1457,23 @@ function battleRollDice() {
     else alert('Zły format! Wpisz np. 2k8+3 lub 1d20');
     return;
   }
-  var resultEl = document.getElementById('battleDiceResult');
-  var formulaEl = document.getElementById('battleDiceFormula');
-  if (!resultEl || !formulaEl) return;
-  
-  var modStr = result.mod ? (result.mod > 0 ? '+' + result.mod : result.mod) : '';
-  var label = result.count + 'k' + result.sides + modStr;
-  if (typeof animateDie === 'function') {
-    animateDie(label, String(result.total)).then(function() {
-      resultEl.classList.remove('rolling');
-      resultEl.textContent = result.total;
-      formulaEl.textContent = label + ' → [' + result.rolls.join(', ') + ']' + modStr;
-      addBattleLog('🎲 Rzut ' + label + ': ' + result.total);
-      renderBattleLog();
-    });
-  } else {
-    resultEl.textContent = result.total;
-    formulaEl.textContent = label + ' → [' + result.rolls.join(', ') + ']' + modStr;
-    addBattleLog('🎲 Rzut ' + label + ': ' + result.total);
+  result.label = result.count + 'k' + result.sides + (result.mod ? (result.mod > 0 ? '+' : '') + result.mod : '');
+  showBattleRoll(result);
+}
+
+function battleRollTwoD20(advantage) {
+  showBattleRoll(rollTwoD20(advantage));
+}
+
+function showBattleRoll(result) {
+  animateRoll(result).then(function() {
+    var resultEl = document.getElementById('battleDiceResult');
+    var formulaEl = document.getElementById('battleDiceFormula');
+    if (resultEl) resultEl.textContent = result.total;
+    if (formulaEl) formulaEl.textContent = result.label + ' → [' + result.rolls.join(', ') + ']' + (result.mod ? (result.mod > 0 ? '+' : '') + result.mod : '');
+    addBattleLog('🎲 Rzut ' + result.label + ': ' + result.total);
     renderBattleLog();
-  }
+  });
 }
 
 function parseAndRoll(formula) {
@@ -2174,13 +2165,9 @@ function openTurnScreen(combatantId) {
     var r = (typeof rollNotation === 'function') ? rollNotation(notation) : null;
     var out = document.getElementById('tsDiceResult');
     if (!r) { if (out) out.textContent = 'Zły format'; return; }
-    if (typeof animateDie === 'function') {
-      animateDie(r.label, String(r.total)).then(function() {
-        if (out) out.textContent = r.label + ' → ' + r.total;
-      });
-    } else if (out) {
-      out.textContent = r.label + ' → ' + r.total;
-    }
+    animateRoll(r).then(function() {
+      if (out) out.textContent = r.label + ' → ' + r.total;
+    });
   }
   overlay.querySelectorAll('.ts-dice').forEach(function(btn) {
     btn.addEventListener('click', function() { tsRoll(this.dataset.dice); });
@@ -2490,7 +2477,7 @@ function renderTacticalFocusCard() {
     { key: 'reaction', label: '⚡ Reakcja' }
   ].map(function(f) {
     var used = flags[f.key];
-    return `<button type="button" class="ts-flag ${used ? 'used' : ''}" style="padding:6px 12px;min-height:34px;font-size:0.68rem;" onclick="toggleTacticalFlag('${c.id}', '${f.key}')">${f.label}</button>`;
+    return `<button type="button" class="ts-flag ${used ? 'used' : ''}" style="padding:6px 12px;min-height:34px;font-size:0.6875rem;" onclick="toggleTacticalFlag('${c.id}', '${f.key}')">${f.label}</button>`;
   }).join('');
 
   container.innerHTML = `
@@ -2498,7 +2485,7 @@ function renderTacticalFocusCard() {
       <div class="tactical-focus-head">
         <div class="tactical-portrait" style="border-color:${accent};">${c.img ? '<img src="' + escapeHtml(c.img) + '" onerror="this.remove()">' : escapeHtml(c.avatar || '⚔️')}</div>
         <div class="tactical-title-box">
-          <h3>${escapeHtml(c.name)} <span class="type-tag" style="font-size:0.58rem;padding:1px 6px;border:1px solid ${accent};color:${accent};">${escapeHtml(c.role)}</span></h3>
+          <h3>${escapeHtml(c.name)} <span class="type-tag" style="font-size:0.6875rem;padding:1px 6px;border:1px solid ${accent};color:${accent};">${escapeHtml(c.role)}</span></h3>
           <div class="tactical-subtitle">Tura: ${combatStarted ? 'Aktywna' : 'Wstrzymana'} · Inicjatywa ${c.init || '—'}</div>
         </div>
         <button type="button" class="battle-btn small" onclick="openTurnScreen('${c.id}')" title="Rozwiń na pełny ekran">🎬</button>
@@ -2548,12 +2535,12 @@ function renderTacticalFocusCard() {
         <button type="button" class="battle-btn ${isConcentrating ? 'primary' : ''}" style="width:100%;justify-content:center;min-height:34px;font-size:0.72rem;${isConcentrating ? 'border-color:var(--gold-bright);box-shadow:0 0 10px rgba(201,162,75,0.3);' : ''}" onclick="toggleCombatantConcentration('${c.id}')">
           ${isConcentrating ? '🎯 Utrzymuje Koncentrację (Kliknij by przerwać)' : '🎯 Rozpocznij Koncentrację na czarze'}
         </button>
-        ${isConcentrating ? '<div style="font-size:0.65rem;color:var(--gold);margin-top:4px;text-align:center;font-style:italic;">Przy obrażeniach automatyczny test KON: DC = max(10, floor(dmg/2))</div>' : ''}
+        ${isConcentrating ? '<div style="font-size:0.6875rem;color:var(--gold);margin-top:4px;text-align:center;font-style:italic;">Przy obrażeniach automatyczny test KON: DC = max(10, floor(dmg/2))</div>' : ''}
       </div>
 
       <div class="tactical-subheading">
         <span>Ataki & Zdolności</span>
-        <button type="button" class="battle-btn small" onclick="openActionModal('${c.id}')" style="font-size:0.6rem;padding:2px 8px;">Wszystkie akcje ›</button>
+        <button type="button" class="battle-btn small" onclick="openActionModal('${c.id}')" style="font-size:0.6875rem;padding:2px 8px;">Wszystkie akcje ›</button>
       </div>
       <div class="tactical-attacks-list">
         ${attacksHtml}

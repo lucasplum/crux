@@ -59,7 +59,7 @@
 }
 .grimoire-filters .filter-group label {
   font-family: var(--font-mono);
-  font-size: 0.55rem;
+  font-size: 0.6875rem;
   color: var(--ink-faint);
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -128,7 +128,7 @@
   fill: currentColor;
 }
 .grimoire-select .arrow {
-  font-size: 0.6rem;
+  font-size: 0.6875rem;
   color: var(--ink-faint);
   transition: transform 0.3s;
   flex-shrink: 0;
@@ -267,7 +267,7 @@
 }
 .grimoire-tile .en-name {
   font-family: var(--font-mono);
-  font-size: 0.65rem;
+  font-size: 0.6875rem;
   color: var(--ink-faint);
   display: block;
   margin-bottom: 14px;
@@ -284,7 +284,7 @@
   border: 1px solid var(--spell-color);
   color: var(--spell-color);
   padding: 3px 10px;
-  font-size: 0.6rem;
+  font-size: 0.6875rem;
   font-weight: 600;
   font-family: var(--font-mono);
   text-transform: uppercase;
@@ -301,14 +301,14 @@
   padding-top: 14px;
 }
 .grimoire-tile .tile-stats .stat {
-  font-size: 13px !important;
-  color: var(--ink-dim) !important;
-  font-family: var(--font-cinzel) !important;
+  font-size: 13px;
+  color: var(--ink-dim);
+  font-family: var(--font-cinzel);
 }
 .grimoire-tile .tile-stats .stat span {
   display: block;
   font-family: var(--font-mono);
-  font-size: 0.5rem;
+  font-size: 0.6875rem;
   color: var(--ink-faint);
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -316,9 +316,9 @@
 }
 .grimoire-tile .tile-stats .stat .val {
   font-weight: 500;
-  color: var(--ink-dim) !important;
-  font-family: var(--font-cinzel) !important;
-  font-size: 13px !important;
+  color: var(--ink-dim);
+  font-family: var(--font-cinzel);
+  font-size: 13px;
 }
 
 /* ---------- PUSTY STAN ---------- */
@@ -502,7 +502,7 @@
 }
 .grimoire-modal .modal-body .detail-box .lbl {
   font-family: var(--font-mono);
-  font-size: 0.6rem;
+  font-size: 0.6875rem;
   color: var(--ink-faint);
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -611,7 +611,7 @@
 /* Pasek filtrów – wysoki z-index, aby był nad kafelkami */
 .grimoire-filters {
   position: relative;
-  z-index: 50 !important;
+  z-index: 50;
 }
 
 /* Custom select – jeszcze wyższy z-index gdy otwarty */
@@ -626,7 +626,7 @@
 
 /* Lista rozwijana – najwyższy z-index */
 .grimoire-select .select-options {
-  z-index: 201 !important;
+  z-index: 201;
 }
 
 /* Kontener siatki – niski z-index, aby nie przeszkadzał */
@@ -660,7 +660,7 @@
 
 #grimoireGrid {
   display: grid !important;
-  align-content: start !important;
+  align-content: start;
   opacity: 1 !important;
   visibility: visible !important;
 }
@@ -683,8 +683,8 @@
    ============================================================ */
 @media (min-width: 1200px) {
   .app {
-    max-width: 1400px !important;
-    padding: 20px 4vw 100px !important;
+    max-width: 1400px;
+    padding: 20px 4vw 100px;
   }
   .grimoire-grid {
     grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));

@@ -409,7 +409,7 @@ function buildSlotsSection(p, index) {
                 headerControls +
             '</div>' +
             (cards ? '<div class="spell-slots-grid">' + cards + '</div>' : '<p style="color:#786c53;font-style:italic;font-size:0.82rem;">Brak skonfigurowanych kręgów czarów dla tej postaci.</p>') +
-            (canEdit ? '<p style="font-size:0.65rem;color:var(--ink-faint);margin-top:10px;font-style:italic;">Kliknij kryształ, aby zużyć lub odzyskać slot. Przyciski ± zmieniają pojemność kręgu.</p>' : '') +
+            (canEdit ? '<p style="font-size:0.6875rem;color:var(--ink-faint);margin-top:10px;font-style:italic;">Kliknij kryształ, aby zużyć lub odzyskać slot. Przyciski ± zmieniają pojemność kręgu.</p>' : '') +
         '</div>' +
     '</div>';
 }

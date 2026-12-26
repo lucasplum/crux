@@ -488,7 +488,11 @@ function bindGrimoireSelect(select) {
 function initGrimoire() {
   var searchInput = document.getElementById('grimoireSearch');
   if (searchInput) {
-    searchInput.addEventListener('input', renderGrimoire);
+    var searchTimer = null;
+    searchInput.addEventListener('input', function() {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(renderGrimoire, 160);
+    });
   }
 
   initGrimoireSelects();

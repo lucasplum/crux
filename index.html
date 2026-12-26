@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="css/main.css">
 </head>
 <body>
-<div class="bg-layer">
+<div class="bg-layer" aria-hidden="true">
   <div class="orb orb1"></div>
   <div class="orb orb2"></div>
   <div class="orb orb3"></div>
@@ -29,7 +29,7 @@
       </button>
     </div>
     <button id="soundToggleBtn" class="sound-toggle-btn" onclick="toggleSound()" title="Dźwięk włączony">🔊</button>
-    <div class="raven-stage">
+    <div class="raven-stage" aria-hidden="true">
       <div class="raven-orbit"></div>
       <div class="raven-orbit orbit-2"></div>
       <div class="raven-glow"></div>
@@ -39,37 +39,37 @@
       <div class="raven">🐦‍⬛</div>
     </div>
     <h1>CRUX Toolkit</h1>
-    <p class="subtitle"><span class="highlight">ASYSTENT DLA BIEDNEJ DRUŻYNY V38</span></p>
+    <p class="subtitle"><span class="highlight">ASYSTENT DLA BIEDNEJ DRUŻYNY V39</span></p>
   </header>
 
   <!-- ===== NAWIGACJA ===== -->
-<nav class="top-nav">
+<nav class="top-nav" aria-label="Główna nawigacja">
     <button class="nav-btn active" data-tab="tools">
-        <span class="nav-icon">🧮</span>
+        <span class="nav-icon" aria-hidden="true">🧮</span>
         <span class="nav-label">Kalkulatory</span>
     </button>
     <button class="nav-btn" data-tab="spells">
-        <span class="nav-icon">🎨</span>
+        <span class="nav-icon" aria-hidden="true">🎨</span>
         <span class="nav-label">Obszary</span>
     </button>
     <button class="nav-btn" data-tab="players">
-        <span class="nav-icon">👥</span>
+        <span class="nav-icon" aria-hidden="true">👥</span>
         <span class="nav-label">Postacie</span>
     </button>
     <button class="nav-btn" data-tab="combat">
-        <span class="nav-icon">⚔️</span>
+        <span class="nav-icon" aria-hidden="true">⚔️</span>
         <span class="nav-label">Potyczka</span>
     </button>
     <button class="nav-btn" data-tab="monsters">
-        <span class="nav-icon">🐉</span>
+        <span class="nav-icon" aria-hidden="true">🐉</span>
         <span class="nav-label">Potwory</span>
     </button>
     <button class="nav-btn" data-tab="info">
-        <span class="nav-icon">📖</span>
+        <span class="nav-icon" aria-hidden="true">📖</span>
         <span class="nav-label">Zasady</span>
     </button>
     <button class="nav-btn" data-tab="spellbook">
-        <span class="nav-icon">✨</span>
+        <span class="nav-icon" aria-hidden="true">✨</span>
         <span class="nav-label">Księga</span>
     </button>
 </nav>
@@ -197,11 +197,11 @@
             </div>
             <div id="selectedSpellNotice" style="display:none;" class="spell-selected-badge"></div>
             <div class="spell-preset-chips" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;">
-              <span style="font-size:0.68rem;color:var(--ink-faint);width:100%;font-family:var(--font-cinzel);">Popularne zaklęcia obszarowe:</span>
-              <button type="button" class="btn outline small" style="font-size:0.68rem;padding:4px 10px;min-height:26px;" onclick="quickSelectSpell('Kula ognia')">🔥 Kula ognia</button>
-              <button type="button" class="btn outline small" style="font-size:0.68rem;padding:4px 10px;min-height:26px;" onclick="quickSelectSpell('Stożek zimna')">❄️ Stożek zimna</button>
-              <button type="button" class="btn outline small" style="font-size:0.68rem;padding:4px 10px;min-height:26px;" onclick="quickSelectSpell('Błyskawica')">⚡ Błyskawica</button>
-              <button type="button" class="btn outline small" style="font-size:0.68rem;padding:4px 10px;min-height:26px;" onclick="quickSelectSpell('Ciemność')">🌑 Ciemność</button>
+              <span style="font-size:0.6875rem;color:var(--ink-faint);width:100%;font-family:var(--font-cinzel);">Popularne zaklęcia obszarowe:</span>
+              <button type="button" class="btn outline small" style="font-size:0.6875rem;padding:4px 10px;min-height:26px;" onclick="quickSelectSpell('Kula ognia')">🔥 Kula ognia</button>
+              <button type="button" class="btn outline small" style="font-size:0.6875rem;padding:4px 10px;min-height:26px;" onclick="quickSelectSpell('Stożek zimna')">❄️ Stożek zimna</button>
+              <button type="button" class="btn outline small" style="font-size:0.6875rem;padding:4px 10px;min-height:26px;" onclick="quickSelectSpell('Błyskawica')">⚡ Błyskawica</button>
+              <button type="button" class="btn outline small" style="font-size:0.6875rem;padding:4px 10px;min-height:26px;" onclick="quickSelectSpell('Ciemność')">🌑 Ciemność</button>
             </div>
           </div>
 
@@ -258,10 +258,10 @@
 
       <div class="canvas-wrapper">
         <div class="canvas-controls">
-          <button class="canvas-ctrl-btn" onclick="zoomCanvas('spell',-1)">−</button>
+          <button class="canvas-ctrl-btn" onclick="zoomCanvas('spell',-1)" title="Oddal">−</button>
           <span class="canvas-zoom-level" id="spellZoomLevel">100%</span>
-          <button class="canvas-ctrl-btn" onclick="zoomCanvas('spell',1)">+</button>
-          <button class="canvas-ctrl-btn" onclick="resetCanvas('spell')">↺</button>
+          <button class="canvas-ctrl-btn" onclick="zoomCanvas('spell',1)" title="Przybliż">+</button>
+          <button class="canvas-ctrl-btn" onclick="resetCanvas('spell')" title="Resetuj">↺</button>
           <span class="canvas-hexcount" id="spellHexCount">—</span>
         </div>
         <div class="canvas-container" id="spellCanvasContainer"><canvas id="spellCanvas"></canvas></div>
@@ -301,7 +301,7 @@
           <span>🧙 Gracze: <strong id="battlePlayerCount" style="color:var(--gold-bright);">0</strong></span>
           <span>⚔️ Wrogowie: <strong id="battleEnemyCount" style="color:var(--red);">0</strong></span>
         </div>
-        <select id="battlePlayerSelect" style="background:var(--ink-dark);border:1px solid var(--hairline);color:var(--parchment);padding:6px 14px;font-family:var(--font-mono);font-size:0.7rem;clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px);outline:none;min-height:36px;">
+        <select id="battlePlayerSelect" aria-label="Sterowana postać" style="background:var(--ink-dark);border:1px solid var(--hairline);color:var(--parchment);padding:6px 14px;font-family:var(--font-mono);font-size:0.7rem;clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px);outline:none;min-height:36px;">
           <option value="">-- Wybierz postać --</option>
         </select>
       </div>
@@ -378,6 +378,8 @@
               <button class="battle-btn small dice-preset" data-dice="1k20" style="border-color:var(--gold);">k20</button>
               <button class="battle-btn small dice-preset" data-dice="1k100">k100</button>
               <button class="battle-btn small dice-preset" data-dice="2k6">2k6</button>
+              <button class="battle-btn small" onclick="battleRollTwoD20(true)" title="Dwie k20, liczy się wyższa">Przewaga</button>
+              <button class="battle-btn small" onclick="battleRollTwoD20(false)" title="Dwie k20, liczy się niższa">Utrudnienie</button>
             </div>
             <div class="battle-dice-result" id="battleDiceResult">—</div>
             <div class="battle-dice-formula" id="battleDiceFormula">&nbsp;</div>
@@ -530,7 +532,7 @@
             </div>
         </div>
 
-        <div style="font-size:0.55rem;color:var(--ink-faint);margin-top:6px;text-align:center;border-top:1px solid var(--hairline-soft);padding-top:6px;">
+        <div style="font-size:0.6875rem;color:var(--ink-faint);margin-top:6px;text-align:center;border-top:1px solid var(--hairline-soft);padding-top:6px;">
             💡 Dwuklik na żeton = edycja • <b>Ctrl + scroll = zoom</b> • Spacja + klik = ping • T/W/D/S/R/E = skróty • ▲▼◀▶ = przesuwanie
         </div>
     </div>
@@ -872,7 +874,7 @@
 </div>
 
   <!-- ===== BOTTOM NAV ===== -->
-  <nav class="bottom-nav">
+  <nav class="bottom-nav" aria-label="Główna nawigacja">
     <button class="bottom-nav-btn active" data-tab="tools"><span class="bottom-nav-icon">🧮</span><span class="bottom-nav-label">Kalkulatory</span></button>
     <button class="bottom-nav-btn" data-tab="spells"><span class="bottom-nav-icon">🎨</span><span class="bottom-nav-label">Obszary</span></button>
     <button class="bottom-nav-btn" data-tab="players"><span class="bottom-nav-icon">👥</span><span class="bottom-nav-label">Postacie</span></button>
@@ -960,7 +962,7 @@
     </div>
     <button type="button" class="btn outline" onclick="closeAddPlayerModal()" style="width:100%;margin-top:8px;">✕ Anuluj</button>
 
-    <div style="margin-top:10px;text-align:center;font-size:0.62rem;color:var(--ink-faint);font-family:var(--font-cinzel);letter-spacing:0.04em;">
+    <div style="margin-top:10px;text-align:center;font-size:0.6875rem;color:var(--ink-faint);font-family:var(--font-cinzel);letter-spacing:0.04em;">
       Po dodaniu kliknij kartę postaci, aby edytować szczegóły
     </div>
   </div>
@@ -1255,14 +1257,14 @@
       Wybierz tryb pracy w aplikacji. Mistrz Gry widzi i edytuje wszystko. Gracz ma podgląd drużyny, ale edytuje tylko swoją postać i przypisane chowańce (ekwipunek innych graczy jest ukryty).
     </p>
     <div class="form-group" style="margin-bottom:14px;">
-      <label style="font-family:var(--font-cinzel);font-size:0.68rem;color:var(--gold);text-transform:uppercase;margin-bottom:6px;display:block;">Wybierz rolę</label>
+      <label style="font-family:var(--font-cinzel);font-size:0.6875rem;color:var(--gold);text-transform:uppercase;margin-bottom:6px;display:block;">Wybierz rolę</label>
       <select id="authRoleSelect" onchange="onAuthRoleChange()" style="width:100%;min-height:44px;background:var(--ink-dark);border:1px solid var(--hairline);color:var(--parchment);font-family:var(--font-garamond);font-size:0.95rem;padding:6px 10px;">
         <option value="dm">👑 Mistrz Gry (pełny dostęp do wszystkiego)</option>
         <option value="player">🧙 Gracz (ograniczone uprawnienia)</option>
       </select>
     </div>
     <div class="form-group" id="authPlayerSelectGroup" style="display:none;margin-bottom:14px;">
-      <label style="font-family:var(--font-cinzel);font-size:0.68rem;color:var(--gold);text-transform:uppercase;margin-bottom:6px;display:block;">Wybierz swoją postać z drużyny</label>
+      <label style="font-family:var(--font-cinzel);font-size:0.6875rem;color:var(--gold);text-transform:uppercase;margin-bottom:6px;display:block;">Wybierz swoją postać z drużyny</label>
       <select id="authPlayerSelect" style="width:100%;min-height:44px;background:var(--ink-dark);border:1px solid var(--hairline);color:var(--parchment);font-family:var(--font-garamond);font-size:0.95rem;padding:6px 10px;"></select>
       <div style="font-size:0.7rem;color:var(--ink-faint);margin-top:6px;font-style:italic;">
         Jako ten gracz możesz modyfikować wyłącznie swoją kartę oraz stworzenia oznaczone jako Twój chowaniec/towarzysz.
@@ -1282,6 +1284,7 @@
 <script src="js/config/data.js"></script>
 <script src="js/core/navigation.js"></script>
 <script src="js/core/audio.js"></script>
+<script src="js/core/dice-3d.js"></script>
 <script src="js/core/dice.js"></script>
 <script src="js/core/timers.js"></script>
 <script src="js/core/popups.js"></script>
@@ -1301,6 +1304,7 @@
 <script src="js/modules/battlemap.js"></script>   <!-- <-- POTEM battlemap -->
 <script src="js/ui/canvas.js"></script>
 <script src="js/ui/render.js"></script>
+<script src="js/ui/a11y.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

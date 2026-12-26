@@ -87,3 +87,9 @@ body::before {
   margin: 0 auto;
   padding: 20px 4vw 100px;
 }
+
+/* Widoczny fokus przy obsłudze z klawiatury (mysz i dotyk go nie pokazują) */
+:is(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--gold-bright) !important;
+  outline-offset: -2px;
+}

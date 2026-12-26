@@ -9,6 +9,8 @@ function switchTab(targetTab) {
 
     document.querySelectorAll('.nav-btn, .bottom-nav-btn').forEach(function(b) {
         b.classList.toggle('active', b.dataset.tab === targetTab);
+        if (b.dataset.tab === targetTab) b.setAttribute('aria-current', 'page');
+        else b.removeAttribute('aria-current');
     });
 
     document.querySelectorAll('.tab-section').forEach(function(section) {

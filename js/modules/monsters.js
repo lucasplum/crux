@@ -79,25 +79,6 @@ var TYPE_COLORS = {
   'zmiennokształtny': '#f39c12'
 };
 
-// ---------- CR ----------
-function getCRList() {
-  var crs = ['all'];
-  crs.push('0.125', '0.25', '0.5');
-  for (var i = 1; i <= 30; i++) {
-    crs.push(String(i));
-  }
-  return crs;
-}
-
-// ---------- OBSŁUGA BŁĘDU OBRAZKA ----------
-function handleImageError(img) {
-  if (!img || !img.parentElement) return;
-  var parent = img.parentElement;
-  img.style.display = 'none';
-  parent.innerHTML = '🐉';
-  parent.classList.add('monster-card-image-placeholder');
-}
-
 // ---------- EKSTRAKCJA TYPU (bierze pierwsze słowo) ----------
 function extractType(typeStr) {
   if (!typeStr) return 'unknown';
@@ -732,7 +713,7 @@ function openMonsterDetail(name) {
         ${monster.custom ? '<button class="action-btn" onclick="removeCustomMonster(' + jsArg(monster.name) + ')">🗑️ Usuń</button>' : ''}
         <button class="action-btn" onclick="closeMonsterDetail()">✕ Zamknij</button>
       </div>
-      <div id="monsterTranslateStatus" style="font-size:0.68rem;color:var(--ink-faint);font-family:var(--font-mono);margin-top:8px;"></div>
+      <div id="monsterTranslateStatus" style="font-size:0.6875rem;color:var(--ink-faint);font-family:var(--font-mono);margin-top:8px;"></div>
     `;
     
     overlay.classList.add('active');
@@ -1126,7 +1107,7 @@ function openMonsterImportModal() {
     results.innerHTML = items.map(function(m) {
       var have = MONSTERS.some(function(x) { return x.name.toLowerCase() === m.name.toLowerCase(); });
       return '<button class="btn outline" data-index="' + escapeHtml(m.index) + '" style="width:100%;justify-content:space-between;text-align:left;">' +
-        '<span>' + escapeHtml(m.name) + '</span><span style="font-size:0.65rem;color:var(--ink-faint);">' + (have ? '✓ w bestiariuszu' : '⬇ importuj') + '</span></button>';
+        '<span>' + escapeHtml(m.name) + '</span><span style="font-size:0.6875rem;color:var(--ink-faint);">' + (have ? '✓ w bestiariuszu' : '⬇ importuj') + '</span></button>';
     }).join('');
     results.querySelectorAll('button[data-index]').forEach(function(btn) {
       btn.addEventListener('click', function() {
@@ -1147,12 +1128,12 @@ function importMonsterFromApi(monsterIndex, btn) {
       if (dupeIdx > -1) MONSTERS[dupeIdx] = local; else MONSTERS.push(local);
       saveCustomMonsters();
       renderMonsters();
-      btn.innerHTML = '<span>' + escapeHtml(local.name) + '</span><span style="font-size:0.65rem;color:var(--gold);">⏳ tłumaczenie...</span>';
+      btn.innerHTML = '<span>' + escapeHtml(local.name) + '</span><span style="font-size:0.6875rem;color:var(--gold);">⏳ tłumaczenie...</span>';
       if (typeof playSound === 'function') playSound('add');
 
       // Auto-tłumaczenie na polski, jeśli ustawiono klucz Groq
       var finish = function() {
-        btn.innerHTML = '<span>' + escapeHtml(local.name) + '</span><span style="font-size:0.65rem;color:var(--green);">✓ dodano</span>';
+        btn.innerHTML = '<span>' + escapeHtml(local.name) + '</span><span style="font-size:0.6875rem;color:var(--green);">✓ dodano</span>';
       };
       if (getGroqKey()) {
         translateMonsterWithGroq(local.name, null).then(finish);
@@ -1253,7 +1234,7 @@ function openGroqSettings() {
           }).join('')}
         </select>
       </div>
-      <div id="groqTestStatus" style="font-size:0.68rem;color:var(--ink-faint);font-family:var(--font-mono);margin:8px 0;min-height:1em;"></div>
+      <div id="groqTestStatus" style="font-size:0.6875rem;color:var(--ink-faint);font-family:var(--font-mono);margin:8px 0;min-height:1em;"></div>
       <div class="modal-actions" style="display:flex;gap:8px;margin-top:12px;">
         <button class="btn" id="groqSaveBtn" style="flex:1;">✓ Zapisz</button>
         <button class="btn outline" id="groqCancelBtn" style="flex:1;">Anuluj</button>
@@ -1362,9 +1343,11 @@ function translateMonsterWithGroq(name, statusCb) {
 document.addEventListener('DOMContentLoaded', function() {
   var searchInput = document.getElementById('monsterSearch');
   if (searchInput) {
+    var searchTimer = null;
     searchInput.addEventListener('input', function() {
       currentFilters.search = this.value;
-      renderMonsters();
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(renderMonsters, 160);
     });
   }
   

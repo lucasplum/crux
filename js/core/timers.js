@@ -12,7 +12,7 @@ function openTimers() {
   popup.style.display = 'flex';
   popup.innerHTML = '<div class="popup-content timer-popup-content">' +
     '<div class="popup-title">⏱️ Efekty czasowe</div>' +
-    '<p style="font-size:0.65rem;color:var(--ink-dim);margin:4px 0 8px;">Odliczają się co turę (przycisk „Następna tura").</p>' +
+    '<p style="font-size:0.6875rem;color:var(--ink-dim);margin:4px 0 8px;">Odliczają się co turę (przycisk „Następna tura").</p>' +
     '<div class="timer-list" id="timerList"></div>' +
     '<div class="timer-add">' +
       '<input id="timerName" placeholder="Nazwa efektu..."/>' +

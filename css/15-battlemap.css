@@ -43,7 +43,7 @@
 
 .battlemap-header-title .badge {
     font-family: var(--font-mono);
-    font-size: 0.6rem;
+    font-size: 0.6875rem;
     color: var(--ink-faint);
     background: rgba(0,0,0,0.3);
     padding: 2px 10px;
@@ -185,7 +185,7 @@
 
 .battlemap-btn .shortcut {
     font-family: var(--font-mono);
-    font-size: 0.52rem;
+    font-size: 0.6875rem;
     padding: 1px 4px;
     background: rgba(0, 0, 0, 0.55);
     border: 1px solid var(--hairline-soft);
@@ -199,7 +199,7 @@
     border: 1px solid var(--hairline);
     color: var(--gold-bright);
     font-family: var(--font-mono);
-    font-size: 0.68rem;
+    font-size: 0.6875rem;
     padding: 4px 8px;
     outline: none;
     cursor: pointer;
@@ -219,7 +219,7 @@
     border: 1px solid var(--hairline-soft);
     color: var(--gold-bright);
     padding: 4px 8px;
-    font-size: 0.68rem;
+    font-size: 0.6875rem;
     min-height: 32px;
     cursor: pointer;
     outline: none;
@@ -380,7 +380,7 @@
     right: 8px;
     width: 28px;
     height: 28px;
-    font-size: 0.55rem;
+    font-size: 0.6875rem;
     background: rgba(0, 0, 0, 0.7);
     border-color: var(--gold);
 }
@@ -403,7 +403,7 @@
 }
 
 .battlemap-tray-empty {
-    font-size: 0.65rem;
+    font-size: 0.6875rem;
     color: var(--ink-faint);
     font-style: italic;
 }
@@ -416,7 +416,7 @@
     align-items: center;
     justify-content: center;
     font-family: var(--font-mono);
-    font-size: 0.5rem;
+    font-size: 0.6875rem;
     font-weight: 700;
     color: #1b170f;
     border: 2px solid rgba(255, 255, 255, 0.3);
@@ -472,7 +472,7 @@
 
 .battlemap-area-panel .category summary {
     font-family: var(--font-mono);
-    font-size: 0.6rem;
+    font-size: 0.6875rem;
     color: var(--ink-dim);
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -497,7 +497,7 @@
     padding: 4px 6px;
     margin: 2px 0;
     border: 1px solid var(--hairline-soft);
-    font-size: 0.6rem;
+    font-size: 0.6875rem;
     color: var(--ink);
 }
 
@@ -513,11 +513,11 @@
     font-weight: 600;
     font-family: var(--font-mono);
     color: var(--gold-bright);
-    font-size: 0.6rem;
+    font-size: 0.6875rem;
 }
 
 .battlemap-area-panel .area-item-sub {
-    font-size: 0.5rem;
+    font-size: 0.6875rem;
     color: var(--ink-faint);
 }
 
@@ -533,7 +533,7 @@
     justify-content: center;
     transition: all 0.2s;
     flex-shrink: 0;
-    font-size: 0.5rem;
+    font-size: 0.6875rem;
     border-radius: 3px;
 }
 
@@ -546,7 +546,7 @@
     background: transparent;
     border: 1px solid var(--hairline-soft);
     color: var(--ink-dim);
-    font-size: 0.5rem;
+    font-size: 0.6875rem;
     cursor: pointer;
     padding: 1px 5px;
     border-radius: 3px;
@@ -560,7 +560,7 @@
 }
 
 .battlemap-area-empty {
-    font-size: 0.6rem;
+    font-size: 0.6875rem;
     color: var(--ink-faint);
     font-style: italic;
     text-align: center;
@@ -704,7 +704,7 @@
 
 .battlemap-token-label {
     font-family: var(--font-mono);
-    font-size: 9px;
+    font-size: 0.6875rem;
     font-weight: 700;
     fill: #1b170f;
     text-anchor: middle;
@@ -843,7 +843,7 @@
 .battlemap-modal-backdrop .field label {
     display: block;
     font-family: var(--font-mono);
-    font-size: 0.5rem;
+    font-size: 0.6875rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--ink-faint);
@@ -885,7 +885,7 @@
         font-size: 0.8rem;
     }
     .battlemap-btn {
-        font-size: 0.45rem;
+        font-size: 0.6875rem;
         padding: 3px 5px;
         min-height: 22px;
     }
@@ -907,12 +907,12 @@
     .battlemap-pan-btn {
         width: 26px;
         height: 26px;
-        font-size: 0.55rem;
+        font-size: 0.6875rem;
     }
     .battlemap-tray-token {
         width: 26px;
         height: 26px;
-        font-size: 0.4rem;
+        font-size: 0.6875rem;
     }
 }
 
@@ -932,7 +932,7 @@
     .battlemap-pan-btn {
         width: 22px;
         height: 22px;
-        font-size: 0.45rem;
+        font-size: 0.6875rem;
     }
     .battlemap-pan-up,
     .battlemap-pan-down {
@@ -952,7 +952,7 @@
     background: var(--ink-dark);
     border-color: var(--hairline-soft);
     color: var(--parchment-dim);
-    font-size: 0.62rem;
+    font-size: 0.6875rem;
     min-height: 34px;
     padding: 6px 10px;
     gap: 5px;

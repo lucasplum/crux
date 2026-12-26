@@ -507,6 +507,8 @@ var BATTLEMAP = {
         var frame = document.getElementById('battlemapFrame');
         if (!frame) return;
         this.saveLiveMap();
+        // Ukryta mapa narysuje się przy wejściu na nią (switchTab, przełącznik Tracker/Mapa)
+        if (!this.isVisible()) return;
 
         var tray = document.getElementById('battlemapTray');
         var grid = document.getElementById('battlemapGrid');

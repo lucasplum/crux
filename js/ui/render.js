@@ -21,10 +21,6 @@ function isMobile() {
   return window.innerWidth <= 768 || 'ontouchstart' in window;
 }
 
-function isTouchDevice() {
-  return 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-}
-
 function getCanvasDimensions(type) {
   var container = document.getElementById(type + 'CanvasContainer');
   if (!container) return { width: 0, height: 0, baseW: 0, baseH: 0, dpr: 1 };
