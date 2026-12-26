@@ -11,9 +11,13 @@ Asystent Mistrza Podziemi do D&D 5e w czystym HTML/CSS/JavaScript — bez framew
 | 👥 **Postacie** | biblioteka drużyny: karty postaci, atrybuty, bieguności, ekwipunek, awatary, stany + wyczerpanie, krótki/długi odpoczynek, dwukierunkowa synchronizacja HP i stanów z potyczką |
 | ⚔️ **Potyczka** | tracker inicjatywy: tury, rundy, HP/tymczasowe HP, **Kalkulator trudności starcia DMG 5e** (XP/CR z dynamiczną odznaką Łatwe/Średnie/Trudne/Śmiertelne), 21 stanów z efektami (w tym **koncentracja z auto-rzutem CON uwzględniającym statystyki potwora/postaci**), ataki z prawdziwymi premiami i kośćmi, krytyki, log bitwy, widok MG/gracz, **🎬 Ekran tury** (pełnoekranowy widok aktywnej postaci z banerem wyników akcji), efekty czasowe odliczane co turę, rzuty kośćmi |
 | 🗺️ **Mapa** | heksowa mapa taktyczna 30×20: **Mini-pasek inicjatywy** (kolejka tur, HP, szybka zmiana tury i ekran tury bez opuszczania mapy), żetony uczestników (ruch z powiadomieniami toast, ściany, trudny teren), aury, elewacja, LoS/mgła, strefy zaklęć, linijka, pingi (Spacja+klik), edytor żetonów z pełnymi statusami, zapis/odczyt sceny |
-| 🐉 **Potwory** | bestiariusz z filtrami (CR, typ, źródło, szukaj) + **import potworów online z D&D 5e API** (z automatycznym mapowaniem rozmiaru, rzutów obronnych, umiejętności i odporności) + **tłumaczenie na polski przez Groq API** + dodawanie do potyczki z pełnymi statystykami |
+| 🐉 **Potwory** | **pełny bestiariusz SRD 5.1 (334 potwory)** pobierany jednym zapytaniem z D&D 5e API i trzymany na urządzeniu; polskie nazwy, statystyki, ataki i standardowe zdolności (szukanie po polsku i angielsku, filtry CR/typ/źródło, sortowanie po CR); nietypowe opisy zostają po angielsku, a **Groq API** może je dotłumaczyć |
 | ✨ **Księga Zaklęć** | grimuar 149 zaklęć (filtry: krąg, szkoła, klasa; PL+EN), **rzucanie zaklęć bezpośrednio w walce** (z automatycznym zużyciem slotu czaru u aktywnej postaci) + **przycisk natychmiastowego podglądu obszaru w kalkulatorze** |
 | 📖 **Zasady** | kompendium reguł i mechanik D&D 5e z wyszukiwarką |
+| ↶ **Cofanie** | przycisk „Cofnij” i Ctrl+Z w Potyczce: do 30 ostatnich zmian (PW, stany, tury, ruch żetonów, usunięcia, reset), razem z kartą postaci |
+| 📜 **Starcia** | grupy przeciwników przygotowane przed sesją: trudność dla drużyny na żywo i wystawienie jednym kliknięciem |
+| 📺 **Ekran graczy** | osobne okno na telewizor lub drugi monitor (`gracze.html`): mapa, kolejność tur i stany, bez PW i KP wrogów; wroga można ukryć przyciskiem 👁. Działa w tej samej przeglądarce co okno MG |
+| 📴 **Offline** | instalacja na telefonie i komputerze oraz praca bez internetu po pierwszym otwarciu |
 | 🔊 **Audio i UX** | **Globalny przełącznik wyciszenia dźwięków** (`#soundToggleBtn` z `localStorage`), **fantasy Toast notifications** (nieblokujące, stylizowane powiadomienia zamiast popupów `alert()`), obsługa gestów dotykowych (dwupalcowy pinch-zoom na mapie) |
 
 ## Uruchomienie
@@ -39,14 +43,18 @@ cp config.local.example.js config.local.js
 
 ### Testowanie po wdrożeniu
 
-Po każdym wdrożeniu warto odświeżyć z pominięciem cache (Ctrl/Cmd+Shift+R) — przeglądarki potrafią trzymać stare skrypty w pamięci.
+`sw.js` pobiera pliki najpierw z sieci, więc nowa wersja pojawia się po zwykłym odświeżeniu. **Nowy plik aplikacji dopisz do listy `FILES` w `sw.js`** (pilnuje tego test).
+
+### Instalacja na telefonie
+
+Android i komputer: przycisk „⬇ Zainstaluj” pod nagłówkiem albo menu przeglądarki. iPhone: Safari → Udostępnij → Do ekranu początkowego.
 
 ## Źródła danych
 
 | Źródło | Co | Gdzie |
 |---|---|---|
-| **D&D 5e API** (dnd5eapi.co) | import potworów (~334 z SRD 5.1) i ich grafiki — przycisk „🌐 Import" w bestiariuszu; **obrazy cache'owane w IndexedDB** (raz pobrane nie schodzą z sieci ponownie); potworom bez zdjęcia aplikacja sama próbuje dobrać grafikę po nazwie | `https://www.dnd5eapi.co/api/2014/monsters` |
-| **Groq API** | tłumaczenie importowanych potworów na polski. **Klucz w pliku `config.local.js`** (skopiuj z `config.local.example.js`; plik jest w `.gitignore`). Bez klucza import działa, tylko po angielsku | `https://api.groq.com/openai/v1/chat/completions` |
+| **D&D 5e API** (dnd5eapi.co) | 334 potwory z SRD 5.1: jedno zapytanie GraphQL, kopia w IndexedDB odświeżana co 30 dni; grafika potwora schodzi dopiero przy jego otwarciu (ok. 700 KB, limit API: 100 pobrań w krótkim oknie) | `https://www.dnd5eapi.co/graphql/2014` |
+| **Groq API** | dotłumaczanie opisów, które zostały po angielsku. **Klucz w pliku `config.local.js`** (skopiuj z `config.local.example.js`; plik jest w `.gitignore`) albo przycisk „🔑 Tłumaczenie”. Bez klucza wszystko inne działa | `https://api.groq.com/openai/v1/chat/completions` |
 | **Google Fonts** | Cinzel, EB Garamond, JetBrains Mono (ładowane w `<head>`) | fonts.googleapis.com |
 | **Lokalne JSON** | zaklęcia (149, PL/EN; własne mają źródło „Własne”), potwory startowe (CR 6–8, PL), domyślna drużyna | `data/` |
 
@@ -89,17 +97,18 @@ Stan żyje w `localStorage` przeglądarki (per urządzenie):
 | `crux_battle_state` | uczestnicy, tura, runda, log |
 | `battlemap_scene` | scena mapy zapisana przyciskiem (tereny, rysunki, pozycje żetonów) |
 | `battlemap_live` | bieżący teren i rysunki mapy (zapis automatyczny) |
-| `crux_custom_monsters` | potwory zaimportowane z API (i ich tłumaczenia) |
+| `crux_custom_monsters` | własne potwory i tłumaczenia z Groq |
+| `crux_encounters` | przygotowane starcia |
 | `crux_monster_images` | mapa nazwa→URL zdjęcia (wyniki auto-dobrania grafik) |
 | `crux_sound_muted` | stan wyciszenia efektów dźwiękowych WebAudio |
-| IndexedDB `crux_images` | cache blobów zdjęć potworów (pobrane raz, offline dalej) |
+| IndexedDB `crux_images` | bestiariusz SRD i pobrane grafiki potworów |
 | `crux_toolkit_data` | snapshot całości + timery efektów (auto-save co 30 s) |
 
 **📤 Eksport / 📥 Import** (zakładka Postacie) zapisuje/odczytuje pełną sesję do pliku JSON — wersja formatu `2`, starsze zapisy są migrowane automatycznie.
 
 ## Wersja
 
-Nagłówek aplikacji pokazuje wersję („ASYSTENT DLA BIEDNEJ DRUŻYNY V39"). Przy każdej widocznej zmianie podbijamy numer.
+Nagłówek aplikacji pokazuje wersję („ASYSTENT DLA BIEDNEJ DRUŻYNY V40"). Przy każdej widocznej zmianie podbijamy numer.
 
 ## Skróty mapy
 
@@ -112,8 +121,10 @@ index.html            – całe UI (7 zakładek + modale)
 css/main.css          – importuje moduły 01–15 (zmienna→baza→komponenty→responsive)
 js/config/data.js     – stałe, escapeHtml, SIZE_DATA
 js/core/              – navigation (hash-routing), audio (WebAudio + mute toggle), dice (notacja), dice-3d (animacja kości), timers, popups (rejestr stanów + fantasy toasts), storage (snapshot v2)
-js/modules/           – spell-data (wspólny loader), spells, grimoire, players, combat (inicjatywa, kalkulator starcia DMG 5e, ekran tury), battlemap (heksy, mini-pasek inicjatywy), monsters (bestiariusz, auto-statystyki, wielkość), monster-api, converter, distance, size, info
-js/ui/                – canvas (pan/zoom), render, a11y (etykiety, listy z klawiatury)
+js/modules/           – spell-data (wspólny loader), spells, grimoire, players, combat (inicjatywa, kalkulator starcia DMG 5e, ekran tury), battlemap (heksy, mini-pasek inicjatywy), monsters (bestiariusz), srd-pl (tłumacz danych SRD), undo, encounters, player-view, converter, distance, size, info
+js/ui/                – canvas (pan/zoom), render, a11y (etykiety, listy z klawiatury), player-screen (ekran graczy)
+gracze.html           – ekran dla graczy
+sw.js, manifest.webmanifest, icons/ – praca offline i instalacja
 data/                 – spells/level-0..9.json, monsters/, players/
 tests/                – testy zasad walki, kości i danych (Node 20+, bez instalacji)
 ```

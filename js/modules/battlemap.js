@@ -507,6 +507,7 @@ var BATTLEMAP = {
         var frame = document.getElementById('battlemapFrame');
         if (!frame) return;
         this.saveLiveMap();
+        if (typeof publishPlayerView === 'function') publishPlayerView();
         // Ukryta mapa narysuje się przy wejściu na nią (switchTab, przełącznik Tracker/Mapa)
         if (!this.isVisible()) return;
 
@@ -954,6 +955,7 @@ var BATTLEMAP = {
             '<div class="battlemap-mini-init-title">⚔️ Runda <b>' + rNum + '</b></div>' +
             '<div class="battlemap-mini-init-list">' + chipsHtml + '</div>' +
             '<div class="battlemap-mini-actions">' +
+                '<button class="battlemap-btn" data-undo onclick="UNDO.undo()" aria-label="Cofnij">↶</button>' +
                 '<button class="battlemap-btn" id="bmMiniNextBtn" title="Następna tura">Następna ›</button>' +
                 '<button class="battlemap-btn primary" id="bmMiniTurnBtn" title="Otwórz pełnoekranowy ekran tury">🎬 Tura</button>' +
             '</div>';
@@ -966,6 +968,7 @@ var BATTLEMAP = {
             });
         });
 
+        if (typeof UNDO !== 'undefined') UNDO.updateButtons();
         var nextBtn = bar.querySelector('#bmMiniNextBtn');
         if (nextBtn) {
             nextBtn.addEventListener('click', function(e) {

@@ -233,6 +233,12 @@ function adjustDamageByType(c, amount, type) {
   if (hasEffect(c, 'resist_all') || resist.some(function(x) { return !onlyNonmagical(x); })) {
     return { amount: Math.floor(amount / 2), note: ' [odporność: ' + amount + ' → ' + Math.floor(amount / 2) + ']' };
   }
+  // Podatność z dopiskiem w nawiasie zależy od broni, więc tylko o niej przypominamy
+  var weak = matching(c.vulnerabilities);
+  if (weak.some(function(x) { return x.indexOf('(') === -1; })) {
+    return { amount: amount * 2, note: ' [podatność: ' + amount + ' → ' + (amount * 2) + ']' };
+  }
+  if (weak.length) return { amount: amount, note: ' [podatność: ' + weak[0] + ']' };
   if (immune.length) return { amount: amount, note: ' [niewrażliwy, jeśli atak jest niemagiczny]' };
   if (resist.length) return { amount: amount, note: ' [odporny, jeśli atak jest niemagiczny]' };
   return { amount: amount, note: '' };
@@ -281,6 +287,7 @@ function castCombatSpell(c, spellName, targetId, dmg) {
   if (typeof showToast === 'function') showToast(msg, 'info');
   playSound('add');
   if (target && dmg > 0) applyDamage(target.id, dmg, '', c.id);
+  else saveBattleState();
   return true;
 }
 
@@ -569,6 +576,7 @@ function renderBattleCard(c, isActive) {
         <div class="lbl">Inicj.</div>
       </div>
       ${canEdit ? '<button class="battle-btn small" data-action="add-cond" title="Dodaj kondycję / stan" style="font-size:0.6875rem;padding:2px 6px;">⚠</button>' : ''}
+      ${viewMode === 'gm' && !isPlayerChar ? '<button class="battle-btn small" data-action="toggle-hidden" aria-pressed="' + !!c.hidden + '" title="' + (c.hidden ? 'Ukryty na ekranie graczy — kliknij, aby pokazać' : 'Ukryj na ekranie graczy') + '" style="font-size:0.6875rem;padding:2px 6px;">' + (c.hidden ? '🙈' : '👁') + '</button>' : ''}
       ${viewMode === 'gm' ? '<button class="battle-btn small danger" data-action="remove" title="Usuń z walki" style="font-size:0.6875rem;padding:2px 6px;">✕</button>' : ''}
     </div>
     <div class="battle-card-body">
@@ -644,44 +652,34 @@ function getMonsterXp(cr) {
 }
 
 function calculateEncounterDifficulty() {
-  if (typeof combatants === 'undefined' || combatants.length === 0) {
-    return { label: '—', className: 'encounter-diff-trivial', totalXp: 0, adjustedXp: 0 };
-  }
+  var heroes = combatants.filter(isHero).map(function(pc) {
+    var pl = pc.playerId && typeof players !== 'undefined'
+      ? players.find(function(p) { return p.id === pc.playerId || p.name === pc.name; }) : null;
+    return pl && pl.level ? pl.level : pc.level;
+  });
+  return encounterDifficulty(heroes, combatants.filter(function(c) { return c.role === 'Wróg' && c.hp > 0; }).map(function(e) { return e.cr; }));
+}
 
-  var playerCombatants = combatants.filter(function(c) { return c.role === 'Gracz' || c.role === 'Companion'; });
-  var enemyCombatants = combatants.filter(function(c) { return c.role === 'Wróg' && c.hp > 0; });
-
-  if (playerCombatants.length === 0 || enemyCombatants.length === 0) {
+// levels - poziomy bohaterów, crs - CR każdego przeciwnika
+function encounterDifficulty(levels, crs) {
+  if (!levels.length || !crs.length) {
     return { label: '—', className: 'encounter-diff-trivial', totalXp: 0, adjustedXp: 0 };
   }
 
   var partyThresholds = [0, 0, 0, 0];
-  playerCombatants.forEach(function(pc) {
-    var lvl = 1;
-    if (pc.playerId && typeof players !== 'undefined') {
-      var pl = players.find(function(p) { return p.id === pc.playerId || p.name === pc.name; });
-      if (pl && pl.level) lvl = Math.max(1, Math.min(20, parseInt(pl.level) || 1));
-    } else if (pc.level) {
-      lvl = Math.max(1, Math.min(20, parseInt(pc.level) || 1));
-    }
-    var t = XP_THRESHOLDS[lvl] || XP_THRESHOLDS[1];
-    partyThresholds[0] += t[0];
-    partyThresholds[1] += t[1];
-    partyThresholds[2] += t[2];
-    partyThresholds[3] += t[3];
+  levels.forEach(function(level) {
+    var t = XP_THRESHOLDS[Math.max(1, Math.min(20, parseInt(level, 10) || 1))];
+    for (var i = 0; i < 4; i++) partyThresholds[i] += t[i];
   });
 
-  var totalXp = 0;
-  enemyCombatants.forEach(function(e) {
-    totalXp += getMonsterXp(e.cr);
-  });
+  var totalXp = crs.reduce(function(sum, cr) { return sum + getMonsterXp(cr); }, 0);
 
   // DMG 5e: mnożnik wg liczby wrogów; mała drużyna (<3) o stopień wyżej, duża (6+) o stopień niżej
   var MULTIPLIERS = [0.5, 1, 1.5, 2, 2.5, 3, 4, 5];
-  var count = enemyCombatants.length;
+  var count = crs.length;
   var step = count >= 15 ? 6 : count >= 11 ? 5 : count >= 7 ? 4 : count >= 3 ? 3 : count;
-  if (playerCombatants.length < 3) step++;
-  else if (playerCombatants.length >= 6) step--;
+  if (levels.length < 3) step++;
+  else if (levels.length >= 6) step--;
   var mult = MULTIPLIERS[step];
 
   var adjXp = Math.round(totalXp * mult);
@@ -753,6 +751,11 @@ function handleBattleAction(action, id, element) {
       break;
     case 'add-cond':
       openConditionPicker(id);
+      break;
+    case 'toggle-hidden':
+      c.hidden = !c.hidden;
+      renderBattle();
+      saveBattleState();
       break;
     case 'remove-cond':
       var condName = element.dataset.cond;
@@ -1408,8 +1411,14 @@ function resetBattle() {
   round = 1;
   combatStarted = false;
   battleLog = [];
+  hideTurnBanner();
   renderBattle();
   saveBattleState();
+}
+
+function hideTurnBanner() {
+  var banner = document.getElementById('battlePlayerBanner');
+  if (banner) banner.classList.remove('active');
 }
 
 // ---------- ANIMACJA RUNDY ----------
@@ -1631,7 +1640,7 @@ function openAddMonsterModal() {
       return;
     }
     listEl.innerHTML = pool.map(function(m, i) {
-      var crDisplay = Number.isInteger(m.cr) ? m.cr : m.cr.toFixed(1);
+      var crDisplay = formatCR(m.cr);
       return '<button class="battle-monster-btn" data-index="' + i + '">' +
         '<div style="font-family:var(--font-cinzel);color:var(--gold-bright);font-size:0.85rem;">' + escapeHtml(m.name) + '</div>' +
         '<div style="font-size:0.7rem;color:var(--ink-dim);">CR ' + crDisplay + ' · HP ' + (m.hp || 20) + ' · KP ' + (m.ac || 10) + '</div>' +
@@ -1701,6 +1710,7 @@ function addCombatant(data, silent) {
     saves: data.saves || null,
     resistances: data.resistances || [],
     immunities: data.immunities || [],
+    vulnerabilities: data.vulnerabilities || [],
     init: parseInt(data.init) || 0,
     hp: data.hp || 0,
     maxHp: data.maxHp || data.hp || 0,
@@ -2270,6 +2280,7 @@ function saveBattleState() {
       uidCounter: uidCounter
     }));
   } catch(e) { reportSaveError('stan walki', e); }
+  if (typeof UNDO !== 'undefined') UNDO.record();
 }
 
 // Zapis lub import może zawierać cokolwiek: wymuszamy typy, na których polega render
@@ -2294,6 +2305,7 @@ function normalizeCombatant(raw) {
     if (raw[k] !== undefined && raw[k] !== null) c[k] = toNum(raw[k], 0);
   });
   c.conditions = toTextList(raw.conditions);
+  ['resistances', 'immunities', 'vulnerabilities'].forEach(function(k) { c[k] = toTextList(raw[k]); });
   c.conditionTimers = toNumMap(raw.conditionTimers);
   c.stats = raw.stats ? toNumMap(raw.stats) : null;
   c.saves = raw.saves ? toNumMap(raw.saves) : null;
@@ -2697,6 +2709,7 @@ renderBattle = function() {
   if (typeof BATTLEMAP !== 'undefined' && BATTLEMAP.initialized) {
     BATTLEMAP.render();
   }
+  if (typeof publishPlayerView === 'function') publishPlayerView();
 };
 
 // ---------- EKSPORT ----------

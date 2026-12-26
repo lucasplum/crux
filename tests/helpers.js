@@ -34,8 +34,8 @@ function loadApp(files) {
   return { app: context, roll: (...values) => queue.push(...values.map(([v, s]) => face(v, s))) };
 }
 
-const loadCombat = () => {
-  const loaded = loadApp(['js/config/data.js', 'js/core/audio.js', 'js/core/dice-3d.js', 'js/core/dice.js', 'js/modules/combat.js']);
+const loadCombat = (extra = []) => {
+  const loaded = loadApp(['js/config/data.js', 'js/core/audio.js', 'js/core/dice-3d.js', 'js/core/dice.js', 'js/modules/combat.js', ...extra]);
   loaded.app.playSound = () => {};
   loaded.app.players = [];
   // Rysowanie wymaga prawdziwego DOM

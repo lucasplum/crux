@@ -17,13 +17,12 @@ var monsterLoading = false;
 var MONSTER_TYPES = [
   'Aberracja', 'Bestia', 'Konstrukt', 'Smok', 'Elemental',
   'Niebiosy', 'Potwór', 'Olbrzym', 'Humanoid', 'Nieumarły',
-  'Ooze', 'Roślina', 'Demon', 'Diabeł', 'Zmiennokształtny'
+  'Szlam', 'Roślina', 'Demon', 'Diabeł', 'Czart', 'Istota baśniowa', 'Rój', 'Zmiennokształtny'
 ];
 
 // ---------- ŹRÓDŁA ----------
 var MONSTER_SOURCES = [
-  'Basic Rules', 'Monster Manual', 'Mordenkainen\'s Tome',
-  'Volo\'s Guide', 'Tome of Beasts', 'Homebrew', 'SRD 5.1 (EN, import)'
+  'SRD 5.1', 'CRUX', 'Własne'
 ];
 
 // ---------- IKONY OBRAŻEŃ ----------
@@ -72,7 +71,10 @@ var TYPE_COLORS = {
   'olbrzym': '#d35400',
   'humanoid': '#1abc9c',
   'nieumarły': '#2c3e50',
-  'ooze': '#27ae60',
+  'szlam': '#27ae60',
+  'czart': '#a93226',
+  'istota': '#d98cb3',
+  'rój': '#b9770e',
   'roślina': '#2ecc71',
   'demon': '#c0392b',
   'diabeł': '#8e44ad',
@@ -123,15 +125,16 @@ function loadCustomMonsters() {
 // Dane z zapisu, API albo tłumaczenia: wymuszamy typy, na których polega render
 function normalizeMonster(m) {
   m.name = String(m.name);
-  ['type', 'speed', 'desc', 'source', 'image', 'nameEn'].forEach(function(k) {
+  ['type', 'speed', 'desc', 'source', 'image', 'nameEn', 'meta', 'srd'].forEach(function(k) {
     if (m[k] === undefined || m[k] === null) return;
     m[k] = Array.isArray(m[k]) ? m[k].join('\n') : String(m[k]);
   });
+  if (m.type) m.type = m.type.replace(/^Ooze/, 'Szlam');
   m.cr = toNum(m.cr, 1);
   m.hp = toNum(m.hp, 10);
   m.ac = toNum(m.ac, 10);
   ['stats', 'saves', 'skills'].forEach(function(k) { if (m[k]) m[k] = toNumMap(m[k]); });
-  ['resistances', 'immunities', 'conditionImmunities', 'languages'].forEach(function(k) { m[k] = toTextList(m[k]); });
+  ['resistances', 'immunities', 'vulnerabilities', 'conditionImmunities', 'senses', 'languages'].forEach(function(k) { m[k] = toTextList(m[k]); });
   m.actions = (Array.isArray(m.actions) ? m.actions : []).filter(Boolean).map(function(a) {
     return { name: String(a.name || ''), desc: String(a.desc || '') };
   });
@@ -163,22 +166,12 @@ function loadAllMonsters(callback) {
         if (data && data.length > 0) results = results.concat(data);
         loaded++;
         if (loaded === files.length) {
-          // Własne potwory (importowane z API) z localStorage
-          results = results.concat(loadCustomMonsters());
-          var unique = [];
-          var seen = {};
-          results.forEach(function(m) {
-            var key = (m.name || '').toLowerCase().trim();
-            if (!seen[key]) {
-              seen[key] = true;
-              unique.push(m);
-            }
-          });
-          MONSTERS = unique;
+          localMonsters = results;
+          mergeMonsters();
           monsterLoading = false;
           if (callback) callback(MONSTERS);
-          // W tle: spróbuj dobrać zdjęcia potworom, które ich nie mają
-          updateMissingMonsterImages();
+          // Potem w tle: zdjęcia potworów, które ich nie mają
+          loadSrdMonsters().then(updateMissingMonsterImages);
         }
       });
     });
@@ -191,14 +184,113 @@ function loadAllMonsters(callback) {
     .catch(function() { start(LOCAL_MONSTER_FILES); });
 }
 
+// ---------- PEŁNY BESTIARIUSZ SRD (D&D 5e API, jedno zapytanie, potem z pamięci) ----------
+var localMonsters = [];
+var srdMonsters = [];
+var srdStatus = 'idle'; // idle | loading | ready | error
+var SRD_CACHE_KEY = 'srd-2014-monsters';
+var SRD_CACHE_DAYS = 30;
+var SRD_QUERY = '{ monsters(limit: 1000) { index name size type subtype alignment challenge_rating hit_points languages image ' +
+  'senses { darkvision blindsight truesight tremorsense passive_perception } strength dexterity constitution intelligence wisdom charisma ' +
+  'damage_resistances damage_immunities damage_vulnerabilities condition_immunities { index name } ' +
+  'armor_class { ... on ArmorClassDex { value } ... on ArmorClassNatural { value } ... on ArmorClassArmor { value } ... on ArmorClassSpell { value } ... on ArmorClassCondition { value } } ' +
+  'speed { walk fly swim climb burrow } proficiencies { value proficiency { index } } ' +
+  'actions { name desc } legendary_actions { name desc } reactions { name desc } special_abilities { name desc } } }';
+
+// Kolejność ważności: własne/przetłumaczone, potem SRD, potem lokalne pliki.
+// Lokalna wersja potwora z SRD ma inne statystyki, więc zostaje pod nazwą z dopiskiem.
+function mergeMonsters() {
+  var custom = loadCustomMonsters();
+  var customEn = {};
+  var srdEn = {};
+  srdMonsters.forEach(function(m) { srdEn[m.nameEn.toLowerCase()] = m; });
+  // Dawne angielskie importy tych samych potworów ustępują polskiej wersji
+  custom = custom.filter(function(m) { return m.translated || m.source !== 'SRD 5.1 (EN, import)' || !srdEn[m.name.toLowerCase()]; });
+  custom.forEach(function(m) { customEn[(m.nameEn || m.name).toLowerCase()] = true; });
+  var local = localMonsters.map(function(m) {
+    m.source = m.source || 'CRUX';
+    var official = srdEn[(m.nameEn || m.name).toLowerCase()];
+    return official ? Object.assign({}, m, { name: m.name + ' (wersja CRUX)', image: m.image || official.image }) : m;
+  });
+  var seen = {};
+  MONSTERS = custom.concat(srdMonsters.filter(function(m) { return !customEn[m.nameEn.toLowerCase()]; }), local).filter(function(m) {
+    var key = (m.name || '').toLowerCase().trim();
+    if (!key || seen[key]) return false;
+    seen[key] = true;
+    return true;
+  });
+}
+
+function useSrdData(list, names) {
+  SRD_PL.names = names || {};
+  srdMonsters = list.map(function(m) { return normalizeMonster(SRD_PL.convert(m)); });
+  srdStatus = 'ready';
+  mergeMonsters();
+  renderMonsters();
+}
+
+function fetchSrdMonsters() {
+  return fetch('https://www.dnd5eapi.co/graphql/2014', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query: SRD_QUERY })
+  }).then(function(r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }).then(function(res) {
+    var list = res && res.data && res.data.monsters;
+    if (!Array.isArray(list) || list.length < 100) throw new Error('niepełna odpowiedź API');
+    return list;
+  });
+}
+
+function loadSrdMonsters(force) {
+  if (typeof SRD_PL === 'undefined' || srdStatus === 'loading') return Promise.resolve();
+  srdStatus = 'loading';
+  renderSrdStatus();
+  var names = fetch('data/monsters/names-pl.json').then(function(r) { return r.ok ? r.json() : {}; }).catch(function() { return {}; });
+  return Promise.all([imgDbGet(SRD_CACHE_KEY), names]).then(function(res) {
+    var cached = res[0];
+    var usable = cached && Array.isArray(cached.list);
+    if (usable) useSrdData(cached.list, res[1]);
+    if (usable && !force && Date.now() - cached.saved < SRD_CACHE_DAYS * 24 * 3600 * 1000) return;
+    return fetchSrdMonsters().then(function(list) {
+      imgDbPut(SRD_CACHE_KEY, { saved: Date.now(), list: list });
+      useSrdData(list, res[1]);
+    }).catch(function(err) {
+      // Mamy starszą kopię: gramy dalej na niej
+      if (!usable) throw err;
+    });
+  }).catch(function(err) {
+    console.warn('Bestiariusz SRD:', err);
+    srdStatus = 'error';
+  }).then(renderSrdStatus);
+}
+
+function renderSrdStatus() {
+  var el = document.getElementById('srdStatus');
+  if (!el) return;
+  el.style.display = srdStatus === 'loading' || srdStatus === 'error' ? 'flex' : 'none';
+  el.innerHTML = srdStatus === 'error'
+    ? '<span>Nie udało się pobrać pełnego bestiariusza (ponad 300 potworów). Sprawdź internet.</span><button type="button" class="btn outline small" onclick="loadSrdMonsters(true)">↻ Spróbuj ponownie</button>'
+    : '<span>⏳ Pobieram pełny bestiariusz SRD…</span>';
+}
+
+// 0.25 -> 1/4
+function formatCR(cr) {
+  return { '0.125': '1/8', '0.25': '1/4', '0.5': '1/2' }[String(cr)] || String(cr);
+}
+
+function formatMod(value) { return (value >= 0 ? '+' : '') + value; }
+
 // ---------- KONWERSJA PRĘDKOŚCI NA HEXY ----------
 function convertSpeed(speedStr) {
   if (!speedStr) return '—';
-  var match = speedStr.match(/(\d+)\s*ft/);
+  // Pierwsza prędkość z przeliczeniem na heksy; "lot 60 ft" zachowuje rodzaj ruchu
+  var match = speedStr.match(/^([^\d,]*)(\d+)\s*ft/);
   if (match) {
-    var ft = parseInt(match[1]);
-    var hex = Math.round(ft / 5);
-    return ft + ' ft (' + hex + ' ⬡)';
+    var ft = parseInt(match[2]);
+    return match[1] + ft + ' ft (' + Math.round(ft / 5) + ' ⬡)';
   }
   return speedStr;
 }
@@ -211,6 +303,7 @@ function filterAndSortMonsters(monsters, filters) {
     var q = filters.search.toLowerCase();
     filtered = filtered.filter(function(m) {
       return m.name.toLowerCase().includes(q) ||
+             (m.nameEn && m.nameEn.toLowerCase().includes(q)) ||
              (m.type && m.type.toLowerCase().includes(q)) ||
              (m.desc && m.desc.toLowerCase().includes(q));
     });
@@ -226,15 +319,13 @@ function filterAndSortMonsters(monsters, filters) {
   if (filters.type && filters.type !== 'all') {
     var filterType = filters.type.toLowerCase();
     filtered = filtered.filter(function(m) {
-      if (!m.type) return false;
-      var extracted = extractType(m.type);
-      return extracted === filterType;
+      return !!m.type && m.type.toLowerCase().includes(filterType);
     });
   }
   
   if (filters.source && filters.source !== 'all') {
     filtered = filtered.filter(function(m) {
-      return m.source && m.source === filters.source;
+      return filters.source === 'Własne' ? !!m.custom : m.source === filters.source;
     });
   }
   
@@ -244,6 +335,12 @@ function filterAndSortMonsters(monsters, filters) {
       break;
     case 'name-desc':
       filtered.sort(function(a, b) { return b.name.localeCompare(a.name); });
+      break;
+    case 'cr-asc':
+      filtered.sort(function(a, b) { return a.cr - b.cr || a.name.localeCompare(b.name); });
+      break;
+    case 'cr-desc':
+      filtered.sort(function(a, b) { return b.cr - a.cr || a.name.localeCompare(b.name); });
       break;
     default:
       break;
@@ -294,17 +391,29 @@ function getMonsterEmptyStateHtml() {
 }
 
 // ---------- RENDER ----------
+var MONSTER_PAGE = 48;
+var monsterLimit = MONSTER_PAGE;
+var monsterLimitKey = '';
+
+function showMoreMonsters() {
+  monsterLimit += MONSTER_PAGE;
+  renderMonsters();
+}
+
 function renderMonsters() {
   var container = document.getElementById('monsterGrid');
   if (!container) return;
+  // Zmiana filtrów wraca na początek listy
+  var filterKey = JSON.stringify(currentFilters);
+  if (filterKey !== monsterLimitKey) { monsterLimitKey = filterKey; monsterLimit = MONSTER_PAGE; }
 
-  container.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--ink-faint);font-family:var(--font-cinzel);">⏳ Ładowanie bestiariusza...</div>';
+  if (!MONSTERS.length) container.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--ink-faint);font-family:var(--font-cinzel);">⏳ Ładowanie bestiariusza...</div>';
 
   loadAllMonsters(function(monsters) {
     var filtered = filterAndSortMonsters(monsters, currentFilters);
     
     var countEl = document.getElementById('monsterCount');
-    if (countEl) countEl.textContent = filtered.length + ' potworów';
+    if (countEl) countEl.textContent = 'Potwory: ' + filtered.length;
 
     if (filtered.length === 0) {
       container.innerHTML = getMonsterEmptyStateHtml();
@@ -312,7 +421,7 @@ function renderMonsters() {
     }
 
     container.innerHTML = '';
-filtered.forEach(function(m) {
+filtered.slice(0, monsterLimit).forEach(function(m) {
   var div = document.createElement('div');
   div.className = 'monster-card';
   
@@ -338,7 +447,10 @@ filtered.forEach(function(m) {
     'olbrzym': '🏔️',
     'humanoid': '🧑',
     'nieumarły': '💀',
-    'ooze': '🧪',
+    'szlam': '🧪',
+    'czart': '👺',
+    'istota': '🧚',
+    'rój': '🐝',
     'roślina': '🌿',
     'demon': '👿',
     'diabeł': '😈',
@@ -346,7 +458,7 @@ filtered.forEach(function(m) {
   };
   typeIcon = typeIcons[typeKey] || '🐉';
 
-  var crDisplay = Number.isInteger(m.cr) ? m.cr : m.cr.toFixed(1);
+  var crDisplay = formatCR(m.cr);
   var speedDisplay = convertSpeed(m.speed);
   var initBonus = m.stats && m.stats.dex ? Math.floor((m.stats.dex - 10) / 2) : 0;
   var safeName = escapeHtml(m.name);
@@ -361,15 +473,15 @@ filtered.forEach(function(m) {
       <div class="monster-card-name" onclick="openMonsterDetail(${jsArg(m.name)})">${safeName}</div>
       <div class="monster-card-cr">CR ${crDisplay}${m.custom ? ' ⭑' : ''}${m.translated ? ' 🌐' : ''}</div>
     </div>
-    <div class="monster-card-type">${escapeHtml(m.type || 'Nieznany')}</div>
-    ${m.image ? '<div class="monster-card-image" onclick="openMonsterDetail(' + jsArg(m.name) + ')"><img data-mimg="' + escapeHtml(m.image) + '" alt="' + safeName + '"></div>' : ''}
+    <div class="monster-card-type">${escapeHtml(m.type || 'Nieznany')}${m.meta ? ' · ' + escapeHtml(m.meta) : ''}</div>
+    ${m.image ? '<div class="monster-card-image" style="display:none;" onclick="openMonsterDetail(' + jsArg(m.name) + ')"><img data-mimg="' + escapeHtml(m.image) + '" alt="' + safeName + '"></div>' : ''}
     <div class="monster-card-stats">
       <span>PW <b>${m.hp || '?'}</b></span>
       <span>KP <b>${m.ac || '?'}</b></span>
       <span>Pręd. <b>${escapeHtml(speedDisplay)}</b></span>
-      <span>Init. <b>+${initBonus}</b></span>
+      <span>Init. <b>${formatMod(initBonus)}</b></span>
     </div>
-    <div class="monster-card-desc">${escapeHtml(m.desc || '')}</div>
+    <div class="monster-card-desc">${escapeHtml(m.desc || (m.actions || []).slice(0, 4).map(function(a) { return a.name; }).join(' · '))}</div>
     <div class="monster-card-actions">
       <button class="monster-card-btn" onclick="openMonsterDetail(${jsArg(m.name)})">📖 Szczegóły</button>
       <button class="monster-card-btn primary" onclick="addMonsterToCombat(${jsArg(m.name)})">⚔️ Do walki</button>
@@ -379,10 +491,20 @@ filtered.forEach(function(m) {
   container.appendChild(div);
   var cardImg = div.querySelector('.monster-card-image img');
   if (cardImg) {
-    resolveMonsterImage(cardImg);
-    cardImg.addEventListener('error', function() { this.parentElement.style.display = 'none'; });
+    // Obrazek waży ok. 700 KB, więc lista pokazuje tylko te już pobrane (przy otwarciu potwora)
+    imgDbGet(m.image).then(function(blob) {
+      if (!blob) return;
+      cardImg.src = URL.createObjectURL(blob);
+      cardImg.parentElement.style.display = '';
+    });
   }
 });
+    if (filtered.length > monsterLimit) {
+      var more = document.createElement('div');
+      more.className = 'monster-more';
+      more.innerHTML = '<button type="button" class="btn outline" onclick="showMoreMonsters()">Pokaż więcej (zostało ' + (filtered.length - monsterLimit) + ')</button>';
+      container.appendChild(more);
+    }
   });
 }
 
@@ -495,6 +617,18 @@ function initMonsterFilters() {
   });
 }
 
+// "ogień", "od ognia" albo "fire" -> klucz ikony i koloru
+var DAMAGE_KEY_BY_PL = {
+  'kwas': 'acid', 'obuchowe': 'bludgeoning', 'zimno': 'cold', 'ogień': 'fire', 'moc': 'force', 'elektryczność': 'lightning',
+  'nekrotyczne': 'necrotic', 'kłute': 'piercing', 'trucizna': 'poison', 'psychiczne': 'psychic', 'promieniste': 'radiant',
+  'cięte': 'slashing', 'grzmot': 'thunder'
+};
+
+function damageKey(text) {
+  var found = Object.keys(DAMAGE_TYPE_PATTERNS).find(function(type) { return DAMAGE_TYPE_PATTERNS[type].test(text); });
+  return DAMAGE_KEY_BY_PL[found] || String(text).toLowerCase();
+}
+
 // ---------- SZCZEGÓŁY POTWORA ----------
 var selectedMonster = null;
 
@@ -519,7 +653,7 @@ function openMonsterDetail(name) {
     var imgUrl = monster.image || ''; // obrazek tylko dla potworów z importu API
     var attrLabels = { str: 'Siła', dex: 'Zr.', con: 'Kon.', int: 'Int.', wis: 'Mądr.', cha: 'Cha.' };
     var abShort = { str: 'SIŁ', dex: 'ZRE', con: 'KON', int: 'INT', wis: 'MDR', cha: 'CHA' };
-    var crDisplay = Number.isInteger(monster.cr) ? monster.cr : monster.cr.toFixed(1);
+    var crDisplay = formatCR(monster.cr);
     var speedDisplay = convertSpeed(monster.speed);
     var initBonus = monster.stats && monster.stats.dex ? Math.floor((monster.stats.dex - 10) / 2) : 0;
     
@@ -565,7 +699,7 @@ function openMonsterDetail(name) {
     var resistancesHtml = '';
     if (monster.resistances && monster.resistances.length > 0) {
       resistancesHtml = monster.resistances.map(function(r) {
-        var key = r.toLowerCase();
+        var key = damageKey(r);
         var icon = DAMAGE_ICONS[key] || '';
         var color = DAMAGE_COLORS[key] || 'var(--ink-dim)';
         return `<span class="monster-detail-tag resistance" style="color:${color};border-color:${color}44;">
@@ -578,7 +712,7 @@ function openMonsterDetail(name) {
     var immunitiesHtml = '';
     if (monster.immunities && monster.immunities.length > 0) {
       immunitiesHtml = monster.immunities.map(function(i) {
-        var key = i.toLowerCase();
+        var key = damageKey(i);
         var icon = DAMAGE_ICONS[key] || '';
         var color = DAMAGE_COLORS[key] || 'var(--ink-dim)';
         return `<span class="monster-detail-tag immunity" style="color:${color};border-color:${color}44;">
@@ -587,6 +721,13 @@ function openMonsterDetail(name) {
       }).join('');
     }
     
+    var plainTags = function(list) {
+      return (list || []).map(function(x) { return '<span class="monster-detail-tag">' + escapeHtml(x) + '</span>'; }).join('');
+    };
+    var section = function(title, tags) {
+      return tags ? '<div class="monster-detail-section"><div class="monster-detail-section-title">' + title + '</div><div class="monster-detail-tags">' + tags + '</div></div>' : '';
+    };
+
     // Języki
     var languagesHtml = monster.languages && monster.languages.length > 0
       ? monster.languages.map(function(l) { 
@@ -639,7 +780,7 @@ function openMonsterDetail(name) {
         <div class="monster-detail-medal">${escapeHtml(initial)}</div>
         <div class="monster-detail-head-info">
           <div class="name">${escapeHtml(monster.name)}</div>
-          <div class="type">${escapeHtml(monster.type || 'Nieznany')} ${sourceHtml}</div>
+          <div class="type">${escapeHtml(monster.type || 'Nieznany')}${monster.meta ? ' · ' + escapeHtml(monster.meta) : ''}${monster.nameEn && monster.nameEn !== monster.name ? ' · ' + escapeHtml(monster.nameEn) : ''} ${sourceHtml}</div>
         </div>
         <div class="cr-badge">CR ${crDisplay}</div>
       </div>
@@ -649,7 +790,7 @@ function openMonsterDetail(name) {
         <div class="monster-detail-seal"><div class="val">${monster.hp || '?'}</div><div class="lbl">Punkty Wytrzymałości</div></div>
         <div class="monster-detail-seal"><div class="val">${monster.ac || '?'}</div><div class="lbl">Klasa Pancerza</div></div>
         <div class="monster-detail-seal"><div class="val">${escapeHtml(speedDisplay)}</div><div class="lbl">Prędkość</div></div>
-        <div class="monster-detail-seal"><div class="val">+${initBonus}</div><div class="lbl">Inicjatywa</div></div>
+        <div class="monster-detail-seal"><div class="val">${formatMod(initBonus)}</div><div class="lbl">Inicjatywa</div></div>
       </div>
       
       <!-- OBRAZ (tylko gdy potwór ma grafikę, np. z importu API) -->
@@ -687,6 +828,10 @@ function openMonsterDetail(name) {
         <div class="monster-detail-tags">${immunitiesHtml}</div>
       </div>` : ''}
       
+      ${section('💔 Podatności', plainTags(monster.vulnerabilities))}
+      ${section('🧿 Niewrażliwy na stany', plainTags(monster.conditionImmunities))}
+      ${section('👁️ Zmysły', plainTags(monster.senses))}
+
       <!-- JĘZYKI -->
       ${languagesHtml ? `<div class="monster-detail-section">
         <div class="monster-detail-section-title">🗣️ Języki</div>
@@ -709,7 +854,7 @@ function openMonsterDetail(name) {
       <div class="monster-detail-actions-bar">
         <button class="action-btn primary" onclick="addMonsterDetailToCombat()">⚔️ Dodaj do walki</button>
         <button class="action-btn" onclick="addMonsterDetailAsCompanion()">🐾 Dodaj jako kompana</button>
-        ${monster.custom && !monster.translated ? '<button class="action-btn" id="monsterTranslateBtn" onclick="translateFromDetail()">🈯 Przetłumacz (Groq)</button>' : ''}
+        ${(monster.custom || monster.english) && !monster.translated ? '<button class="action-btn" id="monsterTranslateBtn" onclick="translateFromDetail()">🈯 ' + (monster.srd ? 'Dotłumacz resztę' : 'Przetłumacz') + ' (Groq)</button>' : ''}
         ${monster.custom ? '<button class="action-btn" onclick="removeCustomMonster(' + jsArg(monster.name) + ')">🗑️ Usuń</button>' : ''}
         <button class="action-btn" onclick="closeMonsterDetail()">✕ Zamknij</button>
       </div>
@@ -779,7 +924,8 @@ function monsterToCombatant(m) {
     stats: m.stats || null,
     saves: m.saves || null,
     resistances: m.resistances || [],
-    immunities: m.immunities || []
+    immunities: m.immunities || [],
+    vulnerabilities: m.vulnerabilities || []
   };
 }
 
@@ -948,7 +1094,7 @@ function updateMissingMonsterImages() {
   var pending = 0;
 
   MONSTERS.forEach(function(m) {
-    if (m.image) return;
+    if (m.image || m.srd) return;
     var known = map[m.name];
     if (known && typeof known === 'string' && known !== 'x') { m.image = known; changed = true; return; }
     // Brak zdjęcia pamiętamy tydzień; stary wpis 'x' (bez daty) sprawdzamy ponownie
@@ -979,185 +1125,11 @@ function updateMissingMonsterImages() {
   }
 }
 
-// ---------- IMPORT Z D&D 5e API (SRD, angielski) ----------
-var API_TYPE_PL = {
-  aberration: 'Aberracja', beast: 'Bestia', celestial: 'Niebiosy', construct: 'Konstrukt',
-  dragon: 'Smok', elemental: 'Elemental', fey: 'Istota bajkowa', fiend: 'Demon',
-  giant: 'Olbrzym', humanoid: 'Humanoid', monstrosity: 'Potwór', ooze: 'Ooze',
-  plant: 'Roślina', undead: 'Nieumarły', swarm: 'Rój'
-};
-
-function convertApiMonster(api) {
-  var speedParts = [];
-  ['walk', 'burrow', 'climb', 'fly', 'swim'].forEach(function(k) {
-    if (api.speed && api.speed[k]) speedParts.push(api.speed[k].replace(' ft.', ' ft'));
-  });
-  var actions = (api.actions || []).map(function(a) { return { name: a.name, desc: a.desc }; });
-  (api.legendary_actions || []).forEach(function(a) {
-    actions.push({ name: '⚡ ' + a.name, desc: a.desc });
-  });
-  (api.special_abilities || []).forEach(function(a) {
-    actions.push({ name: '★ ' + a.name, desc: a.desc });
-  });
-
-  // Rozmiar w heksach (Tiny/Small/Medium: 1, Large: 2, Huge: 3, Gargantuan: 4)
-  var sizeNum = 1;
-  if (api.size) {
-    var sz = api.size.toLowerCase();
-    if (sz === 'large') sizeNum = 2;
-    else if (sz === 'huge') sizeNum = 3;
-    else if (sz === 'gargantuan') sizeNum = 4;
-  }
-
-  // Rzuty obronne i umiejętności z API proficiencies
-  var saves = {};
-  var skills = {};
-  (api.proficiencies || []).forEach(function(p) {
-    if (!p || !p.proficiency) return;
-    var idx = (p.proficiency.index || '').toLowerCase();
-    if (idx.indexOf('saving-throw-') === 0) {
-      var stat = idx.replace('saving-throw-', '');
-      saves[stat] = p.value;
-    } else if (idx.indexOf('skill-') === 0) {
-      var sk = idx.replace('skill-', '');
-      skills[sk] = p.value;
-    }
-  });
-
-  var condImms = (api.condition_immunities || []).map(function(c) {
-    return typeof c === 'string' ? c : (c.name || c.index);
-  });
-
-  return {
-    name: api.name,
-    cr: api.challenge_rating !== undefined ? api.challenge_rating : 1,
-    size: sizeNum,
-    type: (API_TYPE_PL[api.type] || api.type || 'Potwór') + (api.subtype ? ' (' + api.subtype + ')' : ''),
-    hp: api.hit_points || 10,
-    ac: (api.armor_class && api.armor_class[0] && api.armor_class[0].value) || 10,
-    speed: speedParts.join(', ') || '30 ft',
-    stats: {
-      str: api.strength || 10, dex: api.dexterity || 10, con: api.constitution || 10,
-      int: api.intelligence || 10, wis: api.wisdom || 10, cha: api.charisma || 10
-    },
-    saves: saves,
-    skills: skills,
-    resistances: api.damage_resistances || [],
-    immunities: api.damage_immunities || [],
-    conditionImmunities: condImms,
-    languages: typeof api.languages === 'string' ? api.languages.split(', ').filter(Boolean) : [],
-    actions: actions,
-    desc: api.desc || 'Zaimportowano z D&D 5e API (ang.). Rozmiar: ' + (api.size || '?') + ', typ: ' + (api.type || '?') + '.',
-    image: api.image ? 'https://www.dnd5eapi.co' + api.image : '',
-    source: 'SRD 5.1 (EN, import)',
-    custom: true
-  };
-}
-
-function openMonsterImportModal() {
-  var existing = document.getElementById('monsterImportModal');
-  if (existing) existing.remove();
-
-  var modal = document.createElement('div');
-  modal.className = 'popup-overlay';
-  modal.id = 'monsterImportModal';
-  modal.style.cssText = 'display:flex;';
-  modal.innerHTML = `
-    <div class="popup-content" style="max-width:560px;width:100%;">
-      <div class="popup-title">🌐 Import potwora z D&D 5e API</div>
-      <p style="font-size:0.75rem;color:var(--ink-dim);margin:6px 0 12px;">
-        Pełna lista SRD (~330 potworów, opisy po angielsku). Zaimportowane potwory zapisują się w bestiariuszu na tym urządzeniu.
-      </p>
-      <input type="text" id="apiSearchInput" class="grimoire-search" style="width:100%;" placeholder="Szukaj po nazwie (np. dragon, lich, goblin)..." autocomplete="off">
-      <div id="apiSearchStatus" style="font-size:0.7rem;color:var(--ink-faint);margin:8px 0;font-family:var(--font-mono);">Ładowanie listy potworów z API...</div>
-      <div id="apiSearchResults" style="max-height:320px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;"></div>
-      <div class="modal-actions" style="margin-top:14px;">
-        <button class="btn outline" onclick="closeMonsterImportModal()">✕ Zamknij</button>
-      </div>
-    </div>
-  `;
-  document.body.appendChild(modal);
-
-  var input = document.getElementById('apiSearchInput');
-  var status = document.getElementById('apiSearchStatus');
-  var results = document.getElementById('apiSearchResults');
-
-  fetchMonsterList(function(list) {
-    status.textContent = list.length > 0 ? ('✓ Gotowe: ' + list.length + ' potworów w bazie SRD') : '✗ Nie udało się połączyć z API (sprawdź internet)';
-    renderApiResults(list.slice(0, 40));
-  });
-
-  var debounce = null;
-  input.addEventListener('input', function() {
-    clearTimeout(debounce);
-    debounce = setTimeout(function() {
-      var q = input.value.trim().toLowerCase();
-      fetchMonsterList(function(list) {
-        var hits = !q ? list.slice(0, 40) : list.filter(function(m) { return m.name.toLowerCase().indexOf(q) > -1; });
-        renderApiResults(hits.slice(0, 40));
-      });
-    }, 250);
-  });
-
-  function renderApiResults(items) {
-    if (!items.length) {
-      results.innerHTML = '<div style="text-align:center;color:var(--ink-faint);padding:16px;font-size:0.75rem;">Brak wyników</div>';
-      return;
-    }
-    results.innerHTML = items.map(function(m) {
-      var have = MONSTERS.some(function(x) { return x.name.toLowerCase() === m.name.toLowerCase(); });
-      return '<button class="btn outline" data-index="' + escapeHtml(m.index) + '" style="width:100%;justify-content:space-between;text-align:left;">' +
-        '<span>' + escapeHtml(m.name) + '</span><span style="font-size:0.6875rem;color:var(--ink-faint);">' + (have ? '✓ w bestiariuszu' : '⬇ importuj') + '</span></button>';
-    }).join('');
-    results.querySelectorAll('button[data-index]').forEach(function(btn) {
-      btn.addEventListener('click', function() {
-        importMonsterFromApi(this.dataset.index, btn);
-      });
-    });
-  }
-}
-
-function importMonsterFromApi(monsterIndex, btn) {
-  btn.disabled = true;
-  btn.style.opacity = '0.5';
-  fetch('https://www.dnd5eapi.co/api/2014/monsters/' + encodeURIComponent(monsterIndex))
-    .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-    .then(function(api) {
-      var local = normalizeMonster(convertApiMonster(api));
-      var dupeIdx = MONSTERS.findIndex(function(x) { return x.name.toLowerCase() === local.name.toLowerCase(); });
-      if (dupeIdx > -1) MONSTERS[dupeIdx] = local; else MONSTERS.push(local);
-      saveCustomMonsters();
-      renderMonsters();
-      btn.innerHTML = '<span>' + escapeHtml(local.name) + '</span><span style="font-size:0.6875rem;color:var(--gold);">⏳ tłumaczenie...</span>';
-      if (typeof playSound === 'function') playSound('add');
-
-      // Auto-tłumaczenie na polski, jeśli ustawiono klucz Groq
-      var finish = function() {
-        btn.innerHTML = '<span>' + escapeHtml(local.name) + '</span><span style="font-size:0.6875rem;color:var(--green);">✓ dodano</span>';
-      };
-      if (getGroqKey()) {
-        translateMonsterWithGroq(local.name, null).then(finish);
-      } else {
-        finish();
-      }
-    })
-    .catch(function() {
-      btn.disabled = false;
-      btn.style.opacity = '1';
-      if (typeof showToast === 'function') showToast('Nie udało się pobrać potwora z API.', 'error');
-      else alert('Nie udało się pobrać potwora z API.');
-    });
-}
-
-function closeMonsterImportModal() {
-  var modal = document.getElementById('monsterImportModal');
-  if (modal) modal.remove();
-}
-
 function removeCustomMonster(name) {
   if (!confirm('Usunąć "' + name + '" z bestiariusza?')) return;
   MONSTERS = MONSTERS.filter(function(m) { return m.name !== name; });
   saveCustomMonsters();
+  mergeMonsters(); // po usunięciu tłumaczenia wraca wersja z SRD
   renderMonsters();
   closeMonsterDetail();
 }
@@ -1165,7 +1137,7 @@ function removeCustomMonster(name) {
 // Tłumaczenie z poziomu widoku szczegółów (status pod przyciskami)
 function translateFromDetail() {
   var statusEl = document.getElementById('monsterTranslateStatus');
-  translateMonsterWithGroq(selectedMonster.nameEn || selectedMonster.name, function(txt) {
+  translateMonsterWithGroq(selectedMonster.name, function(txt) {
     if (statusEl) statusEl.textContent = txt;
   }).then(function(ok) {
     if (ok) openMonsterDetail(selectedMonster.name);
@@ -1220,7 +1192,7 @@ function openGroqSettings() {
     <div class="popup-content" style="max-width:460px;width:100%;">
       <div class="popup-title">🔑 Groq API — tłumaczenie na polski</div>
       <p style="font-size:0.72rem;color:var(--ink-dim);margin:6px 0 12px;">
-        Tłumaczy potwory zaimportowane z D&D 5e API. Klucz wygenerujesz bezpłatnie na
+        Tłumaczy opisy potworów, które zostały po angielsku. Klucz wygenerujesz bezpłatnie na
         <a href="https://console.groq.com/keys" target="_blank" rel="noopener" style="color:var(--gold);">console.groq.com/keys</a>.
         Klucz zapisuje się <b>lokalnie w tej przeglądarce</b> (localStorage) i jest wysyłany tylko do Groq.
       </p>
@@ -1312,11 +1284,16 @@ function translateMonsterWithGroq(name, statusCb) {
   })
   .then(function(data) {
     var out = JSON.parse(data.choices[0].message.content);
-    m.nameEn = m.name;
-    if (out.name) m.name = out.name;
-    if (out.type) m.type = out.type;
+    if (m.srd) {
+      // Nazwa i typ z SRD są już po polsku; tłumaczenie zapisujemy jako własną wersję
+      m.custom = true;
+    } else {
+      m.nameEn = m.name;
+      if (out.name) m.name = out.name;
+      if (out.type) m.type = out.type;
+    }
     if (out.desc) m.desc = out.desc;
-    if (Array.isArray(out.languages) && out.languages.length) m.languages = out.languages;
+    if (!m.srd && Array.isArray(out.languages) && out.languages.length) m.languages = out.languages;
     if (Array.isArray(out.actions) && out.actions.length) {
       m.actions = m.actions.map(function(a, i) {
         var t = out.actions[i] || {};
@@ -1371,12 +1348,11 @@ window.closeMonsterDetail = closeMonsterDetail;
 window.addMonsterToCombat = addMonsterToCombat;
 window.addMonsterDetailToCombat = addMonsterDetailToCombat;
 window.addMonsterDetailAsCompanion = addMonsterDetailAsCompanion;
-window.MONSTERS = MONSTERS;
+window.showMoreMonsters = showMoreMonsters;
+window.loadSrdMonsters = loadSrdMonsters;
 window.currentFilters = currentFilters;
 window.DAMAGE_ICONS = DAMAGE_ICONS;
 window.DAMAGE_COLORS = DAMAGE_COLORS;
-window.openMonsterImportModal = openMonsterImportModal;
-window.closeMonsterImportModal = closeMonsterImportModal;
 window.removeCustomMonster = removeCustomMonster;
 window.resetMonsterFilters = resetMonsterFilters;
 window.openGroqSettings = openGroqSettings;

@@ -1717,3 +1717,6 @@ button {
 .encounter-diff-hard { background: rgba(232, 120, 58, 0.2); color: #ff9e6b; border: 1px solid #e8783a; }
 .encounter-diff-deadly { background: rgba(168, 36, 24, 0.35); color: #ff6b6b; border: 1px solid var(--red); box-shadow: 0 0 10px rgba(168,36,24,0.3); }
 
+
+.install-btn { display: block; margin: 8px auto; }
+.install-btn[hidden] { display: none; }

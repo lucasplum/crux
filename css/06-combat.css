@@ -1881,3 +1881,17 @@
 }
 
 
+
+/* ---------- PRZYGOTOWANE STARCIA ---------- */
+.encounters-popup { width: 100%; max-width: 620px; max-height: 88vh; overflow-y: auto; text-align: left; }
+.encounters-popup .modal-input { width: 100%; }
+.encounter-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 0; border-bottom: 1px solid var(--hairline); }
+.encounter-info { flex: 1 1 200px; min-width: 0; color: var(--parchment); }
+.encounter-sub, .encounter-empty, .encounter-total { color: var(--ink-dim); font-size: 0.8rem; }
+.encounter-actions { display: flex; align-items: center; gap: 6px; }
+.encounter-count { min-width: 1.6em; text-align: center; color: var(--gold-bright); }
+.encounter-label { display: block; margin: 12px 0 4px; color: var(--gold); font-size: 0.75rem; }
+.encounter-total { margin: 10px 0 4px; }
+.encounter-results { display: flex; flex-direction: column; gap: 4px; max-height: 220px; overflow-y: auto; margin-top: 6px; }
+.encounter-results .btn { justify-content: space-between; width: 100%; }
+.encounter-footer { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }

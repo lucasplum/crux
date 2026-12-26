@@ -375,6 +375,7 @@ function castGrimoireSpell(spell) {
 
   if (typeof addBattleLog === 'function') {
     addBattleLog(logMsg);
+    saveBattleState();
   }
   if (typeof playSound === 'function') {
     playSound('crit');

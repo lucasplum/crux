@@ -6,6 +6,7 @@
 //    battlemap_scene      - scena mapy zapisana przyciskiem (battlemap.js)
 //    battlemap_live       - bieżący teren i szkice (battlemap.js)
 //    crux_custom_monsters - importowane potwory (monsters.js)
+//    crux_encounters      - przygotowane starcia (encounters.js)
 //    crux_toolkit_data    - snapshot + timery (ten plik)
 // ============================================================
 var STORAGE_KEY = 'crux_toolkit_data';
@@ -38,6 +39,7 @@ function serializeSession() {
     map: readJson('battlemap_scene') || null,
     mapLive: readJson('battlemap_live') || null,
     customMonsters: readJson('crux_custom_monsters') || [],
+    encounters: readJson('crux_encounters') || [],
     timers: typeof timers !== 'undefined' ? timers : []
   };
 }
@@ -103,7 +105,7 @@ function exportState() {
 function checkImport(data) {
   var isObject = function(x) { return !!x && typeof x === 'object' && !Array.isArray(x); };
   if (!isObject(data)) throw new Error('to nie jest zapis CRUX');
-  ['players', 'combatants', 'customMonsters', 'timers'].forEach(function(k) {
+  ['players', 'combatants', 'customMonsters', 'encounters', 'timers'].forEach(function(k) {
     if (!data[k]) return;
     if (!Array.isArray(data[k]) || !data[k].every(isObject)) throw new Error('uszkodzona sekcja "' + k + '"');
   });
@@ -150,6 +152,7 @@ function importState() {
           if (data.mapLive) writeJson('battlemap_live', data.mapLive);
           else if (data.map) localStorage.removeItem('battlemap_live');
           if (data.customMonsters) writeJson('crux_custom_monsters', data.customMonsters);
+          if (data.encounters) writeJson('crux_encounters', data.encounters);
           if (data.timers && typeof timers !== 'undefined') replaceTimers(data.timers);
           saveState();
           if (typeof showToast === 'function') showToast('✅ Import zakończony — odświeżam...', 'success');

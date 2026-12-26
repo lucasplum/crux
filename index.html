@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="CRUX Toolkit — narzędzia Mistrza Podziemi: tracker potyczki, bestiariusz, grimuar zaklęć, mapa hex i karty postaci.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⬡</text></svg>">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#121009">
 <title>⬡ CRUX Toolkit</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -39,8 +42,9 @@
       <div class="raven">🐦‍⬛</div>
     </div>
     <h1>CRUX Toolkit</h1>
-    <p class="subtitle"><span class="highlight">ASYSTENT DLA BIEDNEJ DRUŻYNY V39</span></p>
+    <p class="subtitle"><span class="highlight">ASYSTENT DLA BIEDNEJ DRUŻYNY V40</span></p>
   </header>
+  <button type="button" id="installBtn" class="btn outline small install-btn" onclick="installApp()" hidden>⬇ Zainstaluj CRUX na tym urządzeniu</button>
 
   <!-- ===== NAWIGACJA ===== -->
 <nav class="top-nav" aria-label="Główna nawigacja">
@@ -325,8 +329,10 @@
       <div class="battle-control-buttons">
         <button class="battle-btn primary" id="battleStartBtn">⚔ Rozpocznij</button>
         <button class="battle-btn" id="battleNextBtn">Następna Tura ›</button>
+        <button class="battle-btn" data-undo onclick="UNDO.undo()" disabled>↶ Cofnij</button>
         <button class="battle-btn" id="battleViewToggle">👁 Widok: MG</button>
         <button class="battle-btn" onclick="openTurnScreen()" title="Pełnoekranowy widok aktywnej postaci">🎬 Ekran tury</button>
+        <button class="battle-btn" onclick="openPlayerScreen()" title="Drugie okno na telewizor lub monitor: mapa i kolejność tur bez PW wrogów">📺 Gracze</button>
         <button class="battle-btn danger" id="battleResetBtn">✕ Reset</button>
       </div>
     </div>
@@ -341,6 +347,7 @@
             <button class="battle-btn small" id="battleRollInitAllBtn" onclick="rollInitiativeAll()" title="Rzuć inicjatywę wszystkim uczestnikom">🎲 Inicjatywa</button>
             <button class="battle-btn small" id="battleAddPartyBtn" title="Dodaj bohaterów z biblioteki">👥 Z bazy</button>
             <button class="battle-btn small" id="battleAddMonsterBtn" title="Wybierz potwora z bestiariusza">🐉 Bestiariusz</button>
+            <button class="battle-btn small" onclick="openEncounters()" title="Starcia przygotowane przed sesją">📜 Starcia</button>
             <button class="battle-btn small" id="battleAddBtn" title="Dodaj własnego uczestnika">➕ Własny</button>
             <button class="battle-btn small" onclick="openTimers()" title="Efekty czasowe (odliczane co turę)">⏱️ Efekty</button>
           </div>
@@ -620,7 +627,7 @@
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
         <span class="grimoire-count" id="monsterCount">— potworów</span>
         <button class="btn outline small monster-filters-toggle" id="monsterFiltersToggle" type="button" onclick="toggleMonsterFilters()"><span>🔍 Filtry</span> <span id="monsterFilterArrow">▼</span></button>
-        <button class="btn outline small" onclick="openMonsterImportModal()" title="Importuj potwora z D&D 5e API (SRD, ang.)">🌐 Import z API</button>
+        <button class="btn outline small" onclick="openGroqSettings()" title="Klucz do tłumaczenia angielskich opisów">🔑 Tłumaczenie</button>
       </div>
     </div>
 
@@ -679,13 +686,17 @@
       <div class="select-options">
         <div class="option selected" data-value="name-asc">A → Z</div>
         <div class="option" data-value="name-desc">Z → A</div>
+        <div class="option" data-value="cr-asc">CR rosnąco</div>
+        <div class="option" data-value="cr-desc">CR malejąco</div>
       </div>
     </div>
   </div>
 </div>
 
+    <div id="srdStatus" class="srd-status" role="status" style="display:none;"></div>
     <!-- SIATKA -->
     <div id="monsterGrid" class="monster-grid"></div>
+    <p class="srd-credit">Zawiera materiały z System Reference Document 5.1 firmy Wizards of the Coast LLC, na licencji <a href="https://creativecommons.org/licenses/by/4.0/legalcode" target="_blank" rel="noopener">CC BY 4.0</a>, pobrane z <a href="https://www.dnd5eapi.co" target="_blank" rel="noopener">D&amp;D 5e API</a>. Tłumaczenie na polski: CRUX (zmiana względem oryginału).</p>
 
   </div>
 </section>
@@ -1282,6 +1293,7 @@
 <!-- Konfiguracja lokalna (klucz Groq itp.) - patrz config.local.example.js -->
 <script src="config.local.js" onerror="this.remove()"></script>
 <script src="js/config/data.js"></script>
+<script src="js/core/install.js"></script>
 <script src="js/core/navigation.js"></script>
 <script src="js/core/audio.js"></script>
 <script src="js/core/dice-3d.js"></script>
@@ -1296,11 +1308,14 @@
 <script src="js/modules/spells.js"></script>
 <script src="js/modules/players.js"></script>
 <script src="js/modules/combat.js"></script>      <!-- <-- NAJPIERW combat -->
-<script src="js/modules/monster-api.js"></script>
+<script src="js/modules/srd-pl.js"></script>
 <script src="js/modules/monsters.js"></script>
+<script src="js/modules/undo.js"></script>
+<script src="js/modules/encounters.js"></script>
 <script src="js/modules/generators.js"></script>
 <script src="js/modules/info.js"></script>
 <script src="js/modules/grimoire.js"></script>
+<script src="js/modules/player-view.js"></script>
 <script src="js/modules/battlemap.js"></script>   <!-- <-- POTEM battlemap -->
 <script src="js/ui/canvas.js"></script>
 <script src="js/ui/render.js"></script>

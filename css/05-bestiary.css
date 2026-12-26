@@ -998,3 +998,8 @@
 .monster-filters .grimoire-select .select-options {
   display: none !important;
 }
+/* ---------- PEŁNY BESTIARIUSZ SRD ---------- */
+.srd-status { align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; padding: 10px 14px; border: 1px solid var(--hairline); color: var(--ink-dim); font-size: 0.85rem; }
+.monster-more { grid-column: 1 / -1; text-align: center; padding: 12px 0; }
+.srd-credit { margin-top: 18px; font-size: 0.75rem; color: var(--ink-dim); }
+.srd-credit a { color: var(--gold); }

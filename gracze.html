@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⬡ CRUX — ekran graczy</title>
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;800;900&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/16-player-view.css">
+</head>
+<body class="player-view">
+<header class="pv-head">
+  <div class="pv-round" id="pvRound">⬡ CRUX</div>
+  <div class="pv-turn" id="pvTurn" role="status">Czekam na Mistrza Gry…</div>
+  <button type="button" class="pv-full" id="pvFull" title="Pełny ekran" aria-label="Pełny ekran">⛶</button>
+</header>
+<main class="pv-main" id="pvMain">
+  <div class="battlemap-frame pv-map" id="battlemapFrame"><div id="battlemapGrid"></div></div>
+  <ol class="pv-list" id="pvList"></ol>
+</main>
+<script src="js/config/data.js"></script>
+<script src="js/modules/battlemap.js"></script>
+<script src="js/ui/player-screen.js"></script>
+</body>
+</html>
